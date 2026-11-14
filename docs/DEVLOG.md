@@ -2,6 +2,14 @@
 
 One entry per completed task, newest first. Commit hashes refer to the feature branch commit; see `git log` for merges.
 
+## 2026-11-14 — Full application audit and completion pass (1.8.0)
+
+- **Feature:** End-to-end audit with fixes for every broken, dead or half-wired item found; bet edit/delete, parlay logging, page URLs
+- **Description:** Audited all pages, 97 API routes (59 GET endpoints called live), mobile and betting flows; report in `docs/APP_AUDIT.md`. Fixed `PATCH /api/bets/:id` wiping unsent fields under Zod 4 `.partial()` (new `parseBetPatch`, regression tests), the four-sport cap on favorite sports, lost draft fields in the bet form (tail notes, closing odds, result, date) and bankroll placeholders being saved. Added bet edit/delete in the tracker, parlay → tracker, URL hash routing with deep links, Help center, ⌘K, full light-mode coverage with saved theme, time-of-day greeting, current-year footer and negative-P/L sidebar state. LAN docs no longer pin `VITE_API_URL`. Verified in headless Chrome (edit, settle, delete, parlay, routing, theme, mobile 390 px) and against the live API.
+- **Files changed:** 17. New: `docs/APP_AUDIT.md`. Modified: `backend/src/services/bets.ts`, `backend/src/services/bets.test.ts`, `backend/src/routes/bets.ts`, `backend/src/routes/social.routes.ts`, `frontend/src/App.tsx`, `frontend/src/components/BetModal.tsx`, `frontend/src/index.css`, `docs/API.md`, `docs/DEVELOPMENT.md`, `README.md`, `CHANGELOG.md`, `RELEASE_NOTES.md`, the three `package.json` files, `package-lock.json`.
+- **Commit hash:** d636128
+- **Version:** 1.8.0
+
 ## 2026-11-10 — NCAA Division I men's basketball and simulated betting (1.7.0)
 
 - **Feature:** NCAA D-I men's basketball across Stats, Odds, Live games, Injuries and the Bet tracker; simulated betting system integrated with the bankroll
