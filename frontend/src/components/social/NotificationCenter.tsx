@@ -19,6 +19,11 @@ export function NotificationCenter({ onNavigate }: { onNavigate: (link: Notifica
   const ref = useRef<HTMLDivElement>(null);
   const query = useQuery({ queryKey: ["notifications"], queryFn: () => api.notifications(30), refetchInterval: 120_000 });
   useRealtime(null, {
+    // Research rewards (simulated bankroll): refresh balances and let the app show a toast.
+    reward: (data) => {
+      for (const key of ["rewards", "summary", "bankroll-history", "open-bets", "sim-analytics"]) void queryClient.invalidateQueries({ queryKey: [key] });
+      window.dispatchEvent(new CustomEvent("sharpstats:reward", { detail: data }));
+    },
     notification: (data) => {
       const item = data as AppNotification;
       queryClient.setQueryData<{ notifications: AppNotification[]; unread: number }>(["notifications"], (current) => current

@@ -2,58 +2,63 @@ import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } fro
 import type { FormEvent, ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  Activity, ArrowDownRight, ArrowDownToLine, ArrowUpRight, BarChart3, Bookmark, BrainCircuit, Calculator, CircleHelp,
-  Compass, FileSpreadsheet, Gauge, HeartPulse, LayoutDashboard, LogOut, Menu, Moon, Pencil, Plus, Search, Settings2,
-  ShieldAlert, Share2, Sparkles, Sun, Target, Trash2, Trophy, Users, Wallet, X, Zap,
+  Activity, ArrowDownRight, ArrowUpRight, BarChart3, Bookmark, BrainCircuit, Calculator, CircleHelp,
+  Coins, Compass, FileSpreadsheet, FlaskConical, Gauge, HeartPulse, LayoutDashboard, LogOut, Menu, Moon, Plus, Radio, Search, Settings2,
+  ShieldAlert, Sun, Target, Trophy, Users, Wallet, X, Zap,
 } from "lucide-react";
 import { api, tokenStore } from "./lib/api";
 import type { Bet, Performance, Summary, User } from "./lib/types";
-import { PerformanceChart } from "./components/Charts";
+import type { League } from "./lib/statsTypes";
+import { CurveChart, PerformanceChart } from "./components/Charts";
 import { StatCard } from "./components/StatCard";
-import { BetModal } from "./components/BetModal";
 import { MarketLab } from "./components/MarketLab";
 import { useAuthStore } from "./lib/authStore";
 import { useNavStore } from "./lib/navStore";
+import { useBetSlip } from "./lib/betSlipStore";
 import type { NotificationLink, PostView } from "./lib/socialTypes";
-import type { League } from "./lib/statsTypes";
 import { NotificationCenter } from "./components/social/NotificationCenter";
-import { OnboardingChecklist } from "./components/social/OnboardingChecklist";
 import { ActivityFeed } from "./components/social/ActivityFeed";
-import { SharePickModal } from "./components/social/SharePickModal";
 import { SocialSettings } from "./components/social/SocialSettings";
-import { XpBar } from "./components/social/socialUi";
 import { BetSlip } from "./components/sim/BetSlip";
-import { SimWagers } from "./components/sim/SimWagers";
 import { BankrollLedger, SimAnalytics } from "./components/sim/SimAnalytics";
+import { DailyMissions, RewardHistory, RewardToasts, useRewards } from "./components/economy/Economy";
+import { BetTable, MakeABetPage } from "./pages/MakeABetPage";
+import { ResearchPage } from "./pages/ResearchPage";
 
 const StatsPage = lazy(() => import("./pages/StatsPage").then((module) => ({ default: module.StatsPage })));
 const OddsPage = lazy(() => import("./pages/OddsPage").then((module) => ({ default: module.OddsPage })));
 const CommunityPage = lazy(() => import("./pages/CommunityPage").then((module) => ({ default: module.CommunityPage })));
 const InjuryReportPage = lazy(() => import("./pages/InjuryReportPage").then((module) => ({ default: module.InjuryReportPage })));
+const LiveGamesScreen = lazy(() => import("./pages/LiveGamesPage").then((module) => ({ default: module.LiveGamesScreen })));
 
-type Page = "Overview" | "Bet tracker" | "Analytics" | "Community" | "Odds screen" | "Stats" | "Injury report" | "Market lab" | "Parlay builder" | "Bankroll" | "Pick analysis" | "Settings";
+type Page = "Overview" | "Make A Bet" | "Analytics" | "Community" | "Research" | "Odds screen" | "Stats" | "Injury report" | "Live games" | "Market lab" | "Parlay builder" | "Pick analysis" | "Bankroll" | "Settings";
 const navigation: { name: Page; icon: typeof LayoutDashboard; section: string }[] = [
   { name: "Overview", icon: LayoutDashboard, section: "WORKSPACE" },
-  { name: "Bet tracker", icon: FileSpreadsheet, section: "WORKSPACE" },
+  { name: "Make A Bet", icon: FileSpreadsheet, section: "WORKSPACE" },
   { name: "Analytics", icon: BarChart3, section: "WORKSPACE" },
   { name: "Community", icon: Users, section: "WORKSPACE" },
+  { name: "Research", icon: FlaskConical, section: "WORKSPACE" },
   { name: "Odds screen", icon: Compass, section: "RESEARCH" },
   { name: "Stats", icon: Trophy, section: "RESEARCH" },
   { name: "Injury report", icon: HeartPulse, section: "RESEARCH" },
+  { name: "Live games", icon: Radio, section: "RESEARCH" },
   { name: "Market lab", icon: BrainCircuit, section: "RESEARCH" },
   { name: "Parlay builder", icon: Zap, section: "RESEARCH" },
   { name: "Pick analysis", icon: Target, section: "RESEARCH" },
   { name: "Bankroll", icon: Wallet, section: "TOOLS" },
   { name: "Settings", icon: Settings2, section: "TOOLS" },
 ];
+const LEAGUES: League[] = ["nba", "nfl", "mlb", "nhl", "ncaab"];
 const currency = (value: number | string) => `${Number(value) < 0 ? "-" : ""}$${Math.abs(Number(value) || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const percent = (value: number) => `${value >= 0 ? "+" : ""}${value.toFixed(1)}%`;
 const THEME_KEY = "sharpstats:theme";
-/** Pages live in the URL hash (#bet-tracker) so refresh, Back/Forward and bookmarks keep your place. */
+/** Pages live in the URL hash (#make-a-bet) so refresh, Back/Forward and bookmarks keep your place. */
 const pageSlug = (page: Page) => page.toLowerCase().replace(/\s+/g, "-");
+/** Old names (bookmarks, stored notification links) that now point somewhere else. */
+const LEGACY_PAGES: Record<string, Page> = { "bet-tracker": "Make A Bet", "Bet tracker": "Make A Bet" };
 function pageFromHash(): Page {
   const slug = decodeURIComponent(window.location.hash.slice(1));
-  return navigation.find((item) => pageSlug(item.name) === slug)?.name ?? "Overview";
+  return LEGACY_PAGES[slug] ?? navigation.find((item) => pageSlug(item.name) === slug)?.name ?? "Overview";
 }
 /** Reads the saved theme; storage can be unavailable (private windows), so fall back to dark. */
 function savedDark() {
@@ -81,21 +86,21 @@ function Login({ onLogin }: { onLogin: (user: User, token: string) => void }) {
     finally { setBusy(false); }
   }
   return <div className="flex min-h-screen items-center justify-center bg-canvas p-4"><div className="w-full max-w-md rounded-3xl border border-line bg-panel p-8 shadow-2xl">
-    <Brand large /><div className="mt-9"><h1 className="font-display text-2xl font-bold">{mode === "login" ? "Welcome back" : "Create your account"}</h1><p className="mt-2 text-sm text-muted">Your edge starts with better data.</p></div>
+    <Brand large /><div className="mt-9"><h1 className="font-display text-2xl font-bold">{mode === "login" ? "Welcome back" : "Create your account"}</h1><p className="mt-2 text-sm text-muted">{mode === "login" ? "Research real games, earn simulated bankroll and test your picks." : "Start with $500 of simulated bankroll. Earn more by researching games."}</p></div>
     <form onSubmit={submit} className="mt-7 space-y-4">
-      {mode === "register" && <label className="block text-xs text-muted">Username<input name="username" required minLength={2} maxLength={40} className="mt-2 w-full rounded-xl border border-line bg-canvas px-4 py-3 text-sm text-white outline-none focus:border-lime" /></label>}
-      <label className="block text-xs text-muted">Email<input name="email" type="email" required defaultValue={mode === "login" ? "demo@sharpstats.pro" : ""} className="mt-2 w-full rounded-xl border border-line bg-canvas px-4 py-3 text-sm text-white outline-none focus:border-lime" /></label>
-      <label className="block text-xs text-muted">Password<input name="password" type="password" required minLength={8} defaultValue={mode === "login" ? "SharpStats123!" : ""} className="mt-2 w-full rounded-xl border border-line bg-canvas px-4 py-3 text-sm text-white outline-none focus:border-lime" /></label>
+      {mode === "register" && <label className="block text-xs text-muted">Username<input name="username" required minLength={2} maxLength={40} autoComplete="nickname" className="mt-2 w-full rounded-xl border border-line bg-canvas px-4 py-3 text-sm text-white outline-none focus:border-lime" /></label>}
+      <label className="block text-xs text-muted">Email<input name="email" type="email" required autoComplete="email" className="mt-2 w-full rounded-xl border border-line bg-canvas px-4 py-3 text-sm text-white outline-none focus:border-lime" /></label>
+      <label className="block text-xs text-muted">Password<input name="password" type="password" required minLength={8} autoComplete={mode === "login" ? "current-password" : "new-password"} className="mt-2 w-full rounded-xl border border-line bg-canvas px-4 py-3 text-sm text-white outline-none focus:border-lime" /></label>
       {error && <p className="text-sm text-rose-400">{error}</p>}
       <button disabled={busy} className="w-full rounded-xl bg-lime py-3 text-sm font-bold text-[#11170c] disabled:opacity-60">{busy ? "Please wait..." : mode === "login" ? "Sign in" : "Create account"}</button>
     </form>
-    <p className="mt-5 text-center text-sm text-muted">{mode === "login" ? "New to SharpStats?" : "Already have an account?"} <button className="font-semibold text-lime" onClick={() => setMode(mode === "login" ? "register" : "login")}>{mode === "login" ? "Create account" : "Sign in"}</button></p>
-    <p className="mt-7 border-t border-line pt-5 text-center text-[11px] leading-relaxed text-muted">Analytics only. Betting involves risk. Please play responsibly.</p>
+    <p className="mt-5 text-center text-sm text-muted">{mode === "login" ? "New to SharpStats?" : "Already have an account?"} <button type="button" className="font-semibold text-lime" onClick={() => { setMode(mode === "login" ? "register" : "login"); setError(""); }}>{mode === "login" ? "Create account" : "Sign in"}</button></p>
+    <p className="mt-7 border-t border-line pt-5 text-center text-[11px] leading-relaxed text-muted">A sports research game. Bankroll is simulated: it isn't real money and can't be withdrawn.</p>
   </div></div>;
 }
 
 function Brand({ large = false }: { large?: boolean }) {
-  return <div className="flex items-center gap-2.5"><div className={`flex items-center justify-center rounded-xl bg-lime text-[#10160c] ${large ? "h-11 w-11" : "h-9 w-9"}`}><Activity size={large ? 24 : 20} strokeWidth={2.8} /></div><div><p className="font-display text-[15px] font-extrabold tracking-tight text-white">sharpstats<span className="text-lime">.</span></p>{large && <p className="text-[9px] font-bold tracking-[0.2em] text-muted">PRO ANALYTICS</p>}</div></div>;
+  return <div className="flex items-center gap-2.5"><div className={`flex items-center justify-center rounded-xl bg-lime text-[#10160c] ${large ? "h-11 w-11" : "h-9 w-9"}`}><Activity size={large ? 24 : 20} strokeWidth={2.8} /></div><div><p className="font-display text-[15px] font-extrabold tracking-tight text-white">sharpstats<span className="text-lime">.</span></p>{large && <p className="text-[9px] font-bold tracking-[0.2em] text-muted">SPORTS RESEARCH</p>}</div></div>;
 }
 
 function App() {
@@ -106,32 +111,26 @@ function App() {
   const [booting, setBooting] = useState(true);
   const [page, setPage] = useState<Page>(pageFromHash);
   const [search, setSearch] = useState("");
-  const [betModal, setBetModal] = useState(false);
-  const [betDraft, setBetDraft] = useState<Partial<Bet> | undefined>();
   const [menuOpen, setMenuOpen] = useState(false);
   const [dark, setDark] = useState(savedDark);
   const [helpOpen, setHelpOpen] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
-  const [range, setRange] = useState<"weekly" | "monthly">("monthly");
   const navPage = useNavStore((state) => state.page);
   const consumePage = useNavStore((state) => state.consumePage);
   const go = useNavStore((state) => state.go);
+  const addToSlip = useBetSlip((state) => state.add);
   const summaryQuery = useQuery({ queryKey: ["summary"], queryFn: api.summary, enabled: Boolean(user) });
   const performanceQuery = useQuery({ queryKey: ["performance"], queryFn: api.performance, enabled: Boolean(user) });
   const betsQuery = useQuery({ queryKey: ["bets", search], queryFn: () => api.bets(search), enabled: Boolean(user) });
+  const rewards = useRewards(Boolean(user));
   const meQuery = useQuery({ queryKey: ["social-me"], queryFn: api.socialMe, enabled: Boolean(user), staleTime: 60_000 });
-  const me = meQuery.data ?? null;
   const summary = summaryQuery.data ?? null;
   const performance = performanceQuery.data ?? null;
   const bets = useMemo(() => betsQuery.data?.bets ?? [], [betsQuery.data]);
   const error = [summaryQuery.error, performanceQuery.error, betsQuery.error]
     .find((issue) => issue instanceof Error)?.message ?? "";
   const refresh = useCallback(async () => {
-    await Promise.all([
-      queryClient.invalidateQueries({ queryKey: ["summary"] }),
-      queryClient.invalidateQueries({ queryKey: ["performance"] }),
-      queryClient.invalidateQueries({ queryKey: ["bets"] }),
-    ]);
+    await Promise.all(["summary", "performance", "bets", "rewards"].map((key) => queryClient.invalidateQueries({ queryKey: [key] })));
   }, [queryClient]);
 
   useEffect(() => {
@@ -144,7 +143,6 @@ function App() {
     window.addEventListener("sharpstats:unauthorized", expireSession);
     return () => window.removeEventListener("sharpstats:unauthorized", expireSession);
   }, [clearSession]);
-
   useEffect(() => {
     const hash = `#${pageSlug(page)}`;
     if (window.location.hash === hash) return;
@@ -166,34 +164,33 @@ function App() {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
         if (searchRef.current?.offsetParent) searchRef.current.focus();
-        else setPage("Bet tracker");
+        else setPage("Make A Bet");
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
-
-  const latestBets = useMemo(() => bets.slice(0, 5), [bets]);
   useEffect(() => {
     if (!navPage) return;
-    setPage(navPage as Page);
+    setPage(LEGACY_PAGES[navPage] ?? navPage as Page);
     setMenuOpen(false);
     consumePage();
     window.scrollTo({ top: 0 });
   }, [navPage, consumePage]);
+
   /** Routes notification and feed links to the right page (and game, profile or post). */
   const navigate = useCallback((link: NotificationLink) => {
-    const target = (link.page ?? "Overview") as Page;
+    const target = LEGACY_PAGES[link.page ?? ""] ?? (link.page ?? "Overview") as Page;
     if (target === "Community") go("Community", { community: { handle: link.handle, postId: link.postId } });
-    else if (target === "Stats" && link.league && link.gameId) go("Stats", { live: { league: link.league as League, gameId: link.gameId } });
+    else if ((target === "Stats" || target === "Live games") && link.league && link.gameId) go("Live games", { live: { league: link.league as League, gameId: link.gameId } });
     else go(target);
   }, [go]);
+  /** Tailing copies a shared simulated pick onto your bet slip; the server re-prices it before you confirm. */
   const tail = useCallback((post: PostView) => {
-    const pick = post.pick;
-    if (!pick) return;
-    setBetDraft({ event: pick.event ?? "", sport: pick.sport ?? "", league: pick.league ?? "", bet_type: pick.betType ?? "Moneyline", team_player: pick.selection ?? "", selection: pick.selection ?? "", odds: pick.odds ?? 2, sportsbook: pick.sportsbook ?? "", market_key: pick.market ?? "h2h", line_value: pick.line, event_id: pick.eventId, notes: `Tailed @${post.author.handle}` });
-    setBetModal(true);
-  }, []);
+    const leg = post.pick?.tail;
+    if (!leg) { window.alert("Only open single picks placed through the bet slip can be tailed before their game starts."); return; }
+    addToSlip({ key: leg.selectionId, kind: "market", sport: leg.sport as Parameters<typeof addToSlip>[0]["sport"], gameId: leg.gameId, selectionId: leg.selectionId, book: leg.book, american: leg.american, label: leg.label, event: leg.event, bookName: leg.bookName });
+  }, [addToSlip]);
   function loggedIn(nextUser: User, token: string) { tokenStore.set(token); setUser(nextUser); }
   function logout() {
     void api.logout().catch(() => undefined).finally(() => {
@@ -205,196 +202,181 @@ function App() {
   if (booting) return <div className="flex min-h-screen items-center justify-center bg-canvas text-lime"><Activity className="animate-pulse" /></div>;
   if (!user) return <Login onLogin={loggedIn} />;
 
+  const open = (target: string) => { setPage((LEGACY_PAGES[target] ?? target) as Page); setMenuOpen(false); window.scrollTo({ top: 0 }); };
   const nav = (items: typeof navigation) => items.map((item, index) => {
     const previous = items[index - 1];
     const Icon = item.icon;
     return <div key={item.name}>{item.section !== previous?.section && <p className="mb-2 mt-7 px-3 text-[9px] font-bold tracking-[0.18em] text-[#657177]">{item.section}</p>}
-      <button onClick={() => { setPage(item.name); setMenuOpen(false); }} className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] transition ${page === item.name ? "bg-[#202b24] font-semibold text-lime" : "text-[#a2abad] hover:bg-white/[0.04] hover:text-white"}`}><Icon size={17} strokeWidth={1.8} />{item.name}{item.name === "Odds screen" && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-lime shadow-[0_0_8px_#c5f467]" />}</button>
+      <button type="button" onClick={() => open(item.name)} aria-current={page === item.name ? "page" : undefined} className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] transition ${page === item.name ? "bg-[#202b24] font-semibold text-lime" : "text-[#a2abad] hover:bg-white/[0.04] hover:text-white"}`}><Icon size={17} strokeWidth={1.8} />{item.name}</button>
     </div>;
   });
+  const balance = rewards.data?.bankroll ?? null;
+  const growth = balance && balance.startingBankroll ? (balance.currentBankroll / balance.startingBankroll - 1) * 100 : 0;
+  const lazyFallback = <div className="flex min-h-[240px] items-center justify-center text-lime"><Activity className="animate-pulse" /></div>;
+  const section = navigation.find((item) => item.name === page)?.section;
 
   return <div className={dark ? "min-h-screen bg-canvas text-white" : "light-mode min-h-screen bg-[#f3f5f2] text-[#16201a]"}>
     {menuOpen && <button className="fixed inset-0 z-30 bg-black/60 lg:hidden" onClick={() => setMenuOpen(false)} aria-label="Close navigation" />}
     <aside className={`fixed inset-y-0 left-0 z-40 flex w-[248px] flex-col border-r border-line bg-[#0e1316] px-4 py-5 transition-transform lg:translate-x-0 ${menuOpen ? "translate-x-0" : "-translate-x-full"}`}>
       <div className="flex items-center justify-between px-1"><Brand /><button className="text-muted lg:hidden" onClick={() => setMenuOpen(false)} aria-label="Close"><X size={18} /></button></div>
-      <div className="mt-8 rounded-xl border border-line bg-[#131a1d] p-3"><div className="flex items-center justify-between"><div><p className="text-[10px] text-muted">YOUR BANKROLL</p><p className="mt-1.5 font-display text-xl font-bold">{currency(summary?.bankroll.current_bankroll ?? 0)}</p></div><div className="rounded-lg bg-lime/10 p-2 text-lime"><Wallet size={17} /></div></div><div className={`mt-3 flex items-center gap-1 text-[10px] ${Number(summary?.total_pl ?? 0) < 0 ? "text-rose-400" : "text-lime"}`}>{Number(summary?.total_pl ?? 0) < 0 ? <ArrowDownRight size={13} /> : <ArrowUpRight size={13} />}{currency(summary?.total_pl ?? 0)} all-time {Number(summary?.total_pl ?? 0) < 0 ? "loss" : "profit"}</div></div>
+      <button type="button" onClick={() => open("Bankroll")} className="mt-8 rounded-xl border border-line bg-[#131a1d] p-3 text-left"><div className="flex items-center justify-between"><div><p className="text-[10px] text-muted">SIMULATED BANKROLL</p><p className="mt-1.5 font-display text-xl font-bold">{balance ? currency(balance.currentBankroll) : "—"}</p></div><div className="rounded-lg bg-lime/10 p-2 text-lime"><Wallet size={17} /></div></div><p className="mt-3 text-[10px] text-muted">{balance ? `${currency(balance.available)} available to wager` : "Loading…"}</p></button>
       <nav className="scrollbar-hide mt-2 min-h-0 flex-1 overflow-y-auto">{nav(navigation)}</nav>
-      <div className="mt-4 rounded-xl border border-[#34412a] bg-[#1a2118] p-3.5"><div className="flex items-center gap-2 text-lime"><Sparkles size={15} /><span className="text-xs font-semibold">Sharp Insights</span></div><p className="mt-2 text-[11px] leading-relaxed text-[#a2ad9b]">{performance?.bySport[0] ? `${performance.bySport[0].name} currently leads your settled bets by net profit (${currency(performance.bySport[0].profit_loss)}).` : "Settle more bets to surface performance patterns from your history."}</p><button onClick={() => setPage("Analytics")} className="mt-2 text-[10px] font-semibold text-lime">View analysis <span aria-hidden>→</span></button></div>
+      <button type="button" onClick={() => open("Research")} className="mt-4 rounded-xl border border-[#34412a] bg-[#1a2118] p-3.5 text-left"><div className="flex items-center gap-2 text-lime"><Coins size={15} /><span className="text-xs font-semibold">Today's rewards</span></div><p className="mt-2 text-[11px] leading-relaxed text-[#a2ad9b]">{rewards.data ? `${currency(rewards.data.earnedToday)} earned · ${rewards.data.missions.filter((mission) => mission.completed).length}/${rewards.data.missions.length} missions done` : "Research games to earn bankroll."}</p></button>
       <button onClick={logout} className="mt-4 flex items-center gap-2 px-2 py-2 text-xs text-muted hover:text-white"><LogOut size={15} />Sign out</button>
     </aside>
     <main className="min-h-screen lg:ml-[248px]">
       <header className="sticky top-0 z-20 flex h-[68px] items-center justify-between border-b border-line bg-[#0b0f12]/90 px-4 backdrop-blur-xl sm:px-7 lg:px-9">
-        <div className="flex items-center gap-3"><button onClick={() => setMenuOpen(true)} className="text-muted lg:hidden" aria-label="Open menu"><Menu size={20} /></button><div className="hidden items-center gap-2 text-xs text-muted sm:flex"><span>Workspace</span><span className="text-[#4d595e]">/</span><span className="font-medium text-white">{page}</span></div><h1 className="font-display text-sm font-bold sm:hidden">{page}</h1></div>
+        <div className="flex items-center gap-3"><button onClick={() => setMenuOpen(true)} className="text-muted lg:hidden" aria-label="Open menu"><Menu size={20} /></button><div className="hidden items-center gap-2 text-xs text-muted sm:flex"><span>{section === "RESEARCH" ? "Research" : section === "TOOLS" ? "Tools" : "Workspace"}</span><span className="text-[#4d595e]">/</span><span className="font-medium text-white">{page}</span></div><h1 className="font-display text-sm font-bold sm:hidden">{page}</h1></div>
         <div className="flex items-center gap-2 sm:gap-3">
-          <div className="relative hidden w-52 md:block"><Search className="absolute left-3 top-2.5 text-muted" size={15} /><input ref={searchRef} value={search} onChange={(e) => { setSearch(e.target.value); if (e.target.value && page !== "Bet tracker") setPage("Bet tracker"); }} placeholder="Search bets..." aria-label="Search bets" className="w-full rounded-lg border border-line bg-[#11171b] py-2 pl-9 pr-12 text-xs outline-none focus:border-[#536048]" /><kbd className="absolute right-2 top-2 rounded border border-line px-1 text-[9px] text-muted">⌘ K</kbd></div>
+          <div className="relative hidden w-52 md:block"><Search className="absolute left-3 top-2.5 text-muted" size={15} /><input ref={searchRef} value={search} onChange={(e) => { setSearch(e.target.value); if (e.target.value && page !== "Make A Bet") setPage("Make A Bet"); }} placeholder="Search your bets..." aria-label="Search your bets" className="w-full rounded-lg border border-line bg-[#11171b] py-2 pl-9 pr-12 text-xs outline-none focus:border-[#536048]" /><kbd className="absolute right-2 top-2 rounded border border-line px-1 text-[9px] text-muted">⌘ K</kbd></div>
           <button onClick={() => setDark(!dark)} className="rounded-lg p-2 text-muted hover:bg-white/5 hover:text-white" aria-label="Toggle theme">{dark ? <Sun size={17} /> : <Moon size={17} />}</button>
           <NotificationCenter onNavigate={navigate} />
-          <button type="button" onClick={() => go("Community", { community: { tab: "profile" } })} title={me ? `@${me.handle} · level ${me.level}` : "My profile"} aria-label="My profile" className="ml-1 hidden h-8 w-8 items-center justify-center rounded-full bg-[#31402c] text-xs font-bold text-lime sm:flex">{user.username.slice(0, 1).toUpperCase()}</button>
+          <button type="button" onClick={() => go("Community", { community: { tab: "profile" } })} title={meQuery.data ? `@${meQuery.data.handle} · level ${meQuery.data.level}` : "My profile"} aria-label="My profile" className="ml-1 hidden h-8 w-8 items-center justify-center rounded-full bg-[#31402c] text-xs font-bold text-lime sm:flex">{user.username.slice(0, 1).toUpperCase()}</button>
         </div>
       </header>
       {error && <div className="mx-4 mt-4 rounded-xl border border-rose-900/60 bg-rose-950/30 px-4 py-3 text-sm text-rose-300 sm:mx-8">{error} <button onClick={() => void refresh()} className="ml-2 underline">Retry</button></div>}
       <div className="mx-auto max-w-[1500px] px-4 pb-24 pt-6 sm:px-7 sm:pt-8 lg:px-9 lg:pb-8">
-        {page === "Overview" && <section>
-          <div className="mb-7 flex flex-wrap items-end justify-between gap-4"><div><div className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-[#36412d] bg-[#192017] px-2.5 py-1 text-[10px] font-semibold text-lime"><span className="h-1.5 w-1.5 rounded-full bg-lime" />LIVE DASHBOARD</div><h2 className="font-display text-2xl font-extrabold tracking-tight sm:text-[30px]">{greeting()}, {user.username.split(" ")[0]} <span>👋</span></h2><p className="mt-1.5 text-sm text-muted">Here’s your betting performance at a glance.</p></div><button onClick={() => setBetModal(true)} className="flex items-center gap-2 rounded-xl bg-lime px-4 py-2.5 text-xs font-bold text-[#11170c] transition hover:bg-[#d4ff85]"><Plus size={16} />Log a bet</button></div>
-          {me && <OnboardingChecklist me={me} onGo={(target) => go(target)} onDismiss={() => void api.updateSocialMe({ onboardingDismissed: true }).then((next) => queryClient.setQueryData(["social-me"], next))} />}
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
-            <StatCard title="Net profit" value={currency(summary?.total_pl ?? 0)} note="All-time settled bets" icon={<ArrowUpRight size={18} />} positive={Number(summary?.total_pl ?? 0) >= 0} />
-            <StatCard title="Return on investment" value={percent(summary?.roi ?? 0)} note="Yield on settled stake" icon={<Activity size={18} />} positive={(summary?.roi ?? 0) >= 0} />
-            <StatCard title="Win rate" value={`${(summary?.win_rate ?? 0).toFixed(1)}%`} note={`${summary?.wins ?? 0} wins · ${summary?.decisions ?? 0} decisions`} icon={<Target size={18} />} />
-            <StatCard title="Units won" value={`${(Number(summary?.total_pl ?? 0) / Math.max(1, Number(summary?.bankroll.unit_size ?? 25))).toFixed(1)}u`} note={`$${summary?.bankroll.unit_size ?? 25} per unit`} icon={<Gauge size={18} />} positive={Number(summary?.total_pl ?? 0) >= 0} />
-          </div>
-          <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1.8fr)_minmax(280px,0.8fr)]">
-            <div className="rounded-2xl border border-line bg-panel p-4 sm:p-5"><div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-sm font-semibold">Performance</p><p className="mt-1 text-[11px] text-muted">Your cumulative profit over time</p></div><div className="flex rounded-lg border border-line bg-[#0c1114] p-1">{(["weekly", "monthly"] as const).map((item) => <button key={item} onClick={() => setRange(item)} className={`rounded-md px-3 py-1.5 text-[10px] capitalize ${range === item ? "bg-[#27312a] text-lime" : "text-muted"}`}>{item}</button>)}</div></div><div className="mt-5"><PerformanceChart performance={performance} period={range} /></div></div>
-            <div className="rounded-2xl border border-line bg-panel p-4 sm:p-5"><div className="flex items-center justify-between"><div><p className="text-sm font-semibold">Quick stats</p><p className="mt-1 text-[11px] text-muted">This month at a glance</p></div><div className="rounded-lg bg-[#18201a] p-2 text-lime"><BarChart3 size={16} /></div></div><div className="mt-6 space-y-5"><QuickStat label="Today’s P/L" value={currency(summary?.daily_pl ?? 0)} amount={Number(summary?.daily_pl ?? 0)} /><QuickStat label="This week" value={currency(summary?.weekly_pl ?? 0)} amount={Number(summary?.weekly_pl ?? 0)} /><QuickStat label="This month" value={currency(summary?.monthly_pl ?? 0)} amount={Number(summary?.monthly_pl ?? 0)} /><QuickStat label="Open bets" value={`${summary?.active_bets ?? 0} · ${currency(summary?.risk_exposure ?? 0)} at risk`} amount={Number(summary?.active_bets ?? 0)} /><div className="border-t border-line pt-4"><div className="mb-2 flex justify-between text-xs"><span className="text-muted">Bankroll growth</span><span className="text-lime">{summary?.bankroll.starting_bankroll ? percent((Number(summary.bankroll.current_bankroll) / Number(summary.bankroll.starting_bankroll) - 1) * 100) : "0.0%"}</span></div><div className="h-1.5 rounded-full bg-[#252e31]"><div className="h-full rounded-full bg-lime" style={{ width: `${Math.min(100, Math.max(3, (Number(summary?.bankroll.current_bankroll ?? 0) / Math.max(Number(summary?.bankroll.starting_bankroll ?? 1), 1)) * 60))}%` }} /></div></div></div></div>
-          </div>
-          <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1.8fr)_minmax(280px,0.8fr)]">
-            <div className="overflow-hidden rounded-2xl border border-line bg-panel"><div className="flex items-center justify-between border-b border-line px-4 py-4 sm:px-5"><div><p className="text-sm font-semibold">Recent bets</p><p className="mt-1 text-[11px] text-muted">Your latest tracked wagers</p></div><button onClick={() => setPage("Bet tracker")} className="text-[11px] font-semibold text-lime">View all <span>→</span></button></div><BetTable bets={latestBets} onResult={async (bet, result) => { await api.updateBet(bet.id, { result }); await refresh(); }} /></div>
-            <div className="rounded-2xl border border-line bg-panel p-4 sm:p-5"><div className="flex items-center gap-2"><Sparkles size={16} className="text-lime" /><p className="text-sm font-semibold">Sharp insights</p></div><p className="mt-1 text-[11px] text-muted">Patterns from your results</p><div className="mt-5 space-y-3"><Insight icon={<Zap size={15} />} title="Best sport" body={performance?.bySport[0] ? `${performance.bySport[0].name} leads your settled betting record.` : "Settle more bets to see sport-level trends."} /><Insight icon={<ShieldAlert size={15} />} title="Risk check" body={Number(summary?.risk_exposure ?? 0) > Number(summary?.bankroll.current_bankroll ?? 0) * 0.2 ? "Open stakes are above 20% of your bankroll." : "Your open exposure is within a conservative range."} warning={Number(summary?.risk_exposure ?? 0) > Number(summary?.bankroll.current_bankroll ?? 0) * 0.2} /><Insight icon={<Target size={15} />} title="Stay consistent" body={`Your average price is ${Number(summary?.average_odds ?? 0).toFixed(2)} decimal odds.`} /></div><button onClick={() => setPage("Analytics")} className="mt-5 w-full rounded-lg border border-line py-2.5 text-xs font-semibold text-[#c5f467] hover:bg-white/[0.03]">Explore analytics</button></div>
-          </div>
-          <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1.8fr)_minmax(280px,0.8fr)]">
-            <div className="rounded-2xl border border-line bg-panel p-4 sm:p-5"><div className="mb-4 flex items-center justify-between"><div><p className="text-sm font-semibold">Activity</p><p className="mt-1 text-[11px] text-muted">Picks, big wins, injury news and line moves</p></div><button onClick={() => setPage("Community")} className="text-[11px] font-semibold text-lime">Open feed <span>→</span></button></div><ActivityFeed compact onProfile={(handle) => go("Community", { community: { handle } })} onTail={tail} onMore={() => setPage("Community")} /></div>
-            <div className="rounded-2xl border border-line bg-panel p-4 sm:p-5"><div className="flex items-center gap-2"><Trophy size={16} className="text-lime" /><p className="text-sm font-semibold">Your progress</p></div><p className="mt-1 text-[11px] text-muted">{me ? `${me.rank} · ${me.xp.total.toLocaleString()} XP` : "Level, streak and badges"}</p>{me && <div className="mt-5 space-y-4"><XpBar current={me.xp.current} next={me.xp.next} level={me.level} /><div className="grid grid-cols-2 gap-2"><div className="rounded-xl border border-line bg-[#0e1416] p-3"><p className="text-[9px] uppercase tracking-wider text-muted">Daily streak</p><p className="mt-1 font-display text-lg font-bold text-white">{me.streak.days} day{me.streak.days === 1 ? "" : "s"}</p><p className="text-[10px] text-muted">Best {me.streak.best}</p></div><div className="rounded-xl border border-line bg-[#0e1416] p-3"><p className="text-[9px] uppercase tracking-wider text-muted">Profile</p><p className="mt-1 truncate font-display text-lg font-bold text-white">@{me.handle}</p><p className="text-[10px] text-muted">{me.isPublic ? "Public" : "Private"}</p></div></div><button onClick={() => go("Community", { community: { tab: "profile" } })} className="w-full rounded-lg border border-line py-2.5 text-xs font-semibold text-[#c5f467] hover:bg-white/[0.03]">View badges & profile</button></div>}</div>
-          </div>
-        </section>}
-        {page === "Bet tracker" && <BetTracker bets={bets} search={search} setSearch={setSearch} onAdd={() => setBetModal(true)} onEdit={(bet) => { setBetDraft(bet); setBetModal(true); }} onChanged={refresh} />}
-        {page === "Analytics" && <Analytics performance={performance} summary={summary} />}
-        {page === "Community" && <Suspense fallback={<div className="flex min-h-[240px] items-center justify-center text-lime"><Activity className="animate-pulse" /></div>}><CommunityPage myHandle={me?.handle ?? null} onTail={tail} /></Suspense>}
-        {page === "Odds screen" && <Suspense fallback={<div className="flex min-h-[200px] items-center justify-center rounded-2xl border border-line bg-panel text-sm text-muted">Loading odds screen…</div>}><OddsPage onLog={(draft) => { setBetDraft(draft); setBetModal(true); }} /></Suspense>}
-        {page === "Stats" && <Suspense fallback={<div className="flex min-h-[240px] items-center justify-center text-lime"><Activity className="animate-pulse" /></div>}><StatsPage /></Suspense>}
-        {page === "Injury report" && <Suspense fallback={<div className="flex min-h-[240px] items-center justify-center text-lime"><Activity className="animate-pulse" /></div>}><InjuryReportPage /></Suspense>}
-        {page === "Market lab" && <MarketLab onTrack={(draft) => { setBetDraft(draft); setBetModal(true); }} onGraded={() => void refresh()} />}
-        {page === "Parlay builder" && <ParlayBuilder onLog={(draft) => { setBetDraft(draft); setBetModal(true); }} />}
-        {page === "Pick analysis" && <PickAnalysis bankroll={Number(summary?.bankroll.current_bankroll ?? 1000)} />}
-        {page === "Bankroll" && <BankrollPage summary={summary} performance={performance} refresh={refresh} />}
+        {page === "Overview" && <Overview user={user} summary={summary} bets={bets} rewards={rewards.data} growth={growth} onGo={open} onTail={tail} onProfile={(handle) => go("Community", { community: { handle } })} />}
+        {page === "Make A Bet" && <MakeABetPage bets={bets} search={search} setSearch={setSearch} />}
+        {page === "Analytics" && <Analytics performance={performance} summary={summary} onGo={open} />}
+        {page === "Community" && <Suspense fallback={lazyFallback}><CommunityPage myHandle={meQuery.data?.handle ?? null} onTail={tail} /></Suspense>}
+        {page === "Research" && <ResearchPage onGo={open} />}
+        {page === "Odds screen" && <Suspense fallback={lazyFallback}><OddsPage /></Suspense>}
+        {page === "Stats" && <Suspense fallback={lazyFallback}><StatsPage /></Suspense>}
+        {page === "Injury report" && <Suspense fallback={lazyFallback}><InjuryReportPage /></Suspense>}
+        {page === "Live games" && <Suspense fallback={lazyFallback}><LiveGamesScreen /></Suspense>}
+        {page === "Market lab" && <MarketLab />}
+        {page === "Parlay builder" && <ParlayBuilder onSlip={() => open("Make A Bet")} />}
+        {page === "Pick analysis" && <PickAnalysis bankroll={balance?.available ?? 0} />}
+        {page === "Bankroll" && <BankrollPage summary={summary} refresh={refresh} />}
         {page === "Settings" && <SettingsPage user={user} onUpdated={setUser} />}
-        <footer className="mt-10 flex flex-wrap items-center justify-between gap-2 border-t border-line py-5 text-[10px] text-[#69757a] sm:pr-32"><span>© {new Date().getFullYear()} SharpStats Pro · For research and informational purposes only.</span><span className="flex items-center gap-3"><button type="button" onClick={() => setHelpOpen(true)} className="hover:text-white"><CircleHelp size={13} className="inline" /> Help center</button><button onClick={() => setPage("Settings")} className="hover:text-white">Preferences</button></span></footer>
+        <footer className="mt-10 flex flex-wrap items-center justify-between gap-2 border-t border-line py-5 text-[10px] text-[#69757a] sm:pr-32"><span>© {new Date().getFullYear()} SharpStats Pro · Sports research game. Simulated bankroll only: no real money, no withdrawals.</span><span className="flex items-center gap-3"><button type="button" onClick={() => setHelpOpen(true)} className="hover:text-white"><CircleHelp size={13} className="inline" /> Help center</button><button type="button" onClick={() => open("Settings")} className="hover:text-white">Preferences</button></span></footer>
       </div>
     </main>
     <nav aria-label="Quick navigation" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-[#0e1316]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden">
-      {([["Overview", LayoutDashboard, "Home"], ["Odds screen", Compass, "Odds"], ["Stats", Trophy, "Stats"], ["Community", Users, "Community"], ["Bet tracker", FileSpreadsheet, "Bets"]] as const).map(([name, Icon, label]) => (
-        <button key={name} type="button" onClick={() => { setPage(name); window.scrollTo({ top: 0 }); }} aria-current={page === name ? "page" : undefined} className={`flex min-h-[56px] flex-col items-center justify-center gap-1 text-[10px] ${page === name ? "text-lime" : "text-muted"}`}><Icon size={19} strokeWidth={1.8} />{label}</button>
+      {([["Overview", LayoutDashboard, "Home"], ["Make A Bet", FileSpreadsheet, "Bet"], ["Live games", Radio, "Live"], ["Research", FlaskConical, "Research"], ["Community", Users, "Community"]] as const).map(([name, Icon, label]) => (
+        <button key={name} type="button" onClick={() => open(name)} aria-current={page === name ? "page" : undefined} className={`flex min-h-[56px] flex-col items-center justify-center gap-1 text-[10px] ${page === name ? "text-lime" : "text-muted"}`}><Icon size={19} strokeWidth={1.8} />{label}</button>
       ))}
     </nav>
     <BetSlip />
-    {helpOpen && <HelpCenter onClose={() => setHelpOpen(false)} onGo={(target) => { setHelpOpen(false); setPage(target); window.scrollTo({ top: 0 }); }} />}
-    {betModal && <BetModal key={JSON.stringify(betDraft ?? {})} initialBet={betDraft} onClose={() => { setBetModal(false); setBetDraft(undefined); }} onSaved={() => void refresh()} />}
+    <RewardToasts />
+    {helpOpen && <HelpCenter onClose={() => setHelpOpen(false)} onGo={(target) => { setHelpOpen(false); open(target); }} />}
   </div>;
 }
 
-function QuickStat({ label, value, amount }: { label: string; value: string; amount: number }) {
-  return <div className="flex items-center justify-between"><span className="text-xs text-muted">{label}</span><span className={`text-sm font-semibold ${amount >= 0 ? "text-white" : "text-rose-400"}`}>{amount > 0 ? "+" : ""}{value}</span></div>;
-}
-function Insight({ icon, title, body, warning = false }: { icon: ReactNode; title: string; body: string; warning?: boolean }) {
-  return <div className={`flex gap-3 rounded-xl border p-3 ${warning ? "border-amber-900/50 bg-amber-950/20" : "border-line bg-[#0e1416]"}`}><div className={`mt-0.5 ${warning ? "text-amber-400" : "text-lime"}`}>{icon}</div><div><p className="text-xs font-semibold">{title}</p><p className="mt-1 text-[10px] leading-relaxed text-muted">{body}</p></div></div>;
+/** Live and scheduled games across every league today (from the live game feeds). */
+function useGamesToday() {
+  return useQuery({
+    queryKey: ["games-today"],
+    queryFn: async () => {
+      const results = await Promise.allSettled(LEAGUES.map((league) => api.liveGames(league)));
+      return results.reduce((total, result) => result.status === "fulfilled"
+        ? { live: total.live + result.value.counts.live, upcoming: total.upcoming + result.value.counts.pregame }
+        : total, { live: 0, upcoming: 0 });
+    },
+    staleTime: 60_000,
+    refetchInterval: 120_000,
+  });
 }
 
-function BetTable({ bets, onResult, shared, onShare, onEdit, onDelete }: { bets: Bet[]; onResult?: (bet: Bet, result: Bet["result"]) => void; shared?: Record<string, number>; onShare?: (bet: Bet) => void; onEdit?: (bet: Bet) => void; onDelete?: (bet: Bet) => void }) {
-  const actions = Boolean(onEdit || onDelete);
-  return <div className="overflow-x-auto"><table className="w-full min-w-[600px] text-left"><thead><tr className="text-[9px] font-semibold tracking-wider text-[#738087]"><th className="px-5 py-3">MATCHUP</th><th className="px-3 py-3">ODDS</th><th className="px-3 py-3">STAKE</th><th className="px-3 py-3">RESULT</th><th className="px-5 py-3 text-right">P/L</th>{actions && <th className="px-3 py-3"><span className="sr-only">Actions</span></th>}</tr></thead><tbody>{bets.length ? bets.map((bet) => <tr key={bet.id} className="border-t border-line/80 text-xs"><td className="px-5 py-3.5"><p className="font-medium text-white">{bet.event}</p><p className="mt-1 text-[10px] text-muted">{bet.sport} · {bet.sportsbook}{shared?.[bet.id] ? <span className="ml-1.5 rounded bg-lime/10 px-1 py-0.5 text-[9px] font-semibold text-lime">SHARED</span> : onShare && bet.result === "pending" ? <button type="button" onClick={() => onShare(bet)} className="ml-1.5 inline-flex items-center gap-0.5 rounded border border-line px-1.5 py-0.5 text-[9px] font-semibold text-[#c5f467] hover:bg-white/[0.04]"><Share2 size={9} />Share pick</button> : null}</p></td><td className="px-3 py-3.5 text-[#d9e0dc]">{Number(bet.odds).toFixed(2)}</td><td className="px-3 py-3.5 text-[#d9e0dc]">{currency(bet.stake)}</td><td className="px-3 py-3.5">{onResult && bet.result === "pending" ? <select aria-label={`Set result for ${bet.event}`} value={bet.result} onChange={(e) => onResult(bet, e.target.value as Bet["result"])} className="rounded-md border border-line bg-[#0c1114] px-2 py-1 text-[10px] text-amber-300"><option value="pending">Pending</option><option value="win">Win</option><option value="loss">Loss</option><option value="push">Push</option></select> : <ResultBadge result={bet.result} />}</td><td className={`px-5 py-3.5 text-right font-semibold ${Number(bet.profit_loss) >= 0 ? "text-lime" : "text-rose-400"}`}>{Number(bet.profit_loss) > 0 ? "+" : ""}{currency(bet.profit_loss)}</td>{actions && <td className="px-3 py-3.5 text-right">{bet.source === "simulated" ? <span className="text-[9px] text-muted" title="Simulated wagers are graded automatically">SIM</span> : <span className="inline-flex gap-1">{onEdit && <button type="button" onClick={() => onEdit(bet)} aria-label={`Edit ${bet.event}`} className="rounded p-1.5 text-muted hover:bg-white/5 hover:text-white"><Pencil size={13} /></button>}{onDelete && <button type="button" onClick={() => onDelete(bet)} aria-label={`Delete ${bet.event}`} className="rounded p-1.5 text-muted hover:bg-rose-500/10 hover:text-rose-400"><Trash2 size={13} /></button>}</span>}</td>}</tr>) : <tr><td colSpan={actions ? 6 : 5} className="px-5 py-10 text-center text-sm text-muted">No bets yet. Add your first bet to get started.</td></tr>}</tbody></table></div>;
-}
-function ResultBadge({ result }: { result: string }) {
-  const color = result === "win" ? "bg-lime/10 text-lime" : result === "loss" ? "bg-rose-400/10 text-rose-400" : result === "push" ? "bg-slate-400/10 text-slate-300" : "bg-amber-400/10 text-amber-300";
-  return <span className={`rounded-md px-2 py-1 text-[9px] font-semibold capitalize ${color}`}>{result}</span>;
-}
-
-function BetTracker({ bets, search, setSearch, onAdd, onEdit, onChanged }: { bets: Bet[]; search: string; setSearch: (value: string) => void; onAdd: () => void; onEdit: (bet: Bet) => void; onChanged: () => void }) {
-  const [filter, setFilter] = useState("all");
-  const [sharing, setSharing] = useState<Bet | null>(null);
-  const sharedQuery = useQuery({ queryKey: ["shared-bets"], queryFn: api.sharedBets });
-  const [message, setMessage] = useState("");
-  const visible = bets.filter((bet) => filter === "all" || bet.result === filter);
-  async function exportCsv() {
-    try {
-      const blob = await api.download("/bets/export");
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement("a"); anchor.href = url; anchor.download = "sharpstats-bets.csv"; anchor.click(); URL.revokeObjectURL(url);
-    } catch (error) { setMessage(error instanceof Error ? error.message : "Export failed"); }
-  }
-  async function exportReport(format: "xlsx" | "pdf") {
-    try {
-      const url = URL.createObjectURL(await api.download(`/bets/report/${format}`));
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = `sharpstats-report.${format}`;
-      anchor.click();
-      URL.revokeObjectURL(url);
-    } catch (error) { setMessage(error instanceof Error ? error.message : "Export failed"); }
-  }
-  async function remove(bet: Bet) {
-    if (!window.confirm(`Delete "${bet.event}"? This removes it from your record and bankroll history.`)) return;
-    try { await api.deleteBet(bet.id); setMessage(`Deleted "${bet.event}".`); onChanged(); }
-    catch (error) { setMessage(error instanceof Error ? error.message : "Could not delete bet"); }
-  }
-  async function importCsv(file?: File) {
-    if (!file) return;
-    try {
-      const text = await file.text();
-      const [headerLine, ...lines] = text.trim().split(/\r?\n/);
-      const headers = parseCsvLine(headerLine ?? "");
-      const rows = lines.filter(Boolean).map((line) => Object.fromEntries(parseCsvLine(line).map((value, i) => [headers[i] ?? "", value])));
-      const result = await api.importBets(rows);
-      setMessage(`Imported ${result.imported}; skipped ${result.skipped}.`);
-      onChanged();
-    } catch (error) { setMessage(error instanceof Error ? error.message : "Import failed"); }
-  }
-  return <section>{sharing && <SharePickModal bet={sharing} onClose={() => setSharing(null)} onShared={() => { void sharedQuery.refetch(); setMessage("Pick shared to the community."); }} />}<div className="mb-7 flex flex-wrap items-end justify-between gap-4"><div><p className="mb-2 text-[10px] font-bold tracking-[0.17em] text-lime">WORKSPACE</p><h2 className="font-display text-2xl font-extrabold">Bet tracker</h2><p className="mt-1.5 text-sm text-muted">Every wager, one clear view.</p></div><div className="flex flex-wrap gap-2"><label className="flex cursor-pointer items-center gap-2 rounded-xl border border-line px-3 py-2.5 text-xs text-muted hover:text-white"><ArrowDownToLine size={15} />Import CSV<input type="file" accept=".csv,text/csv" className="hidden" onChange={(e) => void importCsv(e.target.files?.[0])} /></label><button onClick={() => void exportCsv()} className="flex items-center gap-2 rounded-xl border border-line px-3 py-2.5 text-xs text-muted hover:text-white"><ArrowUpRight size={15} />CSV</button><button onClick={() => void exportReport("xlsx")} className="rounded-xl border border-line px-3 py-2.5 text-xs text-muted hover:text-white">Excel</button><button onClick={() => void exportReport("pdf")} className="rounded-xl border border-line px-3 py-2.5 text-xs text-muted hover:text-white">PDF</button><button onClick={onAdd} className="flex items-center gap-2 rounded-xl bg-lime px-4 py-2.5 text-xs font-bold text-[#11170c]"><Plus size={15} />Log bet</button></div></div><SimWagers />
-    {message && <div className="mb-4 flex justify-between rounded-lg border border-line bg-panel px-4 py-3 text-xs text-muted">{message}<button onClick={() => setMessage("")} aria-label="Dismiss"><X size={14} /></button></div>}
-    <div className="mb-4 flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-panel p-3"><div className="relative min-w-[200px] flex-1"><Search className="absolute left-3 top-2.5 text-muted" size={15} /><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search event, sport, sportsbook..." className="w-full rounded-lg border border-line bg-[#0c1114] py-2 pl-9 pr-3 text-xs outline-none focus:border-lime" /></div>{["all", "pending", "win", "loss", "push"].map((item) => <button key={item} onClick={() => setFilter(item)} className={`rounded-lg px-3 py-2 text-[10px] capitalize ${filter === item ? "bg-[#27312a] text-lime" : "text-muted hover:text-white"}`}>{item === "all" ? "All bets" : item}</button>)}</div>
-    <div className="overflow-hidden rounded-2xl border border-line bg-panel"><div className="flex items-center justify-between border-b border-line px-5 py-4"><div><p className="text-sm font-semibold">All bets <span className="ml-1 rounded bg-[#20292e] px-1.5 py-0.5 text-[10px] text-muted">{visible.length}</span></p><p className="mt-1 text-[11px] text-muted">Manage and settle your wagers</p></div></div><BetTable bets={visible} shared={sharedQuery.data?.shared} onShare={setSharing} onEdit={onEdit} onDelete={(bet) => void remove(bet)} onResult={async (bet, result) => { await api.updateBet(bet.id, { result }); onChanged(); }} /></div>
+function Overview({ user, summary, bets, rewards, growth, onGo, onTail, onProfile }: {
+  user: User; summary: Summary | null; bets: Bet[]; rewards: ReturnType<typeof useRewards>["data"]; growth: number;
+  onGo: (page: string) => void; onTail: (post: PostView) => void; onProfile: (handle: string) => void;
+}) {
+  const games = useGamesToday();
+  const setOpen = useBetSlip((state) => state.setOpen);
+  const ledger = useQuery({ queryKey: ["bankroll-history"], queryFn: api.bankrollHistory });
+  const balance = rewards?.bankroll;
+  const hasHistory = Boolean(summary && summary.settled_bets > 0);
+  const unit = Number(summary?.bankroll.unit_size ?? 10) || 10;
+  const curve = useMemo(() => {
+    const rows = [...(ledger.data?.transactions ?? [])].reverse();
+    if (!rows.length) return [];
+    const start = { label: "Start", value: ledger.data?.bankroll.startingBankroll ?? 500 };
+    return [start, ...rows.map((row) => ({ label: new Date(row.createdAt).toLocaleDateString(undefined, { month: "short", day: "numeric" }), value: row.balanceAfter }))];
+  }, [ledger.data]);
+  return <section>
+    <div className="mb-7 flex flex-wrap items-end justify-between gap-4"><div><h2 className="font-display text-2xl font-extrabold tracking-tight sm:text-[30px]">{greeting()}, {user.username.split(" ")[0]}</h2><p className="mt-1.5 text-sm text-muted">Research today's games to earn bankroll, then put it to work on Make A Bet.</p></div><button type="button" onClick={() => { onGo("Make A Bet"); setOpen(true); }} className="flex items-center gap-2 rounded-xl bg-lime px-4 py-2.5 text-xs font-bold text-[#11170c] transition hover:bg-[#d4ff85]"><Plus size={16} />Place Bet</button></div>
+    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+      <StatCard title="Current bankroll" value={balance ? currency(balance.currentBankroll) : "—"} note={balance ? `${currency(balance.available)} available · ${percent(growth)} since start` : "Loading…"} icon={<Wallet size={18} />} positive={growth >= 0} />
+      <StatCard title="Open bets" value={balance ? String(balance.pendingBets) : "—"} note={balance?.pendingBets ? `${currency(balance.exposure)} at risk · pays ${currency(balance.potentialPayout)}` : "No open bets"} icon={<FileSpreadsheet size={18} />} />
+      <StatCard title="Today's activity" value={rewards ? `+${currency(rewards.earnedToday)}` : "—"} note={rewards ? `Research rewards · P/L today ${currency(summary?.daily_pl ?? 0)}` : "Loading…"} icon={<Coins size={18} />} positive />
+      <StatCard title="Live games available" value={games.data ? String(games.data.live + games.data.upcoming) : "—"} note={games.data ? (games.data.live || games.data.upcoming ? `${games.data.live} live now · ${games.data.upcoming} still to start` : "No games left today") : "Checking today's slate…"} icon={<Radio size={18} />} />
+    </div>
+    <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1.3fr)_minmax(280px,1fr)]">
+      <div className="rounded-2xl border border-line bg-panel p-4 sm:p-5"><div className="mb-4 flex items-center justify-between"><div className="flex items-center gap-2"><Target size={16} className="text-lime" /><p className="text-sm font-semibold">Daily missions</p></div><button type="button" onClick={() => onGo("Research")} className="text-[11px] font-semibold text-lime">All rewards <span>→</span></button></div><DailyMissions rewards={rewards} onGo={onGo} /></div>
+      <div className="overflow-hidden rounded-2xl border border-line bg-panel"><div className="flex items-center justify-between border-b border-line px-4 py-4 sm:px-5"><div><p className="text-sm font-semibold">Research rewards earned</p><p className="mt-1 text-[11px] text-muted">{rewards ? `${currency(rewards.earnedToday)} today · ${currency(rewards.lifetimeEarned)} all time` : "Loading…"}</p></div><Coins size={16} className="text-lime" /></div>{rewards ? <RewardHistory rewards={{ ...rewards, history: rewards.history.slice(0, 5) }} /> : null}</div>
+    </div>
+    <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1.3fr)_minmax(280px,1fr)]">
+      <div className="rounded-2xl border border-line bg-panel p-4 sm:p-5"><p className="text-sm font-semibold">Bankroll growth</p><p className="mb-4 mt-1 text-[11px] text-muted">Available balance after every reward, stake and payout</p><CurveChart id="overviewBankroll" name="Available" points={curve} empty="Your bankroll chart starts with your first reward or bet." /></div>
+      <div className="rounded-2xl border border-line bg-panel p-4 sm:p-5"><div className="flex items-center justify-between"><div><p className="text-sm font-semibold">Performance</p><p className="mt-1 text-[11px] text-muted">From your graded bets</p></div><BarChart3 size={16} className="text-lime" /></div>
+        {hasHistory && summary ? <div className="mt-5 grid grid-cols-2 gap-3">
+          <MiniStat label="ROI" value={percent(summary.roi)} tone={summary.roi >= 0 ? "text-lime" : "text-rose-400"} />
+          <MiniStat label="Win rate" value={`${summary.win_rate.toFixed(1)}%`} note={`${summary.wins}-${Number(summary.decisions) - Number(summary.wins)}`} />
+          <MiniStat label="Units" value={`${Number(summary.total_pl) / unit >= 0 ? "+" : ""}${(Number(summary.total_pl) / unit).toFixed(1)}u`} tone={Number(summary.total_pl) >= 0 ? "text-lime" : "text-rose-400"} note={`${currency(unit)} unit`} />
+          <MiniStat label="Net profit" value={currency(summary.total_pl)} tone={Number(summary.total_pl) >= 0 ? "text-lime" : "text-rose-400"} />
+        </div> : <EmptyPanel title="No betting history yet" body="Your ROI, win rate and units appear once your first bet is graded." action="Place your first bet" onAction={() => onGo("Make A Bet")} />}
+        {hasHistory && <button type="button" onClick={() => onGo("Analytics")} className="mt-4 w-full rounded-lg border border-line py-2.5 text-xs font-semibold text-[#c5f467] hover:bg-white/[0.03]">Explore analytics</button>}
+      </div>
+    </div>
+    <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1.3fr)_minmax(280px,1fr)]">
+      <div className="overflow-hidden rounded-2xl border border-line bg-panel"><div className="flex items-center justify-between border-b border-line px-4 py-4 sm:px-5"><div><p className="text-sm font-semibold">Recent bets</p><p className="mt-1 text-[11px] text-muted">Your latest simulated wagers</p></div><button type="button" onClick={() => onGo("Make A Bet")} className="text-[11px] font-semibold text-lime">Make A Bet <span>→</span></button></div><BetTable bets={bets.slice(0, 5)} empty="No bets placed yet. Track your first simulation bet on Make A Bet." /></div>
+      <div className="rounded-2xl border border-line bg-panel p-4 sm:p-5"><div className="mb-4 flex items-center justify-between"><div><p className="text-sm font-semibold">Activity</p><p className="mt-1 text-[11px] text-muted">Picks, injury news and line moves</p></div><button type="button" onClick={() => onGo("Community")} className="text-[11px] font-semibold text-lime">Open feed <span>→</span></button></div><ActivityFeed compact onProfile={onProfile} onTail={onTail} onMore={() => onGo("Community")} /></div>
+    </div>
   </section>;
 }
-function parseCsvLine(line: string): string[] {
-  const values: string[] = []; let value = ""; let quoted = false;
-  for (let i = 0; i < line.length; i++) {
-    const char = line[i]!;
-    if (char === '"' && line[i + 1] === '"' && quoted) { value += '"'; i++; }
-    else if (char === '"') quoted = !quoted;
-    else if (char === "," && !quoted) { values.push(value); value = ""; }
-    else value += char;
-  }
-  values.push(value);
-  return values;
+
+function MiniStat({ label, value, note, tone = "text-white" }: { label: string; value: string; note?: string; tone?: string }) {
+  return <div className="rounded-xl border border-line bg-[#0e1416] p-3"><p className="text-[9px] uppercase tracking-wider text-muted">{label}</p><p className={`mt-1 font-display text-lg font-bold ${tone}`}>{value}</p>{note && <p className="text-[10px] text-muted">{note}</p>}</div>;
+}
+function EmptyPanel({ title, body, action, onAction }: { title: string; body: string; action?: string; onAction?: () => void }) {
+  return <div className="mt-5 rounded-xl border border-dashed border-line p-5 text-center"><p className="text-sm font-semibold text-white">{title}</p><p className="mx-auto mt-1 max-w-xs text-[11px] leading-relaxed text-muted">{body}</p>{action && onAction && <button type="button" onClick={onAction} className="mt-3 rounded-lg bg-lime px-3 py-2 text-[11px] font-bold text-[#11170c]">{action}</button>}</div>;
 }
 
-function Analytics({ performance, summary }: { performance: Performance | null; summary: Summary | null }) {
+function Analytics({ performance, summary, onGo }: { performance: Performance | null; summary: Summary | null; onGo: (page: string) => void }) {
+  const hasHistory = Boolean(summary && summary.settled_bets > 0);
+  const unit = Number(summary?.bankroll.unit_size ?? 10) || 10;
   const groups = [{ title: "By sport", data: performance?.bySport ?? [] }, { title: "By sportsbook", data: performance?.byBook ?? [] }, { title: "By bet type", data: performance?.byType ?? [] }, { title: "By league", data: performance?.byLeague ?? [] }];
-  const sharpe = (() => {
-    const values = (performance?.daily ?? []).map((x) => Number(x.profit_loss));
-    if (values.length < 2) return 0;
-    const mean = values.reduce((a, b) => a + b, 0) / values.length;
-    const deviation = Math.sqrt(values.reduce((sum, x) => sum + (x - mean) ** 2, 0) / (values.length - 1));
-    return deviation ? mean / deviation * Math.sqrt(252) : 0;
-  })();
-  return <section><PageHeading eyebrow="PERFORMANCE" title="Analytics" subtitle="Find the patterns behind your results." /><div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5"><MetricTile label="Yield" value={percent(summary?.roi ?? 0)} icon={<Activity size={17} />} /><MetricTile label="Average odds" value={Number(summary?.average_odds ?? 0).toFixed(2)} icon={<Target size={17} />} /><MetricTile label="Closing line value" value={percent(Number(summary?.clv_pct ?? 0))} icon={<Compass size={17} />} /><MetricTile label="Sharpe ratio" value={sharpe.toFixed(2)} icon={<BarChart3 size={17} />} /><MetricTile label="Active risk" value={currency(summary?.risk_exposure ?? 0)} icon={<ShieldAlert size={17} />} /></div><div className="mt-4 rounded-2xl border border-line bg-panel p-5"><h3 className="text-sm font-semibold">Profit trajectory</h3><div className="mt-5"><PerformanceChart performance={performance} period="monthly" /></div></div><div className="mt-4 grid gap-4 lg:grid-cols-2 xl:grid-cols-4">{groups.map((group) => <div key={group.title} className="rounded-2xl border border-line bg-panel p-5"><h3 className="text-sm font-semibold">{group.title}</h3><div className="mt-4 space-y-4">{group.data.length ? group.data.map((item) => <div key={item.name}><div className="flex justify-between text-xs"><span>{item.name}</span><span className={Number(item.profit_loss) >= 0 ? "text-lime" : "text-rose-400"}>{currency(item.profit_loss)}</span></div><div className="mt-1.5 flex justify-between text-[10px] text-muted"><span>{item.decisions} decisions</span><span>{Number(item.decisions) ? `${(Number(item.wins) / Number(item.decisions) * 100).toFixed(0)}% win rate` : "—"}</span></div></div>) : <p className="text-xs text-muted">No settled bets yet.</p>}</div></div>)}</div><SimAnalytics /></section>;
+  if (summary && !hasHistory) return <section><PageHeading eyebrow="PERFORMANCE" title="Analytics" subtitle="Find the patterns behind your results." />
+    <div className="rounded-2xl border border-line bg-panel p-5"><EmptyPanel title="No betting history yet" body={summary.active_bets !== "0" ? `You have ${summary.active_bets} open bet${summary.active_bets === "1" ? "" : "s"}. Analytics fill in as they're graded from final scores.` : "Place simulated bets on Make A Bet. ROI, win rate, units, streaks and your best markets appear as they're graded."} action="Go to Make A Bet" onAction={() => onGo("Make A Bet")} /></div>
+  </section>;
+  const best = (group: Summary["best_sport"]) => group ? `${group.name} · ${currency(group.profit_loss)}` : "—";
+  const losses = Number(summary?.decisions ?? 0) - Number(summary?.wins ?? 0);
+  return <section><PageHeading eyebrow="PERFORMANCE" title="Analytics" subtitle="Every number comes from your graded simulated bets." />
+    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <MetricTile label="ROI" value={percent(summary?.roi ?? 0)} icon={<Activity size={17} />} note={`${currency(summary?.settled_stake ?? 0)} settled stake`} />
+      <MetricTile label="Win rate" value={`${(summary?.win_rate ?? 0).toFixed(1)}%`} icon={<Target size={17} />} note={`${summary?.wins ?? 0}-${losses} record · ${summary?.settled_bets ?? 0} graded`} />
+      <MetricTile label="Units won/lost" value={`${Number(summary?.total_pl ?? 0) / unit >= 0 ? "+" : ""}${(Number(summary?.total_pl ?? 0) / unit).toFixed(2)}u`} icon={<Gauge size={17} />} note={`${currency(summary?.total_pl ?? 0)} at ${currency(unit)} per unit`} />
+      <MetricTile label="Longest win streak" value={String(summary?.longest_win_streak ?? 0)} icon={<Trophy size={17} />} note={summary?.current_streak ? `Current: ${summary.current_streak.length} ${summary.current_streak.type === "win" ? "win" : "loss"}${summary.current_streak.length === 1 ? "" : summary.current_streak.type === "win" ? "s" : "es"}` : "No streak yet"} />
+      <MetricTile label="Best sport" value={summary?.best_sport?.name ?? "—"} icon={<Trophy size={17} />} note={best(summary?.best_sport ?? null)} />
+      <MetricTile label="Best market" value={summary?.best_market?.name ?? "—"} icon={<BarChart3 size={17} />} note={best(summary?.best_market ?? null)} />
+      <MetricTile label="Best sportsbook" value={summary?.best_sportsbook?.name ?? "—"} icon={<Compass size={17} />} note={best(summary?.best_sportsbook ?? null)} />
+      <MetricTile label="Closing line value" value={percent(Number(summary?.clv_pct ?? 0))} icon={<ShieldAlert size={17} />} note="Average vs closing price" />
+      <MetricTile label="Biggest win" value={summary?.biggest_win ? `+${currency(summary.biggest_win.amount)}` : "—"} icon={<ArrowUpRight size={17} />} note={summary?.biggest_win?.event ?? "No wins yet"} />
+      <MetricTile label="Biggest loss" value={summary?.biggest_loss ? currency(summary.biggest_loss.amount) : "—"} icon={<ArrowDownRight size={17} />} note={summary?.biggest_loss?.event ?? "No losses yet"} />
+      <MetricTile label="Net profit" value={currency(summary?.total_pl ?? 0)} icon={<Wallet size={17} />} note={`This month ${currency(summary?.monthly_pl ?? 0)}`} />
+      <MetricTile label="Open risk" value={currency(summary?.risk_exposure ?? 0)} icon={<ShieldAlert size={17} />} note={`${summary?.active_bets ?? 0} open bets`} />
+    </div>
+    <div className="mt-4 rounded-2xl border border-line bg-panel p-5"><h3 className="text-sm font-semibold">Profit trajectory</h3><div className="mt-5"><PerformanceChart performance={performance} period="monthly" /></div></div>
+    <div className="mt-4 grid gap-4 lg:grid-cols-2 xl:grid-cols-4">{groups.map((group) => <div key={group.title} className="rounded-2xl border border-line bg-panel p-5"><h3 className="text-sm font-semibold">{group.title}</h3><div className="mt-4 space-y-4">{group.data.length ? group.data.map((item) => <div key={item.name}><div className="flex justify-between text-xs"><span>{item.name}</span><span className={Number(item.profit_loss) >= 0 ? "text-lime" : "text-rose-400"}>{currency(item.profit_loss)}</span></div><div className="mt-1.5 flex justify-between text-[10px] text-muted"><span>{item.decisions} decisions</span><span>{Number(item.decisions) ? `${(Number(item.wins) / Number(item.decisions) * 100).toFixed(0)}% win rate` : "—"}</span></div></div>) : <p className="text-xs text-muted">No graded bets in this group.</p>}</div></div>)}</div>
+    <SimAnalytics />
+  </section>;
 }
 
-function MetricTile({ label, value, icon }: { label: string; value: string; icon: ReactNode }) {
-  return <div className="rounded-2xl border border-line bg-panel p-5"><div className="flex justify-between text-muted"><span className="text-xs">{label}</span><span className="text-lime">{icon}</span></div><p className="mt-4 font-display text-2xl font-bold">{value}</p></div>;
+function MetricTile({ label, value, icon, note }: { label: string; value: string; icon: ReactNode; note?: string }) {
+  return <div className="rounded-2xl border border-line bg-panel p-5"><div className="flex justify-between text-muted"><span className="text-xs">{label}</span><span className="text-lime">{icon}</span></div><p className="mt-4 truncate font-display text-2xl font-bold">{value}</p>{note && <p className="mt-1 truncate text-[10px] text-muted">{note}</p>}</div>;
 }
 function PageHeading({ eyebrow, title, subtitle, action }: { eyebrow: string; title: string; subtitle: string; action?: ReactNode }) {
   return <div className="mb-7 flex flex-wrap items-end justify-between gap-4"><div><p className="mb-2 text-[10px] font-bold tracking-[0.17em] text-lime">{eyebrow}</p><h2 className="font-display text-2xl font-extrabold">{title}</h2><p className="mt-1.5 text-sm text-muted">{subtitle}</p></div>{action}</div>;
 }
 
-function ParlayBuilder({ onLog }: { onLog: (draft: Partial<Bet>) => void }) {
+function ParlayBuilder({ onSlip }: { onSlip: () => void }) {
   const [picks, setPicks] = useState([{ event: "", odds: "" }, { event: "", odds: "" }]);
   const [stake, setStake] = useState("25");
   const validOdds = picks.map((pick) => Number(pick.odds)).filter((odds) => odds > 1);
   const combined = validOdds.reduce((total, odds) => total * odds, 1);
   const implied = combined > 1 ? 1 / combined * 100 : 0;
-  // The tracker accepts decimal odds up to 1000 and needs at least two priced legs to call it a parlay.
-  const loggable = validOdds.length >= 2 && combined <= 1000;
-  function logParlay() {
-    const legs = picks.filter((pick) => Number(pick.odds) > 1);
-    onLog({
-      sport: "Parlay",
-      bet_type: "Parlay",
-      event: legs.map((pick, index) => pick.event.trim() || `Leg ${index + 1}`).join(" + ").slice(0, 180),
-      odds: Number(combined.toFixed(2)),
-      stake: Number(stake) > 0 ? Number(stake) : undefined,
-      notes: legs.map((pick, index) => `${index + 1}. ${pick.event.trim() || "Leg"} @ ${Number(pick.odds).toFixed(2)}`).join("\n"),
-    });
-  }
-  return <section><PageHeading eyebrow="RESEARCH" title="Parlay builder" subtitle="Combine legs and understand the math before you play." /><div className="grid gap-4 lg:grid-cols-[1.3fr_0.7fr]"><div className="rounded-2xl border border-line bg-panel p-5"><div className="mb-5 flex items-center justify-between"><div><p className="text-sm font-semibold">Your picks</p><p className="mt-1 text-[11px] text-muted">Enter decimal odds for each leg.</p></div><button onClick={() => setPicks([...picks, { event: "", odds: "" }])} className="flex items-center gap-1 text-xs text-lime"><Plus size={14} />Add leg</button></div><div className="space-y-3">{picks.map((pick, index) => <div key={index} className="grid grid-cols-[1fr_110px_32px] gap-2"><input value={pick.event} onChange={(e) => setPicks(picks.map((p, i) => i === index ? { ...p, event: e.target.value } : p))} placeholder={`Pick ${index + 1} · event / selection`} className="rounded-lg border border-line bg-[#0c1114] px-3 py-2.5 text-xs outline-none focus:border-lime" /><input value={pick.odds} onChange={(e) => setPicks(picks.map((p, i) => i === index ? { ...p, odds: e.target.value } : p))} placeholder="Odds" type="number" min="1.01" step="0.01" className="rounded-lg border border-line bg-[#0c1114] px-3 py-2.5 text-xs outline-none focus:border-lime" /><button onClick={() => setPicks(picks.filter((_, i) => i !== index))} className="flex items-center justify-center text-muted hover:text-rose-400" aria-label="Remove pick"><X size={15} /></button></div>)}</div><button onClick={() => setPicks([...picks, { event: "", odds: "" }])} className="mt-4 w-full rounded-lg border border-dashed border-line py-2.5 text-xs text-muted hover:border-[#536048] hover:text-white">+ Add another pick</button></div><div className="rounded-2xl border border-line bg-panel p-5"><p className="text-sm font-semibold">Parlay summary</p><label className="mt-5 block text-xs text-muted">Stake amount<input value={stake} onChange={(e) => setStake(e.target.value)} type="number" min="0" className="mt-2 w-full rounded-lg border border-line bg-[#0c1114] px-3 py-2.5 text-sm text-white outline-none focus:border-lime" /></label><div className="my-5 space-y-4 border-y border-line py-5"><SummaryRow label="Combined odds" value={combined > 1 ? combined.toFixed(2) : "—"} /><SummaryRow label="Implied probability" value={implied ? `${implied.toFixed(1)}%` : "—"} /><SummaryRow label="Potential payout" value={combined > 1 ? currency(Number(stake) * combined) : "—"} /><SummaryRow label="Potential profit" value={combined > 1 ? currency(Number(stake) * (combined - 1)) : "—"} /></div><button type="button" onClick={logParlay} disabled={!loggable} className="mb-4 w-full rounded-lg bg-lime py-2.5 text-xs font-bold text-[#11170c] disabled:cursor-not-allowed disabled:opacity-50">Log parlay to bet tracker</button>{validOdds.length < 2 ? <p className="mb-3 text-[10px] text-muted">Add odds to at least two legs to log this parlay.</p> : combined > 1000 && <p className="mb-3 text-[10px] text-amber-300">Combined odds above 1000.00 can't be tracked.</p>}<p className="text-[10px] leading-relaxed text-muted">Assumes independent legs and decimal odds; actual sportsbook pricing and parlay rules may differ. To place a simulated parlay from live prices, add selections from the Odds screen to the bet slip.</p></div></div></section>;
+  return <section><PageHeading eyebrow="RESEARCH" title="Parlay builder" subtitle="Work out the math of any parlay before you build it on the bet slip." /><div className="grid gap-4 lg:grid-cols-[1.3fr_0.7fr]"><div className="rounded-2xl border border-line bg-panel p-5"><div className="mb-5 flex items-center justify-between"><div><p className="text-sm font-semibold">Legs</p><p className="mt-1 text-[11px] text-muted">Enter decimal odds for each leg.</p></div><button type="button" onClick={() => setPicks([...picks, { event: "", odds: "" }])} className="flex items-center gap-1 text-xs text-lime"><Plus size={14} />Add leg</button></div><div className="space-y-3">{picks.map((pick, index) => <div key={index} className="grid grid-cols-[1fr_110px_32px] gap-2"><input value={pick.event} onChange={(e) => setPicks(picks.map((p, i) => i === index ? { ...p, event: e.target.value } : p))} placeholder={`Leg ${index + 1} · selection (optional)`} aria-label={`Leg ${index + 1} selection`} className="rounded-lg border border-line bg-[#0c1114] px-3 py-2.5 text-xs outline-none focus:border-lime" /><input value={pick.odds} onChange={(e) => setPicks(picks.map((p, i) => i === index ? { ...p, odds: e.target.value } : p))} placeholder="Odds" aria-label={`Leg ${index + 1} decimal odds`} type="number" min="1.01" step="0.01" className="rounded-lg border border-line bg-[#0c1114] px-3 py-2.5 text-xs outline-none focus:border-lime" /><button type="button" onClick={() => setPicks(picks.filter((_, i) => i !== index))} disabled={picks.length <= 2} className="flex items-center justify-center text-muted hover:text-rose-400 disabled:opacity-30" aria-label={`Remove leg ${index + 1}`}><X size={15} /></button></div>)}</div></div><div className="rounded-2xl border border-line bg-panel p-5"><p className="text-sm font-semibold">Parlay summary</p><label className="mt-5 block text-xs text-muted">Stake ($)<input value={stake} onChange={(e) => setStake(e.target.value)} type="number" min="0" className="mt-2 w-full rounded-lg border border-line bg-[#0c1114] px-3 py-2.5 text-sm text-white outline-none focus:border-lime" /></label><div className="my-5 space-y-4 border-y border-line py-5"><SummaryRow label="Combined odds" value={combined > 1 ? combined.toFixed(2) : "—"} /><SummaryRow label="Implied probability" value={implied ? `${implied.toFixed(1)}%` : "—"} /><SummaryRow label="Potential payout" value={combined > 1 ? currency(Number(stake) * combined) : "—"} /><SummaryRow label="Potential profit" value={combined > 1 ? currency(Number(stake) * (combined - 1)) : "—"} /></div><button type="button" onClick={onSlip} className="mb-4 w-full rounded-lg bg-lime py-2.5 text-xs font-bold text-[#11170c]">Build it on Make A Bet</button><p className="text-[10px] leading-relaxed text-muted">Assumes independent legs. To place a parlay with your bankroll, add two or more live prices on Make A Bet or the Odds screen and switch the slip to Parlay; the slip prices it from current lines.</p></div></div></section>;
 }
 function SummaryRow({ label, value }: { label: string; value: string }) { return <div className="flex justify-between text-xs"><span className="text-muted">{label}</span><span className="font-semibold">{value}</span></div>; }
 
@@ -409,44 +391,45 @@ function PickAnalysis({ bankroll }: { bankroll: number }) {
   const ev = decimalOdds > 1 ? winProb * (decimalOdds - 1) - (1 - winProb) : 0;
   const fullKelly = decimalOdds > 1 ? Math.max(0, (winProb * decimalOdds - 1) / (decimalOdds - 1)) : 0;
   const stakePercent = fullKelly * Number(kellyFraction);
-  return <section><PageHeading eyebrow="RESEARCH" title="Pick analysis" subtitle="Estimate value and size a wager using your probability." /><div className="grid gap-4 lg:grid-cols-[1fr_1fr]"><div className="rounded-2xl border border-line bg-panel p-5 sm:p-6"><h3 className="text-sm font-semibold">Your estimate</h3><div className="mt-5 space-y-5"><label className="block text-xs text-muted">Decimal odds<div className="mt-2 flex items-center gap-3"><input type="number" min="1.01" step="0.01" value={odds} onChange={(e) => setOdds(e.target.value)} className="w-full rounded-lg border border-line bg-[#0c1114] px-3 py-3 text-sm text-white outline-none focus:border-lime" /><span className="text-[10px]">e.g. 1.91</span></div></label><label className="block text-xs text-muted">Estimated win probability<div className="mt-2 flex items-center gap-3"><input type="number" min="0" max="100" step="0.1" value={probability} onChange={(e) => setProbability(e.target.value)} className="w-full rounded-lg border border-line bg-[#0c1114] px-3 py-3 text-sm text-white outline-none focus:border-lime" /><span className="text-xs">%</span></div></label><label className="block text-xs text-muted">Kelly sizing<div className="mt-2 grid grid-cols-3 gap-2">{[["0.25", "Quarter Kelly"], ["0.5", "Half Kelly"], ["1", "Full Kelly"]].map(([value, label]) => <button key={value} onClick={() => setKellyFraction(value)} className={`rounded-lg border p-2.5 text-[10px] ${kellyFraction === value ? "border-lime bg-lime/10 text-lime" : "border-line text-muted"}`}>{label}</button>)}</div></label></div></div><div className="rounded-2xl border border-line bg-panel p-5 sm:p-6"><div className="flex items-center gap-2"><Calculator size={16} className="text-lime" /><h3 className="text-sm font-semibold">Analysis results</h3></div><div className="mt-6 grid grid-cols-2 gap-3"><MetricTile label="Implied probability" value={`${implied.toFixed(1)}%`} icon={<Compass size={16} />} /><MetricTile label="Your edge" value={percent(edge)} icon={<Target size={16} />} /><MetricTile label="Expected value / $1" value={currency(ev)} icon={<Activity size={16} />} /><MetricTile label="Kelly stake" value={currency(bankroll * stakePercent)} icon={<Wallet size={16} />} /></div><div className="mt-4 rounded-xl border border-line bg-[#0c1114] p-4"><div className="flex justify-between text-xs"><span className="text-muted">Recommended stake ({(stakePercent * 100).toFixed(1)}% bankroll)</span><span className="font-semibold">{currency(bankroll * stakePercent)}</span></div><div className="mt-3 h-1.5 rounded-full bg-[#252e31]"><div className="h-full rounded-full bg-lime" style={{ width: `${Math.min(100, stakePercent * 100 * 5)}%` }} /></div></div><p className="mt-4 text-[10px] leading-relaxed text-muted">Kelly sizing is highly sensitive to probability estimates. Fractional Kelly can reduce volatility; no model guarantees profit.</p></div></div></section>;
+  return <section><PageHeading eyebrow="RESEARCH" title="Pick analysis" subtitle="Estimate value and size a wager against your available bankroll." /><div className="grid gap-4 lg:grid-cols-[1fr_1fr]"><div className="rounded-2xl border border-line bg-panel p-5 sm:p-6"><h3 className="text-sm font-semibold">Your estimate</h3><div className="mt-5 space-y-5"><label className="block text-xs text-muted">Decimal odds<div className="mt-2 flex items-center gap-3"><input type="number" min="1.01" step="0.01" value={odds} onChange={(e) => setOdds(e.target.value)} className="w-full rounded-lg border border-line bg-[#0c1114] px-3 py-3 text-sm text-white outline-none focus:border-lime" /><span className="text-[10px]">e.g. 1.91</span></div></label><label className="block text-xs text-muted">Estimated win probability<div className="mt-2 flex items-center gap-3"><input type="number" min="0" max="100" step="0.1" value={probability} onChange={(e) => setProbability(e.target.value)} className="w-full rounded-lg border border-line bg-[#0c1114] px-3 py-3 text-sm text-white outline-none focus:border-lime" /><span className="text-xs">%</span></div></label><div className="text-xs text-muted">Kelly sizing<div className="mt-2 grid grid-cols-3 gap-2">{[["0.25", "Quarter Kelly"], ["0.5", "Half Kelly"], ["1", "Full Kelly"]].map(([value, label]) => <button key={value} type="button" onClick={() => setKellyFraction(value!)} className={`rounded-lg border p-2.5 text-[10px] ${kellyFraction === value ? "border-lime bg-lime/10 text-lime" : "border-line text-muted"}`}>{label}</button>)}</div></div></div></div><div className="rounded-2xl border border-line bg-panel p-5 sm:p-6"><div className="flex items-center gap-2"><Calculator size={16} className="text-lime" /><h3 className="text-sm font-semibold">Analysis results</h3></div><div className="mt-6 grid grid-cols-2 gap-3"><MetricTile label="Implied probability" value={`${implied.toFixed(1)}%`} icon={<Compass size={16} />} /><MetricTile label="Your edge" value={percent(edge)} icon={<Target size={16} />} /><MetricTile label="Expected value / $1" value={currency(ev)} icon={<Activity size={16} />} /><MetricTile label="Kelly stake" value={currency(bankroll * stakePercent)} icon={<Wallet size={16} />} /></div><div className="mt-4 rounded-xl border border-line bg-[#0c1114] p-4"><div className="flex justify-between text-xs"><span className="text-muted">Recommended stake ({(stakePercent * 100).toFixed(1)}% of {currency(bankroll)} available)</span><span className="font-semibold">{currency(bankroll * stakePercent)}</span></div><div className="mt-3 h-1.5 rounded-full bg-[#252e31]"><div className="h-full rounded-full bg-lime" style={{ width: `${Math.min(100, stakePercent * 100 * 5)}%` }} /></div></div><p className="mt-4 text-[10px] leading-relaxed text-muted">Kelly sizing is highly sensitive to probability estimates. Fractional Kelly reduces volatility; no model guarantees profit.</p></div></div></section>;
 }
 
-function BankrollPage({ summary, performance, refresh }: { summary: Summary | null; performance: Performance | null; refresh: () => void }) {
-  const [starting, setStarting] = useState(String(summary?.bankroll.starting_bankroll ?? 1000));
-  const [unit, setUnit] = useState(String(summary?.bankroll.unit_size ?? 25));
-  const [model, setModel] = useState("Flat");
-  const [winProbability, setWinProbability] = useState("55");
-  const [odds, setOdds] = useState("1.91");
-  const [message, setMessage] = useState("");
+function BankrollPage({ summary, refresh }: { summary: Summary | null; refresh: () => void }) {
+  const [unit, setUnit] = useState(String(summary?.bankroll.unit_size ?? 10));
   const [edited, setEdited] = useState(false);
-  // The summary can arrive after this page mounts; show the saved values (not placeholders) until the user edits.
-  useEffect(() => {
-    if (edited || !summary) return;
-    setStarting(String(summary.bankroll.starting_bankroll));
-    setUnit(String(summary.bankroll.unit_size));
-  }, [summary, edited]);
-  const current = Number(summary?.bankroll.current_bankroll ?? 0);
-  const probability = Math.max(0, Math.min(1, Number(winProbability) / 100 || 0));
-  const decimalOdds = Number(odds);
-  const kellyRate = decimalOdds > 1 ? Math.max(0, (probability * decimalOdds - 1) / (decimalOdds - 1)) * 0.25 : 0;
-  const recommended = model === "Flat" ? Number(unit) : Math.min(current * kellyRate, current * 0.05);
+  const [message, setMessage] = useState("");
+  const rewards = useRewards();
+  const balance = rewards.data?.bankroll;
+  // The summary can arrive after this page mounts; show the saved unit (not a placeholder) until the user edits.
+  useEffect(() => { if (!edited && summary) setUnit(String(summary.bankroll.unit_size)); }, [summary, edited]);
   async function save() {
-    try { await api.saveBankroll({ starting_bankroll: starting, unit_size: unit }); setEdited(false); setMessage("Bankroll settings saved."); refresh(); }
-    catch (error) { setMessage(error instanceof Error ? error.message : "Could not save settings"); }
+    try { await api.saveBankroll({ unit_size: unit }); setEdited(false); setMessage("Unit size saved."); refresh(); }
+    catch (error) { setMessage(error instanceof Error ? error.message : "Could not save unit size"); }
   }
-  return <section><PageHeading eyebrow="MONEY MANAGEMENT" title="Bankroll" subtitle="Set your baseline and keep risk in perspective." /><div className="grid gap-4 sm:grid-cols-3"><MetricTile label="Current bankroll" value={currency(current)} icon={<Wallet size={17} />} /><MetricTile label="Starting bankroll" value={currency(summary?.bankroll.starting_bankroll ?? 0)} icon={<ArrowUpRight size={17} />} /><MetricTile label="Risk exposure" value={currency(summary?.risk_exposure ?? 0)} icon={<ShieldAlert size={17} />} /></div><div className="mt-4 grid gap-4 lg:grid-cols-[1fr_1fr]"><div className="rounded-2xl border border-line bg-panel p-5"><h3 className="text-sm font-semibold">Bankroll settings</h3><p className="mt-1 text-xs text-muted">Your current balance is calculated from settled bets.</p><div className="mt-5 grid gap-4 sm:grid-cols-2"><label className="text-xs text-muted">Starting bankroll ($)<input value={starting} onChange={(e) => { setEdited(true); setStarting(e.target.value); }} type="number" min="0" className="mt-2 w-full rounded-lg border border-line bg-[#0c1114] px-3 py-2.5 text-sm text-white outline-none focus:border-lime" /></label><label className="text-xs text-muted">Unit size ($)<input value={unit} onChange={(e) => { setEdited(true); setUnit(e.target.value); }} type="number" min="0.01" step="0.01" className="mt-2 w-full rounded-lg border border-line bg-[#0c1114] px-3 py-2.5 text-sm text-white outline-none focus:border-lime" /></label></div><div className="mt-4 flex gap-2">{["Flat", "Kelly"].map((item) => <button key={item} onClick={() => setModel(item)} className={`rounded-lg border px-3 py-2 text-xs ${model === item ? "border-lime text-lime" : "border-line text-muted"}`}>{item} betting</button>)}</div>{model === "Kelly" && <div className="mt-4 grid grid-cols-2 gap-3"><label className="text-xs text-muted">Estimated win probability (%)<input value={winProbability} onChange={(e) => setWinProbability(e.target.value)} type="number" min="0" max="100" step="0.1" className="mt-2 w-full rounded-lg border border-line bg-[#0c1114] px-3 py-2.5 text-sm text-white outline-none focus:border-lime" /></label><label className="text-xs text-muted">Decimal odds<input value={odds} onChange={(e) => setOdds(e.target.value)} type="number" min="1.01" step="0.01" className="mt-2 w-full rounded-lg border border-line bg-[#0c1114] px-3 py-2.5 text-sm text-white outline-none focus:border-lime" /></label></div>}<div className="mt-5 rounded-xl border border-[#34412a] bg-[#182017] p-4"><p className="text-[10px] text-muted">SUGGESTED STAKE · {model.toUpperCase()}</p><p className="mt-1 font-display text-2xl font-bold text-lime">{currency(recommended)}</p><p className="mt-1 text-[10px] text-muted">{model === "Flat" ? "1 unit per wager" : "Quarter Kelly, capped at 5% of bankroll"}</p></div><div className="mt-4 flex items-center justify-between"><span className="text-xs text-muted">{message}</span><button onClick={() => void save()} className="rounded-lg bg-lime px-4 py-2 text-xs font-bold text-[#11170c]">Save settings</button></div></div><div className="rounded-2xl border border-line bg-panel p-5"><h3 className="text-sm font-semibold">Growth & risk</h3><div className="mt-5"><PerformanceChart performance={performance} period="monthly" /></div><div className="mt-4 rounded-xl border border-line bg-[#0c1114] p-4"><p className="text-xs font-semibold">Risk guidelines</p><ul className="mt-3 space-y-2 text-[11px] leading-relaxed text-muted"><li>• Keep individual wagers to a small share of your bankroll.</li><li>• Avoid chasing losses or increasing stakes impulsively.</li><li>• Size positions with uncertainty in your estimates in mind.</li></ul></div></div></div><BankrollLedger /></section>;
+  return <section><PageHeading eyebrow="MONEY MANAGEMENT" title="Bankroll" subtitle="Your simulated bankroll: a $500 start, research rewards and betting results. Not real money." />
+    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <MetricTile label="Current bankroll" value={balance ? currency(balance.currentBankroll) : "—"} icon={<Wallet size={17} />} note={balance ? `${currency(balance.available)} available` : ""} />
+      <MetricTile label="Starting bankroll" value={currency(balance?.startingBankroll ?? 500)} icon={<ArrowUpRight size={17} />} note="Every account starts here" />
+      <MetricTile label="Research rewards" value={currency(summary?.rewards_earned ?? 0)} icon={<Coins size={17} />} note="Earned all time" />
+      <MetricTile label="Betting P/L" value={currency(summary?.total_pl ?? 0)} icon={<BarChart3 size={17} />} note={balance?.exposure ? `${currency(balance.exposure)} in open bets` : "No open bets"} />
+    </div>
+    <div className="mt-4 grid gap-4 lg:grid-cols-[1fr_1fr]">
+      <div className="rounded-2xl border border-line bg-panel p-5"><h3 className="text-sm font-semibold">Unit size</h3><p className="mt-1 text-xs text-muted">The stake that counts as one unit in your analytics and bet sizing.</p><label className="mt-5 block text-xs text-muted">Unit size ($)<input value={unit} onChange={(e) => { setEdited(true); setUnit(e.target.value); }} type="number" min="0.01" step="0.01" className="mt-2 w-full rounded-lg border border-line bg-[#0c1114] px-3 py-2.5 text-sm text-white outline-none focus:border-lime" /></label><p className="mt-2 text-[10px] text-muted">{balance && Number(unit) > 0 ? `${(Number(unit) / Math.max(balance.currentBankroll, 1) * 100).toFixed(1)}% of your current bankroll` : ""}</p><div className="mt-4 flex items-center justify-between"><span className="text-xs text-muted">{message}</span><button type="button" onClick={() => void save()} className="rounded-lg bg-lime px-4 py-2 text-xs font-bold text-[#11170c]">Save unit size</button></div></div>
+      <div className="rounded-2xl border border-line bg-panel p-5"><h3 className="text-sm font-semibold">How your bankroll moves</h3><ul className="mt-3 space-y-2 text-[11px] leading-relaxed text-muted"><li>• <span className="text-white">Rewards</span> add funds when you research live games, stats, injuries, odds and props (see Research).</li><li>• <span className="text-white">Placing a bet</span> reserves the stake; it shows as open exposure until graded.</li><li>• <span className="text-white">Grading</span> pays winnings (stake plus profit), returns pushes and keeps losses, from final scores.</li><li>• Bets that can't be graded can be refunded. Results can't be entered by hand.</li></ul><p className="mt-4 text-[10px] text-muted">Keep single wagers to a small share of the bankroll; Pick analysis suggests Kelly-based sizes.</p></div>
+    </div>
+    <BankrollLedger />
+  </section>;
 }
 
 const HELP_TOPICS: { page: Page; title: string; body: string }[] = [
-  { page: "Bet tracker", title: "Track and settle bets", body: "Log wagers, set results, edit or delete manual bets, and import or export CSV, Excel and PDF." },
-  { page: "Odds screen", title: "Shop lines and find value", body: "Compare sportsbooks, see line movement, +EV and arbitrage scans, props, alerts and CLV. Add prices to the simulated bet slip." },
-  { page: "Stats", title: "Research players and teams", body: "League leaders, player and team tables, profiles, comparisons, favorites and live games for NBA, NFL, MLB, NHL and NCAAB." },
-  { page: "Injury report", title: "Injury impact", body: "Every listed injury with estimated betting impact, team health and status-change alerts." },
-  { page: "Parlay builder", title: "Parlay math", body: "Combine legs to see combined odds, implied probability and payout, then log the parlay to your tracker." },
-  { page: "Pick analysis", title: "Edge and Kelly sizing", body: "Enter odds and your win probability to get edge, expected value and a fractional-Kelly stake." },
-  { page: "Bankroll", title: "Bankroll and units", body: "Set your starting bankroll and unit size and review the bankroll ledger." },
-  { page: "Community", title: "Share picks", body: "Share pending bets as picks, follow bettors, and climb leaderboards. Dollar amounts are never shown publicly." },
+  { page: "Research", title: "Earn bankroll", body: "Research rewards and daily missions: $100 per live game (5 a day), $25 for stats, injuries, odds, players, props and market tools." },
+  { page: "Make A Bet", title: "Place simulated bets", body: "Tap a real line to add it to the slip, set a stake and confirm. Bets are graded automatically from final scores." },
+  { page: "Live games", title: "Follow today's games", body: "Scores, win probability, live lines and player prop trackers for NBA, NFL, MLB, NHL and NCAAB." },
+  { page: "Odds screen", title: "Shop lines and find value", body: "Compare sportsbooks, line movement, +EV and arbitrage scans, props and alerts." },
+  { page: "Stats", title: "Research players and teams", body: "League leaders, player and team tables, profiles, comparisons and favorites." },
+  { page: "Injury report", title: "Injury impact", body: "Every listed injury with estimated betting impact and team health." },
+  { page: "Analytics", title: "Your results", body: "ROI, win rate, units, streaks, biggest win and loss, and your best sport, market and sportsbook." },
+  { page: "Community", title: "Share picks", body: "Share pending bets as picks, tail other bettors onto your slip, follow and climb leaderboards." },
 ];
 
 function HelpCenter({ onClose, onGo }: { onClose: () => void; onGo: (page: Page) => void }) {
@@ -457,10 +440,11 @@ function HelpCenter({ onClose, onGo }: { onClose: () => void; onGo: (page: Page)
   }, [onClose]);
   return <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm" onClick={onClose}>
     <div role="dialog" aria-modal="true" aria-labelledby="help-title" className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-line bg-panel p-5 sm:p-7" onClick={(event) => event.stopPropagation()}>
-      <div className="mb-5 flex items-center justify-between"><div><p className="text-xs text-lime">HELP CENTER</p><h2 id="help-title" className="mt-1 font-display text-xl font-bold">Getting around SharpStats</h2></div><button type="button" onClick={onClose} className="rounded-lg p-2 text-muted hover:bg-white/5 hover:text-white" aria-label="Close"><X size={18} /></button></div>
+      <div className="mb-5 flex items-center justify-between"><div><p className="text-xs text-lime">HELP CENTER</p><h2 id="help-title" className="mt-1 font-display text-xl font-bold">How SharpStats works</h2></div><button type="button" onClick={onClose} className="rounded-lg p-2 text-muted hover:bg-white/5 hover:text-white" aria-label="Close"><X size={18} /></button></div>
+      <div className="mb-4 rounded-xl border border-[#34412a] bg-[#1a2118] p-3 text-[11px] leading-relaxed text-[#a2ad9b]"><p className="font-semibold text-lime">Simulated bankroll</p><p className="mt-1">Everyone starts with $500 of virtual bankroll and earns more through research. It's a game currency: it isn't real money, can't be bought and can't be withdrawn.</p></div>
       <div className="grid gap-2 sm:grid-cols-2">{HELP_TOPICS.map((topic) => <button key={topic.page} type="button" onClick={() => onGo(topic.page)} className="rounded-xl border border-line bg-[#0e1416] p-3 text-left hover:border-[#536048]"><p className="text-xs font-semibold text-white">{topic.title}</p><p className="mt-1 text-[11px] leading-relaxed text-muted">{topic.body}</p><p className="mt-2 text-[10px] font-semibold text-lime">Open {topic.page} →</p></button>)}</div>
       <div className="mt-4 rounded-xl border border-line bg-[#0e1416] p-3 text-[11px] text-muted"><p className="font-semibold text-white">Shortcuts</p><p className="mt-1"><kbd className="rounded border border-line px-1">⌘ K</kbd> / <kbd className="rounded border border-line px-1">Ctrl K</kbd> search your bets · <kbd className="rounded border border-line px-1">Esc</kbd> close dialogs</p></div>
-      <div className="mt-3 rounded-xl border border-amber-900/50 bg-amber-950/20 p-3 text-[11px] leading-relaxed text-muted"><p className="font-semibold text-amber-300">Bet responsibly</p><p className="mt-1">SharpStats is a research tool, not financial advice. If gambling stops being fun, call or text 1-800-GAMBLER (US) or visit <a href="https://www.ncpgambling.org" target="_blank" rel="noreferrer" className="text-lime underline">ncpgambling.org</a>.</p></div>
+      <div className="mt-3 rounded-xl border border-amber-900/50 bg-amber-950/20 p-3 text-[11px] leading-relaxed text-muted"><p className="font-semibold text-amber-300">If you bet for real</p><p className="mt-1">SharpStats is a research tool, not financial advice. If gambling stops being fun, call or text 1-800-GAMBLER (US) or visit <a href="https://www.ncpgambling.org" target="_blank" rel="noreferrer" className="text-lime underline">ncpgambling.org</a>.</p></div>
     </div>
   </div>;
 }
@@ -478,7 +462,7 @@ function SettingsPage({ user, onUpdated }: { user: User; onUpdated: (user: User)
     try { const result = await api.favorite(book.id, !book.favorite); setBooks(books.map((item) => item.id === book.id ? { ...item, favorite: result.favorite } : item)); }
     catch (error) { setMessage(error instanceof Error ? error.message : "Could not update favorite"); }
   }
-  return <section><PageHeading eyebrow="PREFERENCES" title="Settings" subtitle="Manage your profile and favorite sportsbooks." /><div className="grid gap-4 lg:grid-cols-2"><div className="rounded-2xl border border-line bg-panel p-5"><h3 className="text-sm font-semibold">Profile</h3><p className="mt-1 text-xs text-muted">Account details and display name.</p><label className="mt-5 block text-xs text-muted">Username<input value={name} onChange={(e) => setName(e.target.value)} className="mt-2 w-full rounded-lg border border-line bg-[#0c1114] px-3 py-2.5 text-sm text-white outline-none focus:border-lime" /></label><p className="mt-3 text-xs text-muted">Email <span className="ml-2 text-white">{user.email}</span></p><button onClick={() => void saveName()} className="mt-5 rounded-lg bg-lime px-4 py-2 text-xs font-bold text-[#11170c]">Save profile</button>{message && <p className="mt-3 text-xs text-muted">{message}</p>}</div><div className="rounded-2xl border border-line bg-panel p-5"><h3 className="text-sm font-semibold">Favorite sportsbooks</h3><p className="mt-1 text-xs text-muted">Choose books to prioritize in your research.</p><div className="mt-4 space-y-2">{books.map((book) => <button key={book.id} onClick={() => void toggle(book)} className="flex w-full items-center justify-between rounded-lg border border-line bg-[#0c1114] px-3 py-2.5 text-xs"><span>{book.name}</span><Bookmark size={15} className={book.favorite ? "fill-lime text-lime" : "text-muted"} /></button>)}</div></div></div><SocialSettings /></section>;
+  return <section><PageHeading eyebrow="PREFERENCES" title="Settings" subtitle="Manage your profile and favorite sportsbooks." /><div className="grid gap-4 lg:grid-cols-2"><div className="rounded-2xl border border-line bg-panel p-5"><h3 className="text-sm font-semibold">Profile</h3><p className="mt-1 text-xs text-muted">Account details and display name.</p><label className="mt-5 block text-xs text-muted">Username<input value={name} onChange={(e) => setName(e.target.value)} className="mt-2 w-full rounded-lg border border-line bg-[#0c1114] px-3 py-2.5 text-sm text-white outline-none focus:border-lime" /></label><p className="mt-3 text-xs text-muted">Email <span className="ml-2 text-white">{user.email}</span></p><button type="button" onClick={() => void saveName()} className="mt-5 rounded-lg bg-lime px-4 py-2 text-xs font-bold text-[#11170c]">Save profile</button>{message && <p className="mt-3 text-xs text-muted">{message}</p>}</div><div className="rounded-2xl border border-line bg-panel p-5"><h3 className="text-sm font-semibold">Favorite sportsbooks</h3><p className="mt-1 text-xs text-muted">Choose books to prioritize in your research.</p><div className="mt-4 space-y-2">{books.length ? books.map((book) => <button key={book.id} type="button" onClick={() => void toggle(book)} aria-pressed={book.favorite} className="flex w-full items-center justify-between rounded-lg border border-line bg-[#0c1114] px-3 py-2.5 text-xs"><span>{book.name}</span><Bookmark size={15} className={book.favorite ? "fill-lime text-lime" : "text-muted"} /></button>) : <p className="text-xs text-muted">Loading sportsbooks…</p>}</div></div></div><SocialSettings /></section>;
 }
 
 export default App;

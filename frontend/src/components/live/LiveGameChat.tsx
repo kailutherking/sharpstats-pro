@@ -110,7 +110,7 @@ export function LiveGameChat({ league, gameId, live }: { league: League; gameId:
           {error && <p className="px-3 pb-2 text-[10px] text-rose-300">{error}</p>}
         </div>
       </Panel>
-      <Panel title="Your bets on this game" subtitle="Pending bets from your Bet tracker, tracked live">
+      <Panel title="Your bets on this game" subtitle="Your pending simulated bets on this game, tracked live">
         {bets.data?.bets.length ? (
           <ul className="space-y-2">
             {bets.data.bets.map((bet) => (

@@ -14,29 +14,41 @@ Base URL: `http://localhost:4000/api`. JSON requests use `Content-Type: applicat
 
 Refresh tokens are random opaque values stored only as SHA-256 hashes in PostgreSQL. Rotation is atomic; reusing a revoked token is rejected. The browser refresh cookie is HTTP-only, same-site, path-scoped, and secure in production. Access tokens expire after 15 minutes by default.
 
-## Betting and reports
+## Wagers and rewards
+
+SharpStats is a research game with a simulated bankroll: every account starts with $500, earns rewards for research and wagers only through the bet slip (`POST /bet-slip`). Results come only from the automatic grader.
 
 | Method | Path | Description |
 |---|---|---|
-| GET | `/bets?search=` | List a user's recent bets |
-| POST | `/bets` | Validate and create a bet |
-| PATCH | `/bets/:id` | Update a bet. Only the fields sent are changed (for example `{ "result": "win" }` settles without touching anything else). Simulated wagers return 409 |
-| DELETE | `/bets/:id` | Delete a bet |
-| POST | `/bets/import` | Import up to 500 validated rows |
-| POST | `/bets/grade` | Grade supported completed events with provider scores |
-| GET | `/bets/export` | CSV export |
-| GET | `/bets/report/xlsx` | Excel report |
-| GET | `/bets/report/pdf` | PDF report |
+| GET | `/bets?search=` | Wager history (newest first, up to 500). Each row has `source: "simulated"` and `cancelled: true` for wagers cancelled before the start |
+| GET | `/rewards` | Research rewards: today's earnings per activity against its daily cap, daily missions with progress, the last 30 rewards, lifetime total and the bankroll overview. Calling it records the daily login reward |
 
-Bet odds use decimal format. Results are `pending`, `win`, `loss`, and `push`. Winnings are stake × (odds − 1); a loss is −stake; pending and push bets return zero.
+Removed in 2.0.0: `POST /bets`, `PATCH /bets/:id`, `DELETE /bets/:id`, `POST /bets/import`, `POST /bets/grade`, `GET /bets/export`, `GET /bets/report/xlsx`, `GET /bets/report/pdf`.
+
+Rewards are recorded by the research endpoints themselves after a successful response, never by a client claim. One row per item per day (US Eastern), with a per-user lock:
+
+| Activity | Recorded by | Reward | Daily limit |
+|---|---|---|---|
+| `daily_login` | `GET /rewards` | $50 | 1 |
+| `live_game` | `GET /live-games/:id` for a game scheduled today or in progress | $100 | 5 |
+| `stats_view` | `GET /stats/:league` | $25 | 1 |
+| `injury_view` | `GET /injuries` | $25 | 1 |
+| `odds_view` | `GET /odds` (not with `context=slip`, the Make A Bet list) | $25 | 1 |
+| `player_research` | `GET /stats/player/:id`, `GET /injuries/player/:id` | $25 | 1 |
+| `prop_research` | `GET /odds/history` for a player prop, `GET /live-games/player/:id` | $25 | 1 |
+| `market_tool` | `GET /odds/ev`, `GET /odds/arbitrage`, `GET /odds/scan` | $25 | 1 |
+| `follow` | `PUT /stats/favorites` with `favorite: true` | $10 | 5 (once per team or player, ever) |
+
+Missions (bonus once a day): 3 distinct live games (+$75), 2 distinct player props (+$50), the injury report (+$25), the odds board (+$25). Each reward is also written to the bankroll ledger (`kind: "reward"`) and pushed on the personal realtime stream as a `reward` event.
 
 ## Analytics and odds
 
 | Method | Path | Description |
 |---|---|---|
-| GET | `/analytics/summary` | Daily/weekly/monthly P/L, ROI, win rate, bankroll, CLV |
+| GET | `/analytics/summary` | Daily/weekly/monthly P/L, ROI, win rate, units, settled and total bets, longest and current streak, biggest win and loss, best sport/market/sportsbook, research rewards earned, available bankroll, CLV. Cancelled wagers are excluded |
 | GET | `/analytics/performance` | Grouped league/sport/book/market performance and time series |
-| GET/PUT | `/bankroll` | Read/update starting bankroll and unit size |
+| GET | `/bankroll` | Bankroll and simulated exposure |
+| PUT | `/bankroll` | `{ "unit_size" }` only; the starting bankroll is fixed at $500 |
 | GET | `/odds/scan?sport=basketball_nba&includeProps=true` | Market Lab: provider market prices, no-vig multi-book consensus, EV and arbitrage |
 | GET | `/odds/snapshots` | Market Lab: per-user historical price snapshots |
 | GET | `/odds/model` | Personal odds-calibration model status |
@@ -89,8 +101,8 @@ No endpoint here places a real wager.
 | GET | `/open-bets` | Open simulated wagers with legs, plus bankroll exposure |
 | POST | `/open-bets/grade` | Grade your open wagers now (also runs on a schedule) |
 | POST | `/open-bets/:id/void` | Cancel before the first game starts; the stake is refunded |
-| POST | `/open-bets/:id/settle` | `{ "result": "won" \| "lost" \| "push" }` for futures and wagers the grader could not match |
-| GET | `/bankroll/history?limit=` | Bankroll overview, transaction ledger and daily bankroll curve |
+| POST | `/open-bets/:id/settle` | `{ "result": "push" }` refunds a future or a wager the grader could not match. `won` and `lost` return 403: results come only from final scores |
+| GET | `/bankroll/history?limit=` | Bankroll overview, transaction ledger (stakes, payouts, refunds, rewards) and daily bankroll curve (graded wagers plus rewards) |
 | GET | `/sim/bets?status=&sport=&limit=` | Simulated wager history |
 | GET | `/sim/analytics` | ROI by sport, conference, bet type and sportsbook, NCAA splits, CLV, EV and the profit curve |
 
@@ -131,7 +143,7 @@ Alerts (Odds screen alert feed, types `injury_out`, `injury_upgrade`, `injury_do
 
 All routes require authentication. Full table, data rules and design notes: [REAL_COMPETITIVE_ANALYSIS.md §9](./REAL_COMPETITIVE_ANALYSIS.md#9-api-changes).
 
-- **Picks:** `POST /social/picks { betId, body, visibility }` shares a pending tracked bet. Odds, line and size (units = stake ÷ unit size) are snapshotted when you share. `locked` = shared before the start time on the odds board; verified = locked and graded from the final score (`auto_graded`). Settled bets can't be shared (409).
+- **Picks:** `POST /social/picks { betId, body, visibility }` shares a pending simulated bet. Pick views include `tail` (a bet slip leg: sport, gameId, selectionId, book, american) for open single-leg simulated picks before their start, so the Tail action adds the same selection to the follower's slip; the server re-prices it. Odds, line and size (units = stake ÷ unit size) are snapshotted when you share. `locked` = shared before the start time on the odds board; verified = locked and graded from the final score (`auto_graded`). Settled bets can't be shared (409).
 - **Records and leaderboards** use public, settled picks only, at the shared odds. ROI = units won ÷ units risked. Rate leaderboards need 5 (7 days) or 10 (30 days / all time) settled picks; units needs 3. Rank change compares against a snapshot from about a day earlier.
 - **Feed:** `GET /social/feed?scope=all|following&filter=all|picks|wins|injuries|market|news`. Injury items for `scope=following` are limited to players and teams in your Stats favorites. Market items are steam, sharp, reverse and arbitrage alerts above info severity. Headlines come from ESPN (cached 10 minutes), for your favorite sports or all four.
 - **Notifications:** types `prop_hit`, `bet_result`, `injury`, `line_move`, `odds_change`, `positive_ev`, `arbitrage`, `follower`, `following_pick`, `reaction`, `comment`, `streak`, `achievement`, `news`. Odds types come from your alert rules; injury notifications come from your rules and your followed players/teams. Each notification is deduplicated per user. Read notifications older than 60 days are pruned.

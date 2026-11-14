@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, Clock3, Download, RefreshCw } from "lucide-react";
+import { AlertTriangle, Clock3, RefreshCw } from "lucide-react";
 import { api } from "../lib/api";
 import type { InjuryReport, InjuryRow, InjuryStatus } from "../lib/injuryTypes";
 import type { League } from "../lib/statsTypes";
-import { downloadCsv, formatUpdated } from "../lib/statsFormat";
+import { formatUpdated } from "../lib/statsFormat";
 import { LoadingBlock, Panel, StatTile } from "../components/stats/StatsUi";
 import { Notice } from "../components/odds/OddsUi";
 import { EMPTY_INJURY_FILTERS, InjuryFilters, type InjuryFilterState } from "../components/injuries/InjuryFilters";
@@ -89,11 +89,6 @@ export function InjuryReportPage() {
     }
   }
 
-  function exportCsv() {
-    downloadCsv(`sharpstats-injuries-${league}.csv`, ["Player", "Team", "Position", "Injury", "Status", "Expected return", "Last updated", "Source", "Importance", "Impact tier", "Rating change", "Win impact", "Prop impact", "Note"],
-      rows.map((row) => [row.name, row.teamName, row.position, row.injury, row.status, row.returnDate ?? "", row.reportedAt, row.source, row.impact.importance, row.impact.tier,
-        `${row.impact.ratingChange} ${row.impact.ratingUnit}`, row.impact.winImpact, row.impact.prop.level, row.shortComment]));
-  }
 
   const count = (statuses: InjuryStatus[]) => statuses.reduce((total, status) => total + (data?.counts[status] ?? 0), 0);
   return (
@@ -107,7 +102,6 @@ export function InjuryReportPage() {
         <div className="flex flex-wrap items-center gap-2">
           <span className="flex items-center gap-1.5 rounded-xl border border-line px-3 py-2.5 text-[11px] text-muted"><Clock3 size={13} className="text-lime" />Last Updated: <span className="text-white">{formatUpdated(data?.fetchedAt)}</span></span>
           <button type="button" onClick={() => void refresh()} disabled={refreshing} className="flex items-center gap-2 rounded-xl border border-line px-3 py-2.5 text-xs text-muted hover:text-white disabled:opacity-60"><RefreshCw size={14} className={refreshing ? "animate-spin text-lime" : ""} />Refresh</button>
-          <button type="button" onClick={exportCsv} disabled={!rows.length} className="flex items-center gap-2 rounded-xl bg-lime px-4 py-2.5 text-xs font-bold text-[#11170c] transition hover:bg-[#d4ff85] disabled:opacity-60"><Download size={14} />Export CSV</button>
         </div>
       </div>
       <InjuryFilters league={league} onLeague={setLeague} value={filters} onChange={setFilters} teams={data?.filters.teams ?? []} positions={data?.filters.positions ?? []} statuses={data?.filters.statuses ?? []} counts={data?.counts ?? {}} />

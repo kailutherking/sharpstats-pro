@@ -20,7 +20,7 @@ export function ClvTracker({ data, loading }: { data: ClvData | undefined; loadi
         <StatTile label="Bets reviewed" value={String(summary.bets)} sub="Last 120 days" />
       </div>
       <Panel title="CLV tracker" subtitle="Bets logged from the odds screen are linked to the market; closing prices are captured automatically when the game starts" flush>
-        {!data.rows.length ? <EmptyState>Log bets from the market board (the + button) to track closing line value.</EmptyState> : (
+        {!data.rows.length ? <EmptyState>Place bets from the market board (the slip button) or Make A Bet to track closing line value.</EmptyState> : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[900px] text-left">
               <thead><tr className={thClass}><th className="px-4 py-3">BET</th><th className="px-3 py-3">BOOK</th><th className="px-3 py-3 text-right">TAKEN</th><th className="px-3 py-3 text-right">CLOSE</th><th className="px-3 py-3 text-right">CLV</th><th className="px-3 py-3 text-right">FAIR NOW</th><th className="px-3 py-3 text-right">LIVE CLV</th><th className="px-4 py-3">STATUS</th></tr></thead>

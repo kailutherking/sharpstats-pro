@@ -2,8 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { pool } from "../db/pool";
 import { requireAuth } from "../middleware/auth";
-import { syncBankroll } from "../services/bets";
-import { bankrollHistory, bankrollOverview, recordAdjustment } from "../services/simBetting.service";
+import { bankrollHistory, bankrollOverview } from "../services/simBetting.service";
 import type { AuthRequest } from "../types";
 
 const router = Router();
@@ -29,33 +28,19 @@ router.get("/history", async (req: AuthRequest, res, next) => {
   }
 });
 
+/**
+ * Unit size is the only bankroll setting. The starting bankroll is fixed by the simulated economy
+ * ($500), and the balance only moves through simulated wagers and research rewards.
+ */
 router.put("/", async (req: AuthRequest, res, next) => {
   try {
-    const data = z.object({
-      starting_bankroll: z.coerce.number().min(0).max(100_000_000),
-      unit_size: z.coerce.number().gt(0).max(1_000_000),
-    }).parse(req.body);
-    const client = await pool.connect();
-    try {
-      await client.query("BEGIN");
-      const before = await client.query<{ starting_bankroll: string }>("SELECT starting_bankroll FROM bankroll WHERE user_id=$1 FOR UPDATE", [req.user!.id]);
-      await client.query(
-        `INSERT INTO bankroll(user_id, starting_bankroll, current_bankroll, unit_size)
-         VALUES($1,$2,$2,$3) ON CONFLICT(user_id) DO UPDATE
-         SET starting_bankroll=EXCLUDED.starting_bankroll, unit_size=EXCLUDED.unit_size, updated_at=NOW()`,
-        [req.user!.id, data.starting_bankroll, data.unit_size],
-      );
-      await syncBankroll(client, req.user!.id);
-      if (before.rows[0]) await recordAdjustment(client, req.user!.id, data.starting_bankroll - Number(before.rows[0].starting_bankroll), "Starting bankroll changed");
-      const result = await client.query("SELECT starting_bankroll, current_bankroll, unit_size FROM bankroll WHERE user_id=$1", [req.user!.id]);
-      await client.query("COMMIT");
-      res.json({ bankroll: result.rows[0] });
-    } catch (error) {
-      await client.query("ROLLBACK");
-      throw error;
-    } finally {
-      client.release();
-    }
+    const data = z.object({ unit_size: z.coerce.number().gt(0).max(1_000_000) }).strict().parse(req.body);
+    const result = await pool.query(
+      `INSERT INTO bankroll(user_id, unit_size) VALUES($1,$2) ON CONFLICT(user_id) DO UPDATE SET unit_size=EXCLUDED.unit_size, updated_at=NOW()
+       RETURNING starting_bankroll, current_bankroll, unit_size`,
+      [req.user!.id, data.unit_size],
+    );
+    res.json({ bankroll: result.rows[0] });
   } catch (error) {
     next(error);
   }

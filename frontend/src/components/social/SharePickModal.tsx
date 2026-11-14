@@ -6,7 +6,7 @@ import type { Bet } from "../../lib/types";
 import type { Visibility } from "../../lib/socialTypes";
 import { inputClass } from "../stats/StatsUi";
 
-/** Shares a pending tracked bet as a pick. Size is shown in units; dollar stakes stay private. */
+/** Shares a pending simulated bet as a pick. Size is shown in units; dollar stakes stay private. */
 export function SharePickModal({ bet, onClose, onShared }: { bet: Bet; onClose: () => void; onShared: () => void }) {
   const [body, setBody] = useState("");
   const [visibility, setVisibility] = useState<Visibility>("public");

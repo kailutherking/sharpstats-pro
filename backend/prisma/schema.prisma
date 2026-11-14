@@ -59,9 +59,9 @@ model Bet {
 model Bankroll {
   id               Int      @id @default(autoincrement())
   userId           Int      @unique @map("user_id")
-  startingBankroll Decimal  @default(1000) @map("starting_bankroll") @db.Decimal(12, 2)
-  currentBankroll  Decimal  @default(1000) @map("current_bankroll") @db.Decimal(12, 2)
-  unitSize         Decimal  @default(25) @map("unit_size") @db.Decimal(12, 2)
+  startingBankroll Decimal  @default(500) @map("starting_bankroll") @db.Decimal(12, 2)
+  currentBankroll  Decimal  @default(500) @map("current_bankroll") @db.Decimal(12, 2)
+  unitSize         Decimal  @default(10) @map("unit_size") @db.Decimal(12, 2)
   updatedAt        DateTime @default(now()) @map("updated_at") @db.Timestamptz
   user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -904,4 +904,24 @@ model BankrollTransaction {
 
   @@index([userId, createdAt(sort: Desc)])
   @@map("bankroll_transactions")
+}
+
+/// Research rewards of the simulated bankroll economy (migration 005). One row per counted activity
+/// per day (amount 0 past the daily cap) and one per completed mission (kind "mission").
+/// Archived manual bets and picks live in archived_bets / archived_posts / archived_comments /
+/// archived_reactions, which have no primary key and are not modelled here.
+model BankrollReward {
+  id        BigInt   @id @default(autoincrement())
+  userId    Int      @map("user_id")
+  kind      String   @db.VarChar(24)
+  ref       String   @default("") @db.VarChar(160)
+  league    String?  @db.VarChar(12)
+  label     String   @default("") @db.VarChar(200)
+  amount    Decimal  @default(0) @db.Decimal(10, 2)
+  rewardDay DateTime @map("reward_day") @db.Date
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@unique([userId, kind, rewardDay, ref])
+  @@index([userId, rewardDay(sort: Desc), createdAt(sort: Desc)])
+  @@map("bankroll_rewards")
 }

@@ -1,3 +1,4 @@
+import type { RewardsSummary } from "./rewardTypes";
 import type {
   Bankroll,
   Bet,
@@ -94,26 +95,6 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   return response.json() as Promise<T>;
 }
 
-async function download(path: string): Promise<Blob> {
-  const headers = new Headers();
-  const token = tokenStore.get();
-  if (token) headers.set("Authorization", `Bearer ${token}`);
-  const options: RequestInit = { headers, credentials: "include" };
-  let response = await fetchApi(path, options);
-  if (response.status === 401) {
-    const refreshed = await refreshAccessToken();
-    if (refreshed) {
-      headers.set("Authorization", `Bearer ${refreshed}`);
-      response = await fetchApi(path, options);
-    }
-  }
-  if (!response.ok) {
-    const body = await response.json().catch(() => ({ error: "Download failed" })) as { error?: string };
-    if (response.status === 401) tokenStore.clear();
-    throw new Error(body.error ?? `Download failed (${response.status})`);
-  }
-  return response.blob();
-}
 
 /** Opens an authenticated streaming response (Server-Sent Events over fetch, so the bearer token can be sent). */
 async function stream(path: string, signal: AbortSignal): Promise<Response> {
@@ -151,9 +132,6 @@ export const api = {
   logout: () => request<void>("/auth/logout", { method: "POST" }),
   me: () => request<{ user: User }>("/auth/me"),
   bets: (search = "") => request<{ bets: Bet[] }>(`/bets${search ? `?search=${encodeURIComponent(search)}` : ""}`),
-  createBet: (bet: Partial<Bet>) => request<{ bet: Bet }>("/bets", { method: "POST", body: JSON.stringify(bet) }),
-  updateBet: (id: number, patch: Partial<Bet>) => request<{ bet: Bet }>(`/bets/${id}`, { method: "PATCH", body: JSON.stringify(patch) }),
-  deleteBet: (id: number) => request<void>(`/bets/${id}`, { method: "DELETE" }),
   // Simulated betting (no real-money wagers).
   quoteSlip: (slip: SlipRequest) => request<SlipQuote>("/bet-slip/quote", { method: "POST", body: JSON.stringify(slip) }),
   placeSlip: (slip: SlipRequest) => request<{ slipId: string; wagerIds: string[]; quote: SlipQuote; bankroll: BankrollOverview }>("/bet-slip", { method: "POST", body: JSON.stringify(slip) }),
@@ -164,6 +142,8 @@ export const api = {
   simBets: (status: "settled" | "open" = "settled") => request<{ wagers: Wager[] }>(`/sim/bets${query({ status, limit: 100 })}`),
   simAnalytics: () => request<SimAnalytics>("/sim/analytics"),
   bankrollHistory: () => request<BankrollHistory>("/bankroll/history"),
+  // Simulated bankroll economy: research rewards and daily missions (also records the daily login reward).
+  rewards: () => request<RewardsSummary>("/rewards"),
   // NCAA Division I men's basketball.
   ncaaRankings: () => request<NcaaRankings>("/ncaa/rankings"),
   ncaaStats: (conference?: string) => request<NcaaStats>(`/ncaa/stats${query({ conference })}`),
@@ -172,7 +152,7 @@ export const api = {
   summary: () => request<Summary>("/analytics/summary"),
   performance: () => request<Performance>("/analytics/performance"),
   bankroll: () => request<{ bankroll: Bankroll }>("/bankroll"),
-  saveBankroll: (data: Pick<Bankroll, "starting_bankroll" | "unit_size">) => request<{ bankroll: Bankroll }>("/bankroll", { method: "PUT", body: JSON.stringify(data) }),
+  saveBankroll: (data: Pick<Bankroll, "unit_size">) => request<{ bankroll: Bankroll }>("/bankroll", { method: "PUT", body: JSON.stringify(data) }),
   profile: () => request<{ user: User }>("/profile"),
   saveProfile: (username: string) => request<{ user: User }>("/profile", { method: "PUT", body: JSON.stringify({ username }) }),
   sportsbooks: () => request<{ sportsbooks: { id: number; name: string; region: string; favorite: boolean }[] }>("/sportsbooks"),
@@ -181,11 +161,6 @@ export const api = {
   marketSnapshots: () => request<{ movements: OddsMovement[] }>("/odds/snapshots"),
   oddsModel: () => request<{ algorithm: string; status: string; sampleSize: number; minimumSampleSize: number; brierScore: number | null; message: string }>("/odds/model"),
   oddsRisk: () => request<{ bankroll: Bankroll; openStake: number; exposurePercent: number; portfolioRiskLimit: number; availableRiskBudget: number; unitCap: number }>("/odds/risk"),
-  gradeBets: () => request<{ graded: number; pending: number; skipped: number; message?: string; providerErrors?: string[] }>("/bets/grade", { method: "POST" }),
-  importBets: (rows: Record<string, string>[]) => request<{ imported: number; skipped: number; errors: { row: number; message: string }[] }>("/bets/import", { method: "POST", body: JSON.stringify({ rows }) }),
-  exportUrl: `${API_URL}/bets/export`,
-  report: (format: "xlsx" | "pdf") => `${API_URL}/bets/report/${format}`,
-  download: (path: string) => download(path),
   stats: (league: League, window: StatsWindow = "season") => request<LeagueStats>(`/stats/${league}?window=${window}`),
   refreshStats: (league: League, window: StatsWindow = "season") => request<LeagueStats>(`/stats/${league}/refresh?window=${window}`, { method: "POST" }),
   statsPlayer: (league: League, id: string, window: StatsWindow = "season", refresh = false) =>

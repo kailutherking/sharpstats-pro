@@ -283,6 +283,8 @@ export interface OddsFavorite { kind: "market" | "prop" | "game"; itemKey: strin
 
 export interface BoardQuery {
   sport: OddsSport;
+  /** "slip" when loaded by Make A Bet: the server does not count it as Odds screen research. */
+  context?: "slip";
   category?: MarketCategory | "all";
   market?: string;
   book?: string;

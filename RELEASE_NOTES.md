@@ -1,5 +1,40 @@
 # Release notes
 
+## SharpStats Pro 2.0.0
+
+**Version:** 2.0.0
+**Release date:** 2026-11-14
+
+SharpStats is now a sports research game. You start with $500 of simulated bankroll, earn more by researching real games, and bet it on real lines. It's a game currency: not real money, never withdrawable.
+
+### Features added
+- **Earn bankroll by researching:** $100 for each of today's live games you open (up to 5 a day), $25 for stats, the injury report, the odds screen, player research, prop research and market tools, $50 for logging in each day, and $10 for following teams and players.
+- **Daily missions** with bonus rewards, and a **Research** page that shows today's limits, missions and every reward you've earned.
+- **Make A Bet:** real moneyline, spread and total prices for every league; tap a price, set a stake, review the payout and risk level, and confirm. Bets are graded automatically from final scores and update your bankroll, ROI, units, charts and analytics.
+- **New dashboard:** bankroll, open bets, today's activity, live games available, missions, rewards, bankroll growth and performance.
+- **Analytics:** ROI, win rate, units, best sport, market and sportsbook, longest win streak, biggest win and biggest loss.
+- **Live games** has its own page under Research.
+- **Tail** a community pick to put the same selection on your slip.
+
+### Bug fixes
+- Closed a hole that let a futures bet be marked as won right after it was placed. Results now come only from final scores; bets the grader can't resolve can be refunded.
+- Cancelled bets no longer count toward ROI and win rate.
+
+### Performance improvements
+- Repeat views (live games refresh every 15 seconds) are de-duplicated in memory before reaching the database.
+
+### Breaking changes
+- **Bet tracker is now Make A Bet.** Bets can't be logged, edited, deleted, imported or graded by hand. Every wager goes through the bet slip.
+- **Exports removed:** CSV, Excel and PDF reports, and CSV export on the Odds screen, Stats and Injury report.
+- **History reset:** manual and imported bets (and community picks built on them) were moved to archive tables and no longer count. Every bankroll is reset to the $500 start plus simulated results; custom starting bankrolls no longer apply. Migrations `005_bankroll_economy.sql` and `006_counted_bets.sql` run automatically at startup.
+- **API removals:** `POST /bets`, `PATCH/DELETE /bets/:id`, `POST /bets/import`, `POST /bets/grade`, `GET /bets/export`, `GET /bets/report/:format`; `PUT /bankroll` accepts only `unit_size`; `POST /open-bets/:id/settle` accepts only `push`.
+
+### Known issues
+- **Futures can't win yet.** They're placed and priced normally, but there's no automatic futures grading, so they can only be refunded.
+- **Rewards follow data loads:** a page that loads league stats or the odds board in the background counts as a visit. Reward checks can't prove someone read the page, only that the real data was served to them.
+- **Mission refs:** prop missions count distinct props; the server checks the prop belongs to a player market but doesn't verify every ID against the board.
+- The NCAAB stats payload (about 3 MB) and other open items from the 1.8.0 audit (`docs/APP_AUDIT.md`) still apply.
+
 ## SharpStats Pro 1.8.0
 
 **Version:** 1.8.0

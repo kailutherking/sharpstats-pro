@@ -6,6 +6,7 @@ import rateLimit from "express-rate-limit";
 import authRoutes from "./routes/auth";
 import betRoutes from "./routes/bets";
 import analyticsRoutes from "./routes/analytics";
+import rewardsRoutes from "./routes/rewards.routes";
 import bankrollRoutes from "./routes/bankroll";
 import oddsRoutes from "./routes/odds";
 import oddsPlatformRoutes from "./routes/odds.routes";
@@ -62,6 +63,7 @@ app.get(["/health", "/api/health"], (_req, res) => res.json({ status: "ok", serv
 app.use("/api/bets", betRoutes);
 app.use("/api/analytics", analyticsRoutes);
 app.use("/api/bankroll", bankrollRoutes);
+app.use("/api/rewards", rewardsRoutes);
 app.use("/api/ncaa", ncaaRoutes);
 app.use("/api/bet-slip", betSlipRouter);
 app.use("/api/open-bets", openBetsRouter);

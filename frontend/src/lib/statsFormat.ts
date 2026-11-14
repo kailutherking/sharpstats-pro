@@ -46,14 +46,6 @@ export function toCsv(headers: string[], rows: unknown[][]): string {
   return [headers, ...rows].map((row) => row.map(csvCell).join(",")).join("\n");
 }
 
-export function downloadCsv(filename: string, headers: string[], rows: unknown[][]): void {
-  const url = URL.createObjectURL(new Blob([toCsv(headers, rows)], { type: "text/csv;charset=utf-8" }));
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = filename;
-  anchor.click();
-  URL.revokeObjectURL(url);
-}
 
 export function median(values: number[]): number | null {
   if (!values.length) return null;

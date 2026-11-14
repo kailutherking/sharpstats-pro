@@ -1,4 +1,6 @@
 import type { NextFunction, Response } from "express";
+import { isInProgress } from "../providers/espnLive";
+import { rewardDay, track } from "../services/rewards.service";
 import { z } from "zod";
 import { LEAGUES, StatsProviderError, type League } from "../providers/espnStats";
 import type { AuthRequest } from "../types";
@@ -55,7 +57,12 @@ export async function liveGame(req: AuthRequest, res: Response, next: NextFuncti
     return;
   }
   try {
-    res.json(await getLiveGame(sport, id.data, { force: req.query.refresh === "true" }));
+    const detail = await getLiveGame(sport, id.data, { force: req.query.refresh === "true" });
+    res.json(detail);
+    // Opening one of today's games (or one in progress) earns the live game reward, once per game per day.
+    if (isInProgress(detail.game.status) || rewardDay(new Date(detail.game.startTime)) === rewardDay()) {
+      track(req.user?.id, "live_game", `${sport}:${id.data}`, { league: sport, label: `Live game: ${detail.game.name}`.slice(0, 200) });
+    }
   } catch (error) {
     handleError(error, res, next);
   }
@@ -69,7 +76,10 @@ export async function livePlayer(req: AuthRequest, res: Response, next: NextFunc
     return;
   }
   try {
-    res.json(await getLivePlayer(query.data.league, query.data.gameId, id.data, { stat: query.data.stat, line: query.data.line }));
+    const player = await getLivePlayer(query.data.league, query.data.gameId, id.data, { stat: query.data.stat, line: query.data.line });
+    res.json(player);
+    // The live player tracker projects a player against a prop line: counts as prop research.
+    track(req.user?.id, "prop_research", `${query.data.gameId}|${id.data}|${query.data.stat ?? "default"}`, { league: query.data.league });
   } catch (error) {
     handleError(error, res, next);
   }

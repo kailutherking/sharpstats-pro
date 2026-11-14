@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Download, GitCompare, RefreshCw, Star } from "lucide-react";
+import { ArrowLeft, GitCompare, RefreshCw, Star } from "lucide-react";
 import { api } from "../../lib/api";
 import type { League, PlayerProfile, PropMetric, StatFormat, StatsWindow } from "../../lib/statsTypes";
-import { average, averageFormat, downloadCsv, formatStat, formatUpdated, median, shortDate, WINDOW_LABELS } from "../../lib/statsFormat";
+import { average, averageFormat, formatStat, formatUpdated, median, shortDate, WINDOW_LABELS } from "../../lib/statsFormat";
 import { BettingInsightsPanel } from "./BettingInsightsPanel";
 import { PlayerProfileCard } from "./PlayerProfileCard";
 import { HistoryChart, PropTrendChart } from "./StatsCharts";
@@ -203,14 +203,6 @@ export function PlayerProfileView({ league, playerId, window, onWindow, isFavori
     }
   }
 
-  function exportLog() {
-    if (!profile) return;
-    downloadCsv(
-      `${profile.player.name.replace(/\W+/g, "-").toLowerCase()}-${league}-game-log.csv`,
-      ["Date", "Home/Away", "Opponent", "Result", "Score", ...profile.gameLog.columns.map((column) => column.label)],
-      windowGames.map((game) => [game.date.slice(0, 10), game.home ? "Home" : "Away", game.opponentAbbr, game.result, game.score, ...profile.gameLog.columns.map((column) => game.display[column.key] ?? "")]),
-    );
-  }
 
   const back = <button type="button" onClick={onBack} className="mb-4 flex items-center gap-1.5 text-xs text-muted hover:text-white"><ArrowLeft size={14} />Back to stats</button>;
   if (query.isLoading) return <div>{back}<LoadingBlock label="Loading player profile…" /></div>;
@@ -332,9 +324,7 @@ export function PlayerProfileView({ league, playerId, window, onWindow, isFavori
         {history ? <HistoryChart data={history.data} format={history.format} label={history.column.label} /> : <EmptyState>No prior seasons on record.</EmptyState>}
       </Panel>
 
-      <Panel title="Game log" subtitle={`${profile.season.displayName} regular season · ${WINDOW_LABELS[window].toLowerCase()} · ${windowGames.length} ${unit}`} className="mt-4" flush action={(
-        <button type="button" onClick={exportLog} disabled={!windowGames.length} className="flex items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-[11px] text-muted hover:text-white disabled:opacity-50"><Download size={13} />CSV</button>
-      )}>
+      <Panel title="Game log" subtitle={`${profile.season.displayName} regular season · ${WINDOW_LABELS[window].toLowerCase()} · ${windowGames.length} ${unit}`} className="mt-4" flush>
         {windowGames.length ? (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[760px] text-left">
