@@ -2,6 +2,14 @@
 
 One entry per completed task, newest first. Commit hashes refer to the feature branch commit; see `git log` for merges.
 
+## 2026-11-14 — Simulated bankroll economy and betting system (2.0.0)
+
+- **Feature:** Converted SharpStats into a sports research game: $500 simulated starting bankroll, server-granted research rewards and daily missions, Make A Bet with a sportsbook-style slip, real-data dashboard and analytics; removed fake data, manual bets and all exports
+- **Description:** Migration 005 archives manual/demo bets and their picks, fixes the $500 start and adds `bankroll_rewards`; migration 006 adds the `counted_bets` view. `rewards.service.ts` records activity from the research routes after real data is served (live game $100 ×5/day for today's or in-progress games, $25 research items once a day, $50 login, $10 follows once per item), with per-user advisory locks, unique daily rows, in-memory de-duplication and mission bonuses, pushed as realtime `reward` events. New Research, Make A Bet and Live games pages; dashboard replaces the onboarding checklist; analytics add streaks, biggest win/loss and best sport/market/book; slip adds bankroll, risk level and confirm; tail uses the shared simulated leg. Removed manual bet CRUD, import, manual grader, exports (bets, odds, stats, injuries, game logs) and `exceljs`/`pdfkit`. Closed a self-graded futures exploit (settle now refund-only) and excluded cancelled wagers from analytics. Verified on the live API (reward totals, caps, missions, ledger) and in headless Chrome (place, confirm, cancel/refund, toasts, empty states, mobile).
+- **Files changed:** 69. New: `backend/src/db/migrations/005_bankroll_economy.sql`, `006_counted_bets.sql`, `services/rewards.service.ts`, `services/rewards.test.ts`, `services/analyticsMetrics.ts`, `services/analyticsMetrics.test.ts`, `services/simSettlement.test.ts`, `routes/rewards.routes.ts`; frontend `pages/MakeABetPage.tsx`, `pages/ResearchPage.tsx`, `components/economy/Economy.tsx`, `lib/rewardTypes.ts`, `lib/slipLegs.ts`. Deleted: `services/grading.ts`, `services/bets.test.ts`, `components/BetModal.tsx`, `components/social/OnboardingChecklist.tsx` (+ test). Modified: bets, bankroll, analytics, stats, injury, odds and live routes/controllers, simBetting, pick and odds services, seed, Prisma schema and client, App shell, Odds/Stats/Injury/Live pages, bet slip, wagers, Market lab, social components, API client and types, README, API and development docs, CHANGELOG, RELEASE_NOTES, package files.
+- **Commit hash:** b993fa8
+- **Version:** 2.0.0
+
 ## 2026-11-14 — Full application audit and completion pass (1.8.0)
 
 - **Feature:** End-to-end audit with fixes for every broken, dead or half-wired item found; bet edit/delete, parlay logging, page URLs
