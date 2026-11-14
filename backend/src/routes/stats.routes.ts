@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { rewardOn } from "../services/rewards.service";
 import rateLimit from "express-rate-limit";
 import { requireAuth } from "../middleware/auth";
 import {
@@ -20,9 +21,9 @@ const refreshLimit = rateLimit({
 
 router.get("/favorites", favorites);
 router.put("/favorites", updateFavorite);
-router.get("/player/:id", refreshLimit, playerProfile);
+router.get("/player/:id", refreshLimit, rewardOn("player_research", (req) => ({ ref: `${String(req.params.id)}`, league: String(req.query.league ?? "").toLowerCase().slice(0, 12) })), playerProfile);
 router.get("/team/:id", refreshLimit, teamProfile);
 router.post("/:league/refresh", refreshLimit, refreshLeague);
-router.get("/:league", refreshLimit, leagueStats);
+router.get("/:league", refreshLimit, rewardOn("stats_view", (req) => ({ ref: String(req.params.league).toLowerCase().slice(0, 12), league: String(req.params.league).toLowerCase().slice(0, 12) })), leagueStats);
 
 export default router;

@@ -6,6 +6,43 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-11-14
+
+SharpStats becomes a sports research game with a simulated bankroll economy. Every visible metric now comes from real sportsbook, stats, injury and game data or from the user's own activity.
+
+### Added
+- **Simulated bankroll economy.** Every account starts with $500 of virtual bankroll (not real money, not withdrawable). Rewards: daily login $50; opening one of today's live games $100 (5 a day, $500 max); Stats, Injury report and Odds screen $25 each a day; player research $25; prop research $25; market tools (+EV, arbitrage, Market lab) $25; following a team or player $10 (once per item, 5 a day). Days reset at midnight US Eastern.
+- Anti-abuse: rewards are recorded by the server when the real data is served (never claimed by the browser), unique per user, activity, day and item, with daily caps, a per-user database lock, live-game checks (the game must be today's or in progress) and once-per-item follow rewards.
+- **Daily missions:** view 3 live games (+$75), research 2 player props (+$50), visit the Injury Report (+$25), check the Odds Screen (+$25).
+- **Research** page (Workspace): every research tool with what it earns, today's earning limits, missions and reward history (date, time, item, amount).
+- **Make A Bet** page (replaces Bet tracker): real moneyline, spread and total prices for every league, one tap to the bet slip, shortcuts to player props, alternate lines and NCAA futures, pending and settled bets, bet history with search, filters and Share pick.
+- Bet slip: current bankroll, available funds, wager, potential return, payout, risk level (Low / Moderate / High / Very high) and a Place Bet → Confirm Bet step.
+- **Live games** page in Research, with its own league picker (moved out of Stats).
+- **Dashboard** (replaces the setup checklist): current bankroll, open bets, today's activity, live games available, daily missions, research rewards earned, bankroll growth chart and performance stats.
+- Analytics from real wagers: ROI, win rate, units won/lost, best sport, best market, best sportsbook, longest and current win streak, biggest win, biggest loss.
+- Tailing a community pick adds the same selection to your bet slip (open single simulated picks before their start).
+- Reward toasts and live balance updates over the realtime stream.
+- API: `GET /api/rewards`. `GET /api/analytics/summary` adds `settled_bets`, `total_bets`, `longest_win_streak`, `current_streak`, `biggest_win`, `biggest_loss`, `best_sport`, `best_market`, `best_sportsbook`, `rewards_earned`, `available`. `GET /api/bets` rows add `cancelled`. Pick views add `tail`. `GET /api/odds` accepts `context=slip`.
+- Migration `005_bankroll_economy.sql`: `bankroll_rewards`, `archived_bets`, `archived_posts`, `archived_comments`, `archived_reactions`, the `reward` ledger kind, $500 / $10 bankroll defaults. Migration `006_counted_bets.sql`: the `counted_bets` view.
+
+### Changed
+- Navigation: Workspace (Overview, Make A Bet, Analytics, Community, Research), Research (Odds screen, Stats, Injury report, Live games, Market lab, Parlay builder, Pick analysis), Tools (Bankroll, Settings). Old `#bet-tracker` links and stored notifications open Make A Bet.
+- The balance is `$500 + settled simulated P/L + research rewards`. The bankroll curve and ledger include rewards. Bankroll settings keep only unit size (default $10).
+- Analytics, CLV and the bankroll curve ignore wagers cancelled before the start; history labels them "Cancelled".
+- The demo account is created clean: $500, no history. The sign-in form is no longer prefilled with demo credentials.
+- Parlay builder is a calculator that points to the bet slip for real parlays. Pick analysis sizes against your available bankroll.
+- Empty states replace zero values across the dashboard, Analytics, Make A Bet and the slip ("No betting history yet", "No bets placed yet", …).
+
+### Removed
+- Manual bet logging, editing, deleting and self-reported results; CSV import; the manual score grader; Market lab's Track and Grade settled actions; the Odds screen's Track (+) action.
+- Every export: bet CSV, Excel and PDF reports, and CSV export on the Odds screen, Stats (tables and player game logs) and Injury report. The `exceljs` and `pdfkit` dependencies.
+- API: `POST /bets`, `PATCH /bets/:id`, `DELETE /bets/:id`, `POST /bets/import`, `POST /bets/grade`, `GET /bets/export`, `GET /bets/report/:format`. `PUT /bankroll` no longer accepts `starting_bankroll`.
+- Demo sample bets, the demo $2,500 bankroll and the onboarding checklist.
+
+### Fixed
+- **Free-money exploit:** a simulated futures wager could be marked "won" right after it was placed. `POST /open-bets/:id/settle` now accepts only `push` (refund); `won` and `lost` return 403.
+- A cancelled wager counted as a graded bet in ROI, win rate and settled stake.
+
 ## [1.8.0] - 2026-11-14
 
 ### Added

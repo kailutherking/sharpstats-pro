@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { rewardOn } from "../services/rewards.service";
 import rateLimit from "express-rate-limit";
 import { requireAuth } from "../middleware/auth";
 import { injuryImpact, injuryReport, playerInjury, teamInjuries } from "../controllers/injury.controller";
@@ -15,9 +16,9 @@ const refreshLimit = rateLimit({
   message: { error: "Injury refresh limit reached. Wait a minute before refreshing again." },
 });
 
-router.get("/", refreshLimit, injuryReport);
+router.get("/", refreshLimit, rewardOn("injury_view", (req) => ({ ref: String(req.query.league ?? "").toLowerCase().slice(0, 12) || "nba", league: String(req.query.league ?? "").toLowerCase().slice(0, 12) || "nba" })), injuryReport);
 router.get("/impact", injuryImpact);
-router.get("/player/:id", playerInjury);
+router.get("/player/:id", rewardOn("player_research", (req) => ({ ref: String(req.params.id), league: String(req.query.league ?? "").toLowerCase().slice(0, 12) || "nba" })), playerInjury);
 router.get("/team/:id", teamInjuries);
 
 export default router;

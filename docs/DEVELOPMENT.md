@@ -18,6 +18,7 @@ Leave `VITE_API_URL` unset for local and LAN development. The frontend then call
 
 ## Architecture
 
+- Simulated bankroll economy: `backend/src/services/rewards.service.ts` holds the reward rules, daily caps and missions (`REWARD_RULES`, `MISSIONS`). Rewards are recorded server-side by the research routes (`rewardOn(...)` middleware or `track(...)` in controllers) after a successful response, in a transaction holding a per-user advisory lock, into `bankroll_rewards` (unique per user, kind, day and item). The balance is `starting_bankroll ($500) + SUM(bets.profit_loss) + SUM(bankroll_rewards.amount)` (`syncBankroll` in `services/bets.ts`). Analytics read the `counted_bets` view, which leaves out cancelled simulated wagers. To add a rewarded activity, add a `RewardKind` and rule, then call `rewardOn` on the route that serves the data.
 - React Query owns cached remote data; Zustand owns client authentication state.
 - The Express API validates JSON at the boundary with Zod, issues short-lived JWT access tokens, and rotates HTTP-only refresh cookies.
 - Prisma 7 models the relational schema and manages user/refresh-token workflows through the PostgreSQL driver adapter. PostgreSQL parameterized SQL remains in high-volume analytical aggregates and atomic bet/bankroll transactions.

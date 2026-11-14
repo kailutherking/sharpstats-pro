@@ -1,19 +1,19 @@
 import { NcaaFutures } from "../components/ncaa/NcaaHub";
+import { useNavStore } from "../lib/navStore";
+import { slipLegFor } from "../lib/slipLegs";
 import { useBetSlip } from "../lib/betSlipStore";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bell, Clock3, Download, RefreshCw, Star, Wifi, WifiOff, X } from "lucide-react";
+import { Bell, Clock3, RefreshCw, Star, Wifi, WifiOff, X } from "lucide-react";
 import { api } from "../lib/api";
-import type { Bet } from "../lib/types";
 import type { AlertRule, AlertRuleInput, BookPrice, OddsAlert, OddsFavorite, OddsGame, OddsSport, PropRow, SearchResult, Selection, SportsbookRow } from "../lib/oddsTypes";
 import { useOddsStream, type StreamState } from "../lib/useOddsStream";
-import { american, pct, recommendedStake } from "../lib/oddsFormat";
-import { downloadCsv, formatUpdated } from "../lib/statsFormat";
+import { formatUpdated } from "../lib/statsFormat";
 import { LoadingBlock, Segmented } from "../components/stats/StatsUi";
 import { OddsDashboard } from "../components/odds/OddsDashboard";
 import { EMPTY_ODDS_FILTERS, OddsFilters, type OddsFilterState } from "../components/odds/OddsFilters";
 import { OddsSearch } from "../components/odds/OddsSearch";
-import { boardRows, MarketBoard } from "../components/odds/MarketBoard";
+import { MarketBoard } from "../components/odds/MarketBoard";
 import { BookComparison } from "../components/odds/BookComparison";
 import { LineHistoryDrawer, MovementView } from "../components/odds/LineMovement";
 import { ArbitrageScanner, EvScanner } from "../components/odds/Scanners";
@@ -43,13 +43,6 @@ function storedSport(): OddsSport {
   }
 }
 
-function betType(selection: Selection): Bet["bet_type"] {
-  if (selection.category === "prop") return "Player Props";
-  if (selection.type === "spread") return "Spread";
-  if (selection.type === "total" || selection.type === "team_total") return "Over/Under";
-  if (selection.type === "moneyline") return "Moneyline";
-  return "Other";
-}
 
 function matchesRule(rule: AlertRule, alert: OddsAlert): boolean {
   if (!rule.active || rule.type !== alert.type) return false;
@@ -71,7 +64,7 @@ function ConnectionPill({ state, polling }: { state: StreamState; polling: boole
   );
 }
 
-export function OddsPage({ onLog }: { onLog: (draft: Partial<Bet>) => void }) {
+export function OddsPage() {
   const queryClient = useQueryClient();
   const [sport, setSportState] = useState<OddsSport>(storedSport);
   const [tab, setTab] = useState<Tab>("board");
@@ -94,6 +87,15 @@ export function OddsPage({ onLog }: { onLog: (draft: Partial<Bet>) => void }) {
     setSearch("");
     try { localStorage.setItem(SPORT_KEY, next); } catch { /* storage unavailable */ }
   };
+  const oddsTarget = useNavStore((state) => state.odds);
+  const consumeOdds = useNavStore((state) => state.consumeOdds);
+  // Deep link from Make A Bet (player props, futures).
+  useEffect(() => {
+    if (!oddsTarget) return;
+    if (oddsTarget.sport) setSport(oddsTarget.sport);
+    if (oddsTarget.tab && TABS.some((item) => item.value === oddsTarget.tab)) setTab(oddsTarget.tab as Tab);
+    consumeOdds();
+  }, [oddsTarget, consumeOdds]);
 
   const boardParams = useMemo(() => ({
     sport, category: filters.market ? undefined : filters.category, market: filters.market || undefined, book: filters.book || undefined,
@@ -175,22 +177,9 @@ export function OddsPage({ onLog }: { onLog: (draft: Partial<Bet>) => void }) {
 
   const addToSlip = useBetSlip((state) => state.add);
   function slip(selection: Selection, price: BookPrice) {
-    const subject = selection.participant ? `${selection.participant} ${selection.selection}` : selection.selection;
-    const line = price.point === null ? "" : selection.type === "spread" ? ` ${price.point > 0 ? "+" : ""}${price.point === 0 ? "PK" : price.point}` : ` ${price.point}`;
-    addToSlip({
-      key: selection.id, kind: "market", sport, gameId: selection.gameId, selectionId: selection.id, book: price.book, american: price.american,
-      label: `${subject}${line} · ${selection.marketLabel}`, event: games.get(selection.gameId)?.label ?? "", bookName: bookName(books, price.book),
-    });
+    addToSlip(slipLegFor(sport, selection, price, games.get(selection.gameId)?.label ?? "", bookName(books, price.book)));
   }
 
-  function track(selection: Selection, price: BookPrice) {
-    const game = games.get(selection.gameId);
-    onLog({
-      sport: sport.toUpperCase(), league: sport.toUpperCase(), event: game?.label ?? "", bet_type: betType(selection),
-      team_player: selection.participant || selection.selection, selection: selection.selection, odds: Math.round(price.decimal * 1000) / 1000,
-      sportsbook: bookName(books, price.book), market_key: selection.market, line_value: price.point, event_id: selection.gameId,
-    });
-  }
 
   function pickSearch(result: SearchResult) {
     if (result.sport && result.sport !== sport) setSport(result.sport);
@@ -229,29 +218,6 @@ export function OddsPage({ onLog }: { onLog: (draft: Partial<Bet>) => void }) {
   const favoriteMarkets = (favorites.data?.favorites ?? []).filter((item) => item.kind === "market" && item.sport === sport);
   const currentMarketFavorite = filters.market ? favoriteMarkets.some((item) => item.itemKey === `${sport}:${filters.market}`) : false;
 
-  function exportCsv() {
-    const stamp = `${sport}-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, "")}`;
-    if (tab === "ev" && ev.data) {
-      downloadCsv(`sharpstats-ev-${stamp}.csv`, ["Game", "Market", "Selection", "Sportsbook", "Odds", "Implied", "No-vig", "Fair odds", "EV %", "Edge %", "Kelly %", "Stake", "Risk", "Rating"],
-        ev.data.rows.map((row) => [row.game, row.marketLabel, row.label, bookName(books, row.book), american(row.american), pct(row.implied), pct(row.noVigProbability), american(row.fairAmerican), pct(row.ev, 2), pct(row.edge), pct(Math.min(ev.data!.sizing.maxStakeFraction, row.kelly * ev.data!.sizing.kellyMultiplier), 2), recommendedStake(row.kelly, ev.data!.sizing) ?? "", row.risk ?? "", row.tier]));
-      return;
-    }
-    if (tab === "arbitrage" && arbitrage.data) {
-      downloadCsv(`sharpstats-arbitrage-${stamp}.csv`, ["Game", "Market", "Profit %", "Leg", "Sportsbook", "Odds", "Stake", "Payout"],
-        arbitrage.data.opportunities.flatMap((item) => item.legs.map((leg, index) => [item.game, item.marketLabel, pct(item.profitPct, 2), leg.label, bookName(books, leg.book), american(leg.american), item.stakes[index]?.stake ?? "", item.stakes[index]?.payout ?? ""])));
-      return;
-    }
-    if (tab === "props" && props.data) {
-      const rate = (value: { rate: number | null } | undefined) => value?.rate === null || value?.rate === undefined ? "" : pct(value.rate, 0);
-      downloadCsv(`sharpstats-props-${stamp}.csv`, ["Player", "Game", "Market", "Line", "Best over", "Over book", "Best under", "Under book", "Open line", "L5", "L10", "Season", "Home", "Away", "Vs opponent", "Avg L10"],
-        props.data.rows.map((row) => [row.player, row.game, row.marketLabel, row.line ?? "", american(row.over?.best?.american), row.over?.best ? bookName(books, row.over.best.book) : "", american(row.under?.best?.american), row.under?.best ? bookName(books, row.under.best.book) : "", row.openLine ?? "", rate(row.research?.l5), rate(row.research?.l10), rate(row.research?.season), rate(row.research?.home), rate(row.research?.away), rate(row.research?.vsOpponent), row.research?.averageL10 ?? ""]));
-      return;
-    }
-    if (!data) return;
-    const rows = boardRows(data.selections, games, "all", filters.book);
-    downloadCsv(`sharpstats-odds-${stamp}.csv`, ["Game", "Start", "Market", "Selection", "Sportsbook", "Line", "Current odds", "Opening odds", "Best odds", "Market average", "Implied", "Model", "EV %", "Arbitrage %", "Kelly", "Stake", "Last updated"],
-      rows.map(({ selection, price, game }) => [game?.label ?? "", game?.commenceTime ?? "", selection.marketLabel, selection.label, bookName(books, price.book), price.point ?? "", american(price.american), american(price.open?.american), american(selection.best?.american), american(selection.average?.american), pct(price.implied), selection.fair ? pct(selection.fair.probability) : "", price.ev === null ? "" : pct(price.ev, 2), selection.arbitrage === null ? "" : pct(selection.arbitrage, 2), price.kelly ?? "", recommendedStake(price.kelly, data.sizing) ?? "", price.lastChangeAt ?? price.lastSeenAt]));
-  }
 
   const status = data?.status;
   const credits = status?.credits?.remaining;
@@ -275,9 +241,6 @@ export function OddsPage({ onLog }: { onLog: (draft: Partial<Bet>) => void }) {
           </span>
           <button type="button" onClick={() => void refresh()} disabled={refreshing} className="flex items-center gap-2 rounded-xl border border-line px-3 py-2.5 text-xs text-muted hover:text-white disabled:opacity-60">
             <RefreshCw size={14} className={refreshing ? "animate-spin text-lime" : ""} />Refresh
-          </button>
-          <button type="button" onClick={exportCsv} disabled={!data} className="flex items-center gap-2 rounded-xl border border-line px-3 py-2.5 text-xs text-muted hover:text-white disabled:opacity-60">
-            <Download size={14} />Export CSV
           </button>
         </div>
       </div>
@@ -327,7 +290,7 @@ export function OddsPage({ onLog }: { onLog: (draft: Partial<Bet>) => void }) {
           <OddsDashboard metrics={data.metrics} books={books} onOpen={(next) => setTab(next)} />
           <div className="mb-4 overflow-x-auto"><Segmented label="Odds views" value={tab} onChange={setTab} options={TABS.map((item) => item.value === "alerts" && alerts.data?.alerts.length ? { ...item, label: `Alerts (${alerts.data.alerts.length})` } : item)} /></div>
           {tab === "board" && sport === "ncaab" && <div className="mb-4"><NcaaFutures /></div>}
-          {tab === "board" && <MarketBoard selections={data.selections} games={games} books={books} sizing={data.sizing} bookFilter={filters.book} onHistory={setHistoryFor} onTrack={track} onSlip={slip} onGame={setGameFor} />}
+          {tab === "board" && <MarketBoard selections={data.selections} games={games} books={books} sizing={data.sizing} bookFilter={filters.book} onHistory={setHistoryFor} onSlip={slip} onGame={setGameFor} />}
           {tab === "shop" && <BookComparison selections={data.selections} games={games} books={books} sportsbooks={sportsbooks.data?.sportsbooks} onToggleFavoriteBook={(book) => void toggleFavoriteBook(book)} onHistory={setHistoryFor} onGame={setGameFor} />}
           {tab === "ev" && <EvScanner data={ev.data?.sport === sport ? ev.data : undefined} books={books} loading={ev.isLoading} keyless={keyless} onOpen={openSelection} />}
           {tab === "arbitrage" && <ArbitrageScanner data={arbitrage.data?.sport === sport ? arbitrage.data : undefined} books={books} loading={arbitrage.isLoading} keyless={keyless} total={arbTotal} onTotal={setArbTotal} onOpen={openSelection} />}

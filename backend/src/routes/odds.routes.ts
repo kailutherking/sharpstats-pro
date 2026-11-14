@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { rewardOn } from "../services/rewards.service";
 import rateLimit from "express-rate-limit";
 import { requireAuth } from "../middleware/auth";
 import { oddsController } from "../controllers/odds.controller";
@@ -27,9 +28,14 @@ const onDemandLimit = rateLimit({
 router.get("/stream", oddsController.stream);
 router.get("/live", oddsController.live);
 router.get("/movement", oddsController.movement);
-router.get("/history", oddsController.history);
-router.get("/arbitrage", oddsController.arbitrage);
-router.get("/ev", oddsController.ev);
+router.get("/history", rewardOn("prop_research", (req) => {
+  // Opening a player prop's price history counts as researching that prop (any book).
+  const sideId = String(req.query.sideId ?? "");
+  const [gameId = "", market = "", participant = ""] = sideId.split("|");
+  return market.startsWith("player_") && participant ? { ref: `${gameId}|${market}|${participant}`, league: String(req.query.sport ?? "") } : null;
+}), oddsController.history);
+router.get("/arbitrage", rewardOn("market_tool", (req) => ({ ref: `arbitrage:${String(req.query.sport ?? "nba")}`, league: String(req.query.sport ?? "nba") })), oddsController.arbitrage);
+router.get("/ev", rewardOn("market_tool", (req) => ({ ref: `ev:${String(req.query.sport ?? "nba")}`, league: String(req.query.sport ?? "nba") })), oddsController.ev);
 router.get("/player-props", onDemandLimit, oddsController.playerProps);
 router.get("/props", onDemandLimit, oddsController.playerProps);
 router.get("/sportsbooks", oddsController.sportsbooks);
@@ -44,6 +50,7 @@ router.put("/favorites", oddsController.setFavorite);
 router.get("/clv", oddsController.clv);
 router.get("/game/:id", onDemandLimit, oddsController.game);
 router.post("/refresh", refreshLimit, oddsController.refresh);
-router.get("/", oddsController.board);
+// The Make A Bet market list loads the same board with context=slip; only the Odds screen counts as odds research.
+router.get("/", rewardOn("odds_view", (req) => req.query.context === "slip" ? null : { ref: String(req.query.sport ?? "nba").slice(0, 12), league: String(req.query.sport ?? "nba").slice(0, 12) }), oddsController.board);
 
 export default router;

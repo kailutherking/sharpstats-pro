@@ -17,6 +17,8 @@ export interface PostView {
     sport: string | null; league: string | null; event: string | null; eventId: string | null; market: string | null; betType: string | null; selection: string | null;
     line: number | null; odds: number | null; units: number | null; sportsbook: string | null; eventStart: string | null; locked: boolean;
     result: "pending" | "win" | "loss" | "push"; resultUnits: number | null; autoGraded: boolean; settledAt: string | null;
+    /** The same selection as a bet slip leg (open single-leg simulated picks before the start), for tailing. */
+    tail: null | { sport: string; gameId: string; selectionId: string; book: string; bookName: string; american: number; label: string; event: string };
   };
   reactions: Record<Reaction, number>; mine: Reaction[]; comments: number; isMine: boolean;
 }

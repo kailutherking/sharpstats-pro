@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { rewardOn } from "../services/rewards.service";
 import rateLimit from "express-rate-limit";
 import { requireAuth } from "../middleware/auth";
 import { getOddsApiLines, type NormalizedOdds } from "../providers/oddsApi";
@@ -29,7 +30,7 @@ router.get("/odds/scan", rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: "Market refresh limit reached. Wait a minute before scanning again." },
-}), async (req: AuthRequest, res, next) => {
+}), rewardOn("market_tool", (req) => ({ ref: `lab:${String(req.query.sport ?? "basketball_nba").slice(0, 40)}` })), async (req: AuthRequest, res, next) => {
   try {
     const sport = typeof req.query.sport === "string" ? req.query.sport : "basketball_nba";
     const includeProps = req.query.includeProps === "true";

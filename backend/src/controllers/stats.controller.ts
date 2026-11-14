@@ -1,4 +1,5 @@
 import type { NextFunction, Response } from "express";
+import { track } from "../services/rewards.service";
 import { z } from "zod";
 import { LEAGUES, StatsProviderError, type League } from "../providers/espnStats";
 import type { AuthRequest } from "../types";
@@ -123,6 +124,8 @@ export async function updateFavorite(req: AuthRequest, res: Response, next: Next
       image_url: body.imageUrl ?? null,
     }, body.favorite);
     res.json({ favorite });
+    // Following a team or player pays once per item (re-following later pays nothing), five a day.
+    if (favorite) track(req.user!.id, "follow", `${body.league}:${body.entityType}:${body.entityId}`, { league: body.league, label: `Followed ${body.name}`.slice(0, 200) });
   } catch (error) {
     next(error);
   }
