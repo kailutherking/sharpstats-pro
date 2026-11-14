@@ -14,6 +14,8 @@ The Injury Report (Research → Injury report) lists every injury for the four l
 
 Community (Workspace → Community) adds a social layer around the research tools without replacing them. You can share pending tracked bets as picks; they're locked if shared before the game and verified when graded from the final score. Picks get likes, fire, lock, tail and fade reactions and comments. There are public profiles with records from shared picks (sizes in units, never dollars), follows, an activity feed (picks, big wins, injury news for players and teams you follow, sharp line moves, headlines) and leaderboards (ROI, win rate, units, props, sportsbooks). Badges, XP, levels and a daily streak reward research habits. A live notification center covers prop hits, injuries, line moves, EV, arbitrage and activity on your picks. Live games get a chat room, reactions on plays and a tracker for your own bets. See [docs/REAL_COMPETITIVE_ANALYSIS.md](./docs/REAL_COMPETITIVE_ANALYSIS.md) for the competitive analysis and roadmap.
 
+The Bet tracker logs, settles, edits and deletes manual bets (simulated wagers are graded automatically), imports CSV and exports CSV, Excel and PDF. The Parlay builder can log a parlay straight to the tracker. Each page has its own URL (`#bet-tracker`, `#odds-screen`, …) so refresh, Back/Forward and bookmarks keep your place; ⌘K / Ctrl+K searches your bets, the footer's Help center explains each page, and the light/dark choice is remembered. See [docs/APP_AUDIT.md](./docs/APP_AUDIT.md) for the latest full-application audit and open items.
+
 > SharpStats Pro is an analytics tool, not financial advice or a guarantee of results. Validate all odds and wager information with your sportsbook. Bet responsibly.
 
 ## Requirements
@@ -39,7 +41,7 @@ The database schema, pending migrations (`backend/src/db/migrations`) and exampl
 3. Run `npm ci` from the root, `npm run prisma:generate --workspace backend`, then `npm run dev`.
 4. Visit the frontend at port 5173 and use the demo credentials above.
 
-To test on a phone on the same Wi-Fi, set `VITE_API_URL` in the ignored `frontend/.env.local` to `http://<computer-LAN-IP>:4000/api`, start Vite with `npm run dev --workspace frontend -- --host 0.0.0.0 --port 5175`, and open `http://<computer-LAN-IP>:5175` on the phone. See the [LAN development guide](./docs/DEVELOPMENT.md#access-from-a-phone-on-the-lan).
+To test on a phone on the same Wi-Fi, leave `VITE_API_URL` unset (the frontend calls the API on the host it was opened from), start Vite with `npm run dev --workspace frontend -- --host 0.0.0.0 --port 5175`, and open `http://<computer-LAN-IP>:5175` on the phone. See the [LAN development guide](./docs/DEVELOPMENT.md#access-from-a-phone-on-the-lan).
 
 ## Project structure
 

@@ -6,6 +6,31 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-11-14
+
+### Added
+- Edit and delete manual bets from the Bet tracker (pencil and trash on each row, delete asks first). The bet form opens in edit mode with every field filled. Simulated wagers are marked "SIM" and stay read-only.
+- "Log parlay to bet tracker" in the Parlay builder: opens the bet form with combined odds, stake, the legs as the event and a per-leg breakdown in notes.
+- Page URLs: the current page is kept in the URL hash (`#bet-tracker`, `#odds-screen`, …). Refresh keeps your page, Back/Forward work, and deep links survive sign-in.
+- Help center panel from the footer, with a guide to each page, keyboard shortcuts and responsible-gambling resources.
+- ⌘K / Ctrl+K focuses bet search, as the header badge shows.
+- Full-application audit report: `docs/APP_AUDIT.md`.
+
+### Changed
+- Light mode now covers every surface, pill, border and secondary text color, uses a darker green for text on light backgrounds, and is remembered between visits.
+- Typing in the header search from any page opens the Bet tracker with the results.
+- The Overview greeting follows the time of day. The footer shows the current year. The sidebar shows a red down arrow and "loss" when all-time results are negative.
+- The bet form sends the chosen date as an ISO timestamp, so servers running in UTC store the time the user picked.
+- LAN development no longer needs `VITE_API_URL`. Docs now say to leave it unset (the frontend uses the page's host).
+
+### Fixed
+- **Settling or editing a bet no longer wipes its other fields.** `PATCH /api/bets/:id` reset the bet date, bet type, market, league, pick, selection, line and notes whenever they weren't in the request (Zod 4 applies defaults inside `.partial()`). Only the fields sent are changed now.
+- Saving all five favorite sports in Community settings failed ("Too big: expected array to have <=4 items"). The limit now matches the number of leagues.
+- Tailing a community pick kept its "Tailed @handle" note. The bet form now also prefills closing odds, result and date from a draft.
+- The Bankroll form could show and save placeholder values ($1,000 / $25) when opened before the bankroll had loaded.
+- The footer "Help center" button did nothing.
+- The floating Bet slip button covered the footer links on desktop.
+
 ## [1.7.0] - 2026-11-10
 
 ### Added

@@ -20,7 +20,7 @@ Refresh tokens are random opaque values stored only as SHA-256 hashes in Postgre
 |---|---|---|
 | GET | `/bets?search=` | List a user's recent bets |
 | POST | `/bets` | Validate and create a bet |
-| PATCH | `/bets/:id` | Update a bet |
+| PATCH | `/bets/:id` | Update a bet. Only the fields sent are changed (for example `{ "result": "win" }` settles without touching anything else). Simulated wagers return 409 |
 | DELETE | `/bets/:id` | Delete a bet |
 | POST | `/bets/import` | Import up to 500 validated rows |
 | POST | `/bets/grade` | Grade supported completed events with provider scores |

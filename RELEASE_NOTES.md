@@ -1,5 +1,36 @@
 # Release notes
 
+## SharpStats Pro 1.8.0
+
+**Version:** 1.8.0
+**Release date:** 2026-11-14
+
+### Features added
+- **Edit and delete bets** from the Bet tracker. Fix a typo, add closing odds for CLV, or remove a duplicate.
+- **Log a parlay** from the Parlay builder straight into your tracker.
+- **Pages have URLs.** Refreshing keeps your page, Back and Forward work, and you can bookmark any page.
+- **Help center** in the footer, with a guide to each page and responsible-gambling resources.
+- **⌘K / Ctrl+K** jumps to bet search.
+- **Light mode** now looks right everywhere and is remembered.
+
+### Bug fixes
+- **Settling a bet no longer erases its details.** Picking Win/Loss/Push used to reset the bet's date, bet type, market, league, pick, line and notes. Bets you settle now keep everything.
+- Saving all five favorite sports works again.
+- Tailed picks keep their "Tailed @handle" note.
+- The Bankroll page can no longer save placeholder values if opened while still loading.
+- The Help center link works, and the Bet slip button no longer covers the footer.
+
+### Performance improvements
+- None in this release. See `docs/APP_AUDIT.md` (S1, S2) for the planned NCAAB payload and bundle-size work.
+
+### Breaking changes
+- None. No database migration. `PATCH /api/bets/:id` now changes only the fields sent, which is what clients already expected.
+
+### Known issues
+- **Bets settled before 1.8.0** may already have lost their league, bet type, date, selection, line or notes. This can't be rebuilt automatically. Use the new Edit button to correct any that look wrong.
+- Open items from the audit (Market lab and Odds screen overlap, NCAAB payload size, password reset, American-odds entry, wider search) are listed with recommendations in `docs/APP_AUDIT.md`.
+- Earlier known issues from 1.7.0 still apply.
+
 ## SharpStats Pro 1.7.0
 
 **Version:** 1.7.0
