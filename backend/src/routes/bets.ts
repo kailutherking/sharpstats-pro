@@ -7,39 +7,12 @@ import PDFDocument from "pdfkit";
 import { z } from "zod";
 import { pool } from "../db/pool";
 import { requireAuth } from "../middleware/auth";
-import { calculateProfitLoss, createBet, syncBankroll } from "../services/bets";
+import { betSchema, calculateProfitLoss, createBet, parseBetPatch, syncBankroll } from "../services/bets";
 import { gradePendingBets } from "../services/grading";
 import type { AuthRequest, BetRow } from "../types";
 
 const router = Router();
 router.use(requireAuth);
-const betSchema = z.object({
-  sport: z.string().trim().min(1).max(60),
-  league: z.string().trim().max(80).default(""),
-  event: z.string().trim().min(1).max(180),
-  bet_type: z.string().trim().min(1).max(80).default("Moneyline"),
-  team_player: z.string().trim().max(120).default(""),
-  odds: z.coerce.number().finite().gt(1).max(1000),
-  stake: z.coerce.number().finite().gt(0).max(1_000_000),
-  result: z.enum(["pending", "win", "loss", "push"]).default("pending"),
-  sportsbook: z.string().trim().min(1).max(80),
-  bet_date: z.coerce.date().default(() => new Date()),
-  closing_odds: z.preprocess(
-    (value) => value === "" || value === undefined ? null : value,
-    z.union([z.coerce.number().gt(1).max(1000), z.null()]),
-  ),
-  market_key: z.string().trim().min(1).max(80).default("h2h"),
-  selection: z.string().trim().max(180).default(""),
-  line_value: z.preprocess(
-    (value) => value === "" || value === undefined ? null : value,
-    z.union([z.coerce.number().finite().min(-10000).max(10000), z.null()]),
-  ).default(null),
-  event_id: z.preprocess(
-    (value) => value === "" || value === undefined ? null : value,
-    z.union([z.string().trim().max(100), z.null()]),
-  ),
-  notes: z.string().max(2000).default(""),
-});
 
 router.get("/", async (req: AuthRequest, res, next) => {
   try {
@@ -81,11 +54,10 @@ router.patch("/:id", async (req: AuthRequest, res, next) => {
     res.status(400).json({ error: "Invalid bet ID" });
     return;
   }
-  const updates = betSchema.partial();
   let client: PoolClient | undefined;
   try {
     client = await pool.connect();
-    const data = updates.parse(req.body);
+    const data = parseBetPatch(req.body);
     await client.query("BEGIN");
     const existing = await client.query("SELECT * FROM bets WHERE id = $1 AND user_id = $2 FOR UPDATE", [id, req.user!.id]);
     if (!existing.rows[0]) {

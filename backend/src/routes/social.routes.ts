@@ -43,7 +43,7 @@ router.put("/me", writeLimit, wrap(async (req, res) => {
     handle: handleSchema.optional(),
     bio: z.string().trim().max(280).optional(),
     avatarUrl: z.string().url().max(500).startsWith("https://").nullable().optional(),
-    favoriteSports: z.array(z.enum(LEAGUES as [League, ...League[]])).max(4).optional(),
+    favoriteSports: z.array(z.enum(LEAGUES as [League, ...League[]])).max(LEAGUES.length).optional(),
     isPublic: z.boolean().optional(),
     onboardingDismissed: z.boolean().optional(),
   }).parse(req.body);

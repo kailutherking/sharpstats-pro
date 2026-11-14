@@ -14,7 +14,7 @@ The demo account is `demo@sharpstats.pro` / `SharpStats123!`. Do not reuse demo 
 
 ## Access from a phone on the LAN
 
-Vite reads `frontend/.env.local` automatically when it starts. Set `VITE_API_URL` to this computer's current LAN IPv4 address, for example `http://192.168.1.179:4000/api`, and restart Vite after changing it. Start Vite with `npm run dev --workspace frontend -- --host 0.0.0.0 --port 5175`; open `http://<computer-LAN-IP>:5175` on the phone. The API's development CORS allowlist includes the localhost and LAN origins on ports 5173, 5175, and 5177. Update the local API URL if the router changes this computer's address.
+Leave `VITE_API_URL` unset for local and LAN development. The frontend then calls the API on the same host it was opened from (`http://<that host>:4000/api`), so it works on `localhost` and on whatever LAN IP the router assigns. Pinning an IP in `frontend/.env.local` breaks sign-in as soon as the address changes. Start Vite with `npm run dev --workspace frontend -- --host 0.0.0.0 --port 5175` and open `http://<computer-LAN-IP>:5175` on the phone. The API's development CORS allowlist includes the localhost and LAN origins on ports 5173, 5175 and 5177; add other origins to `CLIENT_ORIGIN` (comma-separated). Set `VITE_API_URL` only when the API is on a different host, as in production.
 
 ## Architecture
 
