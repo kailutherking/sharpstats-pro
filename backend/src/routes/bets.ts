@@ -1,16 +1,16 @@
 import { Router } from "express";
 import { pool } from "../db/pool";
-import { requireAuth } from "../middleware/auth";
-import type { AuthRequest } from "../types";
+import { requireProfile } from "../middleware/profile";
+import type { ProfileRequest } from "../types";
 
 /**
  * Wager history. Wagers are placed through the simulated bet slip (`POST /api/bet-slip`) and graded
  * automatically; there is no manual create, edit, delete, import or export.
  */
 const router = Router();
-router.use(requireAuth);
+router.use(requireProfile);
 
-router.get("/", async (req: AuthRequest, res, next) => {
+router.get("/", async (req: ProfileRequest, res, next) => {
   try {
     const search = typeof req.query.search === "string" && req.query.search.trim() ? `%${req.query.search.trim().slice(0, 100)}%` : null;
     const result = await pool.query(

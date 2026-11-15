@@ -10,8 +10,11 @@ datasource db {
 model User {
   id                  Int                  @id @default(autoincrement())
   username            String               @db.VarChar(40)
-  email               String               @unique @db.VarChar(254)
-  passwordHash        String               @map("password_hash")
+  /// Unused since 2.1.0 (anonymous local profiles); kept for pre-2.1 rows.
+  email               String?              @unique @db.VarChar(254)
+  passwordHash        String?              @map("password_hash")
+  /// SHA-256 of the browser's device ID (migration 007).
+  deviceHash          String?              @unique @map("device_hash") @db.Char(64)
   createdAt           DateTime             @default(now()) @map("created_at") @db.Timestamptz
   bets                Bet[]
   bankroll            Bankroll?

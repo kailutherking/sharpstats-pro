@@ -1,5 +1,33 @@
 # Release notes
 
+## SharpStats Pro 3.0.0
+
+**Version:** 3.0.0
+**Release date:** 2026-11-14
+
+### Features added
+- **No sign-in.** SharpStats opens straight to the dashboard. Your browser gets its own profile automatically, starting at $500 with $0 rewards, and keeps your bankroll, bets, rewards, favorites and preferences between visits.
+- **Profile menu** with Settings, Preferences, Theme, Reset Bankroll and Reset Application Data.
+- **Real page addresses** such as `/stats` and `/bets` that you can bookmark and share.
+- Dashboard shortcuts to Odds, Stats and the Injury report.
+
+### Bug fixes
+- None.
+
+### Performance improvements
+- No sign-in check before the app renders: the dashboard loads immediately.
+
+### Breaking changes
+- **Accounts are gone.** Existing email accounts (including the demo account) can't be signed into any more; their data stays in the database but no browser is linked to it. Each browser starts a fresh $500 profile.
+- **API:** the `/auth/*` routes, bearer tokens and refresh cookies are removed. Clients send `X-SharpStats-Device` with a random 22–64 character ID instead.
+- **Settings removed:** `JWT_SECRET`, `JWT_EXPIRES_IN`, `DEMO_EMAIL`, `DEMO_PASSWORD`. New: `API_RATE_LIMIT`.
+- Migration `007_anonymous_profiles.sql` runs automatically at startup.
+
+### Known issues
+- **A profile lives in one browser.** Clearing site data, private windows or another device start a new profile; there's no way to move a profile between browsers.
+- **The device ID works like a session cookie:** anyone who copies it from the browser's storage can use that profile.
+- **Vercel:** page paths need the `frontend/vercel.json` rewrite; if the Vercel project root isn't `frontend`, copy the rewrite to the root.
+
 ## SharpStats Pro 2.0.0
 
 **Version:** 2.0.0

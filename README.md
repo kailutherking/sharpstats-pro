@@ -1,6 +1,6 @@
 # SharpStats Pro
 
-A sports research game built on real data. Every account starts with **$500 of simulated bankroll**, earns more by researching real games, odds, stats, injuries and props, and wagers it on real sportsbook lines through a simulated bet slip graded from final scores. The bankroll is virtual: it isn't real money, can't be bought and can't be withdrawn. Under the hood: a React/TypeScript app, an Express API, PostgreSQL, and JWT authentication with rotating refresh tokens. Live odds need a configured provider key; without one the odds features fall back to ESPN's DraftKings lines or say that data is unavailable.
+A sports research game built on real data. There's no sign-in: the app opens straight to the dashboard, and every browser gets an anonymous profile that starts with **$500 of simulated bankroll**, earns more by researching real games, odds, stats, injuries and props, and wagers it on real sportsbook lines through a simulated bet slip graded from final scores. The bankroll is virtual: it isn't real money, can't be bought and can't be withdrawn. Under the hood: a React/TypeScript app, an Express API and PostgreSQL. Each browser keeps a random device ID in localStorage that links it to its profile (bankroll, bets, rewards, favorites, preferences); there are no accounts, passwords or tokens. Live odds need a configured provider key; without one the odds features fall back to ESPN's DraftKings lines or say that data is unavailable.
 
 The Market Lab adds multi-book no-vig market estimates, player-prop boards, EV and arbitrage scans, per-user odds calibration, manual line-history snapshots, and fractional-Kelly portfolio caps. These research tools do not claim independent predictions or guaranteed opportunities when data is missing.
 
@@ -18,7 +18,7 @@ Community (Workspace → Community) adds a social layer around the research tool
 
 | Activity | Reward | Limit |
 | --- | --- | --- |
-| Daily login | $50 | once a day |
+| Daily visit | $50 | once a day (from the profile's second day) |
 | Open one of today's games in Live games | $100 | 5 games a day ($500) |
 | Stats page, Injury report, Odds screen | $25 each | once a day each |
 | Player research (a player profile) | $25 | once a day |
@@ -42,10 +42,10 @@ Each page has its own URL (`#make-a-bet`, `#odds-screen`, …), ⌘K / Ctrl+K se
 
 ## Start with Docker
 
-1. Copy `.env.example` to `.env`. Set `JWT_SECRET` to a unique random value before exposing the app beyond local development.
+1. Copy `.env.example` to `.env`.
 2. From the project root run `docker compose up --build`.
 3. Open [http://localhost:5173](http://localhost:5173).
-4. Create an account, or sign in to the local demo account with `demo@sharpstats.pro` / `SharpStats123!` (a clean account with the standard $500 bankroll).
+4. The dashboard opens with a fresh $500 profile for your browser. The profile menu (avatar) has Settings, Preferences, Theme, Reset Bankroll and Reset Application Data.
 5. API health check: [http://localhost:4000/health](http://localhost:4000/health) returns `{ "status": "ok", "service": "sharpstats-backend" }` (also at `/api/health`).
 
 The database schema, pending migrations (`backend/src/db/migrations`) and example sportsbooks are applied automatically on API startup; `npm run db:migrate --workspace backend` runs them on demand. The demo user is created on the first successful API start with a clean $500 bankroll and no history To reseed a fresh local database, run `docker compose down -v` and start it again (this removes local database data).
@@ -53,9 +53,9 @@ The database schema, pending migrations (`backend/src/db/migrations`) and exampl
 ## Start without Docker
 
 1. Create a PostgreSQL database, run `npm run db:migrate --workspace backend` (with `DATABASE_URL` set), then apply `backend/src/db/seed.sql`.
-2. Copy `.env.example` to `.env` and set `DATABASE_URL`, a unique `JWT_SECRET` (at least 24 characters), and `CLIENT_ORIGIN`.
+2. Copy `.env.example` to `.env` and set `DATABASE_URL` and `CLIENT_ORIGIN`.
 3. Run `npm ci` from the root, `npm run prisma:generate --workspace backend`, then `npm run dev`.
-4. Visit the frontend at port 5173 and use the demo credentials above.
+4. Visit the frontend at port 5173; it opens on `/overview`.
 
 To test on a phone on the same Wi-Fi, leave `VITE_API_URL` unset (the frontend calls the API on the host it was opened from), start Vite with `npm run dev --workspace frontend -- --host 0.0.0.0 --port 5175`, and open `http://<computer-LAN-IP>:5175` on the phone. See the [LAN development guide](./docs/DEVELOPMENT.md#access-from-a-phone-on-the-lan).
 
@@ -66,9 +66,9 @@ backend/
   src/
     db/                 PostgreSQL baseline schema, numbered migrations, migration runner and seed data
     controllers/        Request validation and response mapping (odds platform)
-    middleware/         JWT auth and request error handling
+    middleware/         Anonymous device profiles and request error handling
     providers/          The Odds API, ESPN odds/stats, MLB Stats API and Sportradar adapters
-    routes/             Auth, bets, analytics, bankroll, rewards, odds, stats, profile
+    routes/             Bets, analytics, bankroll, rewards, odds, stats, profile
     services/           Odds aggregation, line movement, EV, arbitrage, alerts, stats and app logic
     app.ts              Express application and route wiring
     server.ts           Process startup and graceful shutdown
@@ -77,7 +77,7 @@ frontend/
     components/         Shared layout, cards and charts; odds/ and stats/ feature components
     lib/                API client, typed models, formatters and the live odds stream hook
     pages/              Odds and Stats workspaces
-    App.tsx             Auth gate and app navigation
+    App.tsx             App shell, page routing (/overview, /bets, …) and navigation
     index.css           Tailwind theme and global styles
 ```
 
@@ -88,11 +88,9 @@ Copy `.env.example` to `.env`. Secrets stay in `.env`, which git ignores; never 
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `DATABASE_URL` | local Postgres | PostgreSQL connection string |
-| `JWT_SECRET` | — | Access-token signing secret (24+ characters, unique per environment) |
-| `JWT_EXPIRES_IN` | `15m` | Access-token lifetime |
 | `TRUST_PROXY` | `1` (`false` in docker-compose) | Proxy hops in front of the API, so rate limits use the real client IP: `1` for Railway, Render or one Nginx; `2` for a Vercel rewrite in front of Railway; `false` when the API is exposed directly. `true` is not accepted |
 | `PORT` / `CLIENT_ORIGIN` | `4000` / `http://localhost:5173` | API port (hosts such as Railway set `PORT` automatically) and allowed browser origin |
-| `DEMO_EMAIL` / `DEMO_PASSWORD` | demo account | Local demo login; replace for deployments |
+| `API_RATE_LIMIT` | `1200` | Requests per minute per client IP across `/api` (the API is public) |
 | `ODDS_PROVIDER` | `auto` (`.env.example`: `theoddsapi`) | `theoddsapi` (primary), `espn` (keyless DraftKings only) or `auto` (The Odds API when a key is set). `theoddsapi` without a key falls back to ESPN and shows a warning |
 | `ODDS_API_KEY` | empty | The Odds API key; enables every sportsbook, period/alternate markets, props, EV and arbitrage |
 | `ODDS_REFRESH_SECONDS` | `30` | Refresh interval while the odds screen is open |
@@ -123,13 +121,13 @@ Copy `.env.example` to `.env`. Secrets stay in `.env`, which git ignores; never 
 
 ## Main API
 
-All routes are prefixed with `/api`. Except for auth and health, requests require `Authorization: Bearer <JWT>`.
+All routes are prefixed with `/api`. Except for health, requests send `X-SharpStats-Device: <random browser ID>`; there are no accounts or tokens.
 
-- `POST /auth/register`, `POST /auth/login`, `GET /auth/me`
+- No sign-in: every request sends `X-SharpStats-Device` (a random browser ID); `GET|PUT|DELETE /profile`, `POST /bankroll/reset`
 - `GET /bets` (wager history; wagers are placed through `POST /bet-slip`)
 - `GET /analytics/summary`, `GET /analytics/performance`
 - `GET /bankroll`, `PUT /bankroll` (unit size only), `GET /bankroll/history`
-- `GET /rewards` (research rewards, daily missions and history; records the daily login)
+- `GET /rewards` (research rewards, daily missions and history; records the daily visit)
 - `GET /sportsbooks`, `GET /odds/model`, `GET /odds/risk`
 - Market Lab: `GET /odds/scan`, `GET /odds/snapshots`
 - Odds platform: `GET /odds`, `/odds/live`, `/odds/movement`, `/odds/arbitrage`, `/odds/ev`, `/odds/props` (alias `/odds/player-props`), `/odds/sportsbooks`, `/odds/history`, `/odds/game/:id`, `/odds/search`, `/odds/clv`, `/odds/status`, `/odds/stream` (Server-Sent Events), `POST /odds/refresh`, `GET|POST|PATCH|DELETE /odds/alerts/rules`, `GET /odds/alerts`, `GET|PUT /odds/favorites` (full table in [docs/API.md](./docs/API.md))
@@ -156,8 +154,7 @@ The bet slip never places a real wager and never contacts a sportsbook. A slip i
 
 ESPN public feeds (teams, players, standings, polls, scores, DraftKings futures and closing lines), an NCAA.com JSON mirror for NET rankings, The Odds API for multi-book college odds (`basketball_ncaab`), and optionally the KenPom API. These feeds are unofficial for third-party use: review their terms before deploying commercially.
 
-- The demo account has no sample data. Replace the demo credentials (`DEMO_EMAIL` / `DEMO_PASSWORD`) and use a managed secret store for deployed environments.
-- Access JWTs are held in browser local storage; rotating refresh tokens are hash-stored in PostgreSQL and delivered through HTTP-only, same-site cookies. For a public deployment, use TLS, review the browser token threat model, and add operational monitoring.
+- There are no accounts. A browser's profile is reachable by anyone holding its device ID (stored only in that browser; the server keeps a SHA-256 hash), so treat it like a session cookie. Clearing site data starts a new profile. For a public deployment, use TLS and add operational monitoring.
 - Wager results (`win`, `loss`, `push`) and profit/loss come only from the automatic grader. Export (CSV, Excel, PDF) and CSV import were removed in 2.0.0.
 - Prisma 7 models core persistence and uses the PostgreSQL driver adapter; analytics and bet transactions retain parameterized PostgreSQL SQL. `backend/src/db/schema.sql` is the baseline; later changes are numbered migrations in `backend/src/db/migrations`. Both must stay aligned with the Prisma schema.
 - See [API documentation](./docs/API.md), [development guide](./docs/DEVELOPMENT.md), [deployment guide](./docs/DEPLOYMENT.md), [changelog](./CHANGELOG.md), and [release notes](./RELEASE_NOTES.md).

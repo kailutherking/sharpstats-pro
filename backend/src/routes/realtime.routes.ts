@@ -1,13 +1,13 @@
 import { Router } from "express";
-import { requireAuth } from "../middleware/auth";
-import type { AuthRequest } from "../types";
+import { requireProfile } from "../middleware/profile";
+import type { ProfileRequest } from "../types";
 import { openRealtime, TOPIC_PATTERN } from "../services/social/realtime.service";
 
 const router = Router();
-router.use(requireAuth);
+router.use(requireProfile);
 
 /** Personal stream (notifications) without `topic`; live game chat and reactions with `topic=game:<league>:<id>`. */
-router.get("/stream", (req: AuthRequest, res) => {
+router.get("/stream", (req: ProfileRequest, res) => {
   const topic = typeof req.query.topic === "string" ? req.query.topic : null;
   if (topic && !TOPIC_PATTERN.test(topic)) {
     res.status(400).json({ error: "Invalid topic" });

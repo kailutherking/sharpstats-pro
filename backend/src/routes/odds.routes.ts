@@ -1,11 +1,11 @@
 import { Router } from "express";
 import { rewardOn } from "../services/rewards.service";
 import rateLimit from "express-rate-limit";
-import { requireAuth } from "../middleware/auth";
+import { requireProfile } from "../middleware/profile";
 import { oddsController } from "../controllers/odds.controller";
 
 const router = Router();
-router.use(requireAuth);
+router.use(requireProfile);
 
 /** Manual refreshes always hit the provider, so they are limited per client. */
 const refreshLimit = rateLimit({

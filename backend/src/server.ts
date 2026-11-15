@@ -7,12 +7,11 @@ dotenv.config({ path: process.env.ENV_FILE ?? "../.env" });
 const PORT = Number(process.env.PORT) || 4000;
 
 async function start(): Promise<void> {
-  const [{ app }, { pool }, { runMigrations }, { prisma }, { seedDemoAccount }, { startStatsRefreshScheduler }, { startOddsScheduler }, { startInjuryScheduler }, { startLiveBetScanner }, { startSocialMaintenance }, { startNcaaSync }, { startSimGradingScheduler }] = await Promise.all([
+  const [{ app }, { pool }, { runMigrations }, { prisma }, { startStatsRefreshScheduler }, { startOddsScheduler }, { startInjuryScheduler }, { startLiveBetScanner }, { startSocialMaintenance }, { startNcaaSync }, { startSimGradingScheduler }] = await Promise.all([
     import("./app"),
     import("./db/pool"),
     import("./db/migrate"),
     import("./db/prisma"),
-    import("./services/seedDemo"),
     import("./services/stats.service"),
     import("./services/odds.service"),
     import("./services/injury.service"),
@@ -21,9 +20,6 @@ async function start(): Promise<void> {
     import("./services/ncaa.service"),
     import("./services/simBetting.service"),
   ]);
-  if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 24) {
-    throw new Error("Set JWT_SECRET to a secret of at least 24 characters");
-  }
   const schemaPath = path.join(process.cwd(), "src", "db", "schema.sql");
   const seedPath = path.join(process.cwd(), "src", "db", "seed.sql");
   await pool.query(await readFile(schemaPath, "utf8"));
@@ -31,7 +27,6 @@ async function start(): Promise<void> {
   if (migrated.length) console.info(`Applied database migrations: ${migrated.join(", ")}`);
   await pool.query(await readFile(seedPath, "utf8"));
   await pool.query("SELECT 1");
-  await seedDemoAccount();
   const server = app.listen(PORT, () => {
     console.log(`SharpStats API listening on ${PORT}`);
   });

@@ -2,6 +2,14 @@
 
 One entry per completed task, newest first. Commit hashes refer to the feature branch commit; see `git log` for merges.
 
+## 2026-11-14 — Remove authentication: public app with anonymous local profiles (3.0.0)
+
+- **Feature:** No login, sign-up or auth gate; the app opens on /overview and each browser gets an anonymous profile
+- **Description:** Replaced JWT/refresh-token auth with `requireProfile`: the browser's random device ID (localStorage, `X-SharpStats-Device`) resolves or creates a profile ($500, no first-day visit reward) storing only its SHA-256 hash (migration 007). Removed `/api/auth/*`, the demo seed, JWT config and the `jsonwebtoken`/`bcryptjs`/`cookie-parser` dependencies. Added `POST /bankroll/reset`, `DELETE /profile`, a per-IP `/api` budget (`API_RATE_LIMIT`, 1200/min) and 30 new profiles per IP per hour. Frontend: removed Login, the boot gate, token store, refresh and 401 handling; path routing (/overview, /bets, /odds, …) with `/`, `/dashboard`, unknown paths and old hash links redirected; profile menu (Settings, Preferences, Theme, Reset Bankroll, Reset Application Data); dashboard Odds/Stats/Injury shortcuts; private-window warning; `frontend/vercel.json` rewrite. Verified in headless Chrome: `/` opens the dashboard at $500/$0, all 14 routes load directly, profile and theme persist across reloads, both resets work, no API or console errors.
+- **Files changed:** 49. New: `backend/src/middleware/profile.ts`, `backend/src/db/migrations/007_anonymous_profiles.sql`, `frontend/src/lib/device.ts`, `frontend/vercel.json`. Deleted: `backend/src/routes/auth.ts`, `backend/src/middleware/auth.ts`, `backend/src/services/seedDemo.ts`, `frontend/src/lib/authStore.ts`. Modified: every API route file (middleware and request type), `app.ts`, `server.ts`, `types.ts`, profile, bankroll, odds and rewards code, `app.test.ts`, Prisma schema and client, `App.tsx`, `lib/api.ts`, `lib/types.ts`, `.env.example`, `docker-compose.yml`, CI, README, API, development and deployment docs, CHANGELOG, RELEASE_NOTES, package files.
+- **Commit hash:** 1555eae
+- **Version:** 3.0.0
+
 ## 2026-11-14 — Simulated bankroll economy and betting system (2.0.0)
 
 - **Feature:** Converted SharpStats into a sports research game: $500 simulated starting bankroll, server-granted research rewards and daily missions, Make A Bet with a sportsbook-style slip, real-data dashboard and analytics; removed fake data, manual bets and all exports

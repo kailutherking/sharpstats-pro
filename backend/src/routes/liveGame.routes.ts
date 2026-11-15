@@ -1,15 +1,15 @@
 import { Router } from "express";
 import rateLimit from "express-rate-limit";
-import { requireAuth } from "../middleware/auth";
+import { requireProfile } from "../middleware/profile";
 import { liveGame, liveGames, livePlayer } from "../controllers/liveGame.controller";
 import { z } from "zod";
 import { LEAGUES, type League } from "../providers/espnStats";
-import type { AuthRequest } from "../types";
+import type { ProfileRequest } from "../types";
 import { deleteChat, EmptyMessageError, gameChat, LIVE_REACTIONS, postChat, reactLive } from "../services/social/liveChat.service";
 import { myLiveBets } from "../services/social/liveBetTracker.service";
 
 const router = Router();
-router.use(requireAuth);
+router.use(requireProfile);
 
 /** Forced refreshes skip the 10-second cache and call ESPN directly, so they are rate limited. */
 const refreshLimit = rateLimit({
@@ -26,10 +26,10 @@ router.get("/player/:id", livePlayer);
 
 const leagueSchema = z.enum(LEAGUES as [League, ...League[]]);
 const eventId = z.string().regex(/^\d{1,14}$/);
-const chatLimit = rateLimit({ windowMs: 60 * 1000, limit: 10, standardHeaders: true, legacyHeaders: false, keyGenerator: (req) => String((req as AuthRequest).user?.id ?? req.ip), message: { error: "You're chatting fast. Wait a few seconds." } });
-const reactLimit = rateLimit({ windowMs: 60 * 1000, limit: 40, standardHeaders: true, legacyHeaders: false, keyGenerator: (req) => String((req as AuthRequest).user?.id ?? req.ip), message: { error: "Too many reactions. Try again in a moment." } });
+const chatLimit = rateLimit({ windowMs: 60 * 1000, limit: 10, standardHeaders: true, legacyHeaders: false, keyGenerator: (req) => String((req as ProfileRequest).user?.id ?? req.ip), message: { error: "You're chatting fast. Wait a few seconds." } });
+const reactLimit = rateLimit({ windowMs: 60 * 1000, limit: 40, standardHeaders: true, legacyHeaders: false, keyGenerator: (req) => String((req as ProfileRequest).user?.id ?? req.ip), message: { error: "Too many reactions. Try again in a moment." } });
 
-router.get("/:id/chat", async (req: AuthRequest, res, next) => {
+router.get("/:id/chat", async (req: ProfileRequest, res, next) => {
   try {
     res.json(await gameChat(req.user!.id, leagueSchema.parse(String(req.query.league).toLowerCase()), eventId.parse(req.params.id)));
   } catch (error) {
@@ -37,7 +37,7 @@ router.get("/:id/chat", async (req: AuthRequest, res, next) => {
     next(error);
   }
 });
-router.post("/:id/chat", chatLimit, async (req: AuthRequest, res, next) => {
+router.post("/:id/chat", chatLimit, async (req: ProfileRequest, res, next) => {
   try {
     const body = z.object({ league: leagueSchema, body: z.string().max(280) }).parse(req.body);
     res.status(201).json({ message: await postChat(req.user!.id, body.league, eventId.parse(req.params.id), body.body) });
@@ -46,7 +46,7 @@ router.post("/:id/chat", chatLimit, async (req: AuthRequest, res, next) => {
     next(error);
   }
 });
-router.post("/:id/reactions", reactLimit, async (req: AuthRequest, res, next) => {
+router.post("/:id/reactions", reactLimit, async (req: ProfileRequest, res, next) => {
   try {
     const body = z.object({ league: leagueSchema, reaction: z.enum(LIVE_REACTIONS), playId: z.string().regex(/^\d{1,40}$/).nullable().optional() }).parse(req.body);
     res.json(await reactLive(req.user!.id, body.league, eventId.parse(req.params.id), body.reaction, body.playId ?? null));
@@ -55,7 +55,7 @@ router.post("/:id/reactions", reactLimit, async (req: AuthRequest, res, next) =>
     next(error);
   }
 });
-router.delete("/chat/:messageId", async (req: AuthRequest, res, next) => {
+router.delete("/chat/:messageId", async (req: ProfileRequest, res, next) => {
   try {
     const removed = await deleteChat(req.user!.id, z.coerce.number().int().positive().parse(req.params.messageId));
     res.status(removed ? 204 : 404).end();
@@ -63,7 +63,7 @@ router.delete("/chat/:messageId", async (req: AuthRequest, res, next) => {
     next(error);
   }
 });
-router.get("/:id/my-bets", async (req: AuthRequest, res, next) => {
+router.get("/:id/my-bets", async (req: ProfileRequest, res, next) => {
   try {
     res.json({ bets: await myLiveBets(req.user!.id, leagueSchema.parse(String(req.query.league).toLowerCase()), eventId.parse(req.params.id)) });
   } catch (error) {
