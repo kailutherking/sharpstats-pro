@@ -2,7 +2,7 @@ import type { NextFunction, Response } from "express";
 import { track } from "../services/rewards.service";
 import { z } from "zod";
 import { LEAGUES, StatsProviderError, type League } from "../providers/espnStats";
-import type { AuthRequest } from "../types";
+import type { ProfileRequest } from "../types";
 import {
   getLeagueStats, getPlayerProfile, getTeamProfile, listFavorites, NotFoundError, setFavorite, STATS_WINDOWS, type StatsWindow,
 } from "../services/stats.service";
@@ -51,7 +51,7 @@ function parseWindow(value: unknown, res: Response): StatsWindow | null {
   return parsed.data;
 }
 
-export async function leagueStats(req: AuthRequest, res: Response, next: NextFunction) {
+export async function leagueStats(req: ProfileRequest, res: Response, next: NextFunction) {
   const league = parseLeague(req.params.league, res);
   const window = league && parseWindow(req.query.window, res);
   if (!league || !window) return;
@@ -62,7 +62,7 @@ export async function leagueStats(req: AuthRequest, res: Response, next: NextFun
   }
 }
 
-export async function refreshLeague(req: AuthRequest, res: Response, next: NextFunction) {
+export async function refreshLeague(req: ProfileRequest, res: Response, next: NextFunction) {
   const league = parseLeague(req.params.league, res);
   const window = league && parseWindow(req.query.window ?? req.body?.window, res);
   if (!league || !window) return;
@@ -73,7 +73,7 @@ export async function refreshLeague(req: AuthRequest, res: Response, next: NextF
   }
 }
 
-export async function playerProfile(req: AuthRequest, res: Response, next: NextFunction) {
+export async function playerProfile(req: ProfileRequest, res: Response, next: NextFunction) {
   const league = parseLeague(req.query.league, res);
   const window = league && parseWindow(req.query.window, res);
   if (!league || !window) return;
@@ -89,7 +89,7 @@ export async function playerProfile(req: AuthRequest, res: Response, next: NextF
   }
 }
 
-export async function teamProfile(req: AuthRequest, res: Response, next: NextFunction) {
+export async function teamProfile(req: ProfileRequest, res: Response, next: NextFunction) {
   const league = parseLeague(req.query.league, res);
   if (!league) return;
   const id = idSchema.safeParse(req.params.id);
@@ -104,7 +104,7 @@ export async function teamProfile(req: AuthRequest, res: Response, next: NextFun
   }
 }
 
-export async function favorites(req: AuthRequest, res: Response, next: NextFunction) {
+export async function favorites(req: ProfileRequest, res: Response, next: NextFunction) {
   try {
     res.json({ favorites: await listFavorites(req.user!.id) });
   } catch (error) {
@@ -112,7 +112,7 @@ export async function favorites(req: AuthRequest, res: Response, next: NextFunct
   }
 }
 
-export async function updateFavorite(req: AuthRequest, res: Response, next: NextFunction) {
+export async function updateFavorite(req: ProfileRequest, res: Response, next: NextFunction) {
   try {
     const body = favoriteSchema.parse(req.body);
     const favorite = await setFavorite(req.user!.id, {

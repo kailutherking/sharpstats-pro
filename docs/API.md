@@ -1,18 +1,19 @@
 # SharpStats Pro API
 
-Base URL: `http://localhost:4000/api`. JSON requests use `Content-Type: application/json`. Private endpoints require `Authorization: Bearer <access-token>`. Login/register also set a rotating, HTTP-only `sharpstats_refresh` cookie; send credentials for refresh/logout.
+Base URL: `http://localhost:4000/api`. JSON requests use `Content-Type: application/json`.
 
-## Authentication
+## Profiles (no accounts)
+
+SharpStats has no sign-in. Every request except `/health` sends `X-SharpStats-Device: <id>`, a random 22–64 character ID (`[A-Za-z0-9_-]`) that the browser creates on first visit and keeps in localStorage. The first request from a new ID creates its anonymous profile with a $500 bankroll; the server stores only a SHA-256 hash of the ID. A missing or malformed header returns 400. New profiles are capped at 30 per client IP per hour (429), and every client IP gets `API_RATE_LIMIT` requests per minute across `/api` (1200 by default).
 
 | Method | Path | Description |
 |---|---|---|
-| POST | `/auth/register` | Create user, bankroll, access token, and refresh cookie |
-| POST | `/auth/login` | Verify credentials and issue tokens |
-| POST | `/auth/refresh` | Rotate refresh cookie and issue a new short-lived access token |
-| POST | `/auth/logout` | Revoke refresh token and clear cookie |
-| GET | `/auth/me` | Return the authenticated profile |
+| GET | `/profile` | This profile: `{ user: { id, username, created_at } }` |
+| PUT | `/profile` | `{ "username" }` sets the display name (2–40 characters) |
+| DELETE | `/profile` | Reset Application Data: deletes the profile and everything tied to it (204) |
+| POST | `/bankroll/reset` | Reset Bankroll: $500, no wagers, bet slips, ledger or rewards; favorites and preferences stay |
 
-Refresh tokens are random opaque values stored only as SHA-256 hashes in PostgreSQL. Rotation is atomic; reusing a revoked token is rejected. The browser refresh cookie is HTTP-only, same-site, path-scoped, and secure in production. Access tokens expire after 15 minutes by default.
+Removed in 3.0.0: `POST /auth/register`, `/auth/login`, `/auth/refresh`, `/auth/logout`, `GET /auth/me`, the `Authorization: Bearer` header and the refresh cookie.
 
 ## Wagers and rewards
 
@@ -29,7 +30,7 @@ Rewards are recorded by the research endpoints themselves after a successful res
 
 | Activity | Recorded by | Reward | Daily limit |
 |---|---|---|---|
-| `daily_login` | `GET /rewards` | $50 | 1 |
+| `daily_login` | `GET /rewards` (daily visit; not on the profile's first day, so a new profile starts at exactly $500) | $50 | 1 |
 | `live_game` | `GET /live-games/:id` for a game scheduled today or in progress | $100 | 5 |
 | `stats_view` | `GET /stats/:league` | $25 | 1 |
 | `injury_view` | `GET /injuries` | $25 | 1 |
@@ -61,7 +62,7 @@ Market refresh is limited to six requests per minute per user. Historical odds s
 
 ## Stats research center
 
-All stats routes require authentication. `:league` is `nba`, `nfl`, `mlb` or `nhl`. `window` is `season` (default), `last10` or `last30`.
+All stats routes need the device header. `:league` is `nba`, `nfl`, `mlb` or `nhl`. `window` is `season` (default), `last10` or `last30`.
 
 | Method | Path | Description |
 |---|---|---|
@@ -110,7 +111,7 @@ Slip body: `{ "mode": "single" | "parlay", "stake": 10, "legs": [{ "kind": "mark
 
 ## Live game tracker
 
-All routes require authentication. `league` is `nba` (default), `nfl`, `mlb` or `nhl`.
+All routes need the device header. `league` is `nba` (default), `nfl`, `mlb` or `nhl`.
 
 | Method | Path | Description |
 |---|---|---|
@@ -141,7 +142,7 @@ Alerts (Odds screen alert feed, types `injury_out`, `injury_upgrade`, `injury_do
 
 ## Community, notifications and realtime
 
-All routes require authentication. Full table, data rules and design notes: [REAL_COMPETITIVE_ANALYSIS.md §9](./REAL_COMPETITIVE_ANALYSIS.md#9-api-changes).
+All routes need the device header. Full table, data rules and design notes: [REAL_COMPETITIVE_ANALYSIS.md §9](./REAL_COMPETITIVE_ANALYSIS.md#9-api-changes).
 
 - **Picks:** `POST /social/picks { betId, body, visibility }` shares a pending simulated bet. Pick views include `tail` (a bet slip leg: sport, gameId, selectionId, book, american) for open single-leg simulated picks before their start, so the Tail action adds the same selection to the follower's slip; the server re-prices it. Odds, line and size (units = stake ÷ unit size) are snapshotted when you share. `locked` = shared before the start time on the odds board; verified = locked and graded from the final score (`auto_graded`). Settled bets can't be shared (409).
 - **Records and leaderboards** use public, settled picks only, at the shared odds. ROI = units won ÷ units risked. Rate leaderboards need 5 (7 days) or 10 (30 days / all time) settled picks; units needs 3. Rank change compares against a snapshot from about a day earlier.
@@ -153,7 +154,7 @@ All routes require authentication. Full table, data rules and design notes: [REA
 
 ## Error format
 
-Errors use `{ "error": "..." }`. Validation errors may include a `details` field. Common statuses are 400 (invalid input), 401 (authentication), 404 (not found), 409 (duplicate email), and 429 (rate limit).
+Errors use `{ "error": "..." }`. Validation errors may include a `details` field. Common statuses are 400 (invalid input), 404 (not found), 409 (duplicate email), and 429 (rate limit).
 
 
 ## Odds intelligence platform

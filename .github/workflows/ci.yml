@@ -34,7 +34,6 @@ jobs:
           --health-retries 5
     env:
       DATABASE_URL: postgres://sharpstats:sharpstats@localhost:5432/sharpstats
-      JWT_SECRET: ci-only-secret-that-is-long-enough-123456789
       CLIENT_ORIGIN: http://localhost:5173
     steps:
       - uses: actions/checkout@v4

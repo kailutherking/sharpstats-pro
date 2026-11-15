@@ -6,6 +6,29 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-11-14
+
+SharpStats is a public research app: no login, sign-up, landing page or authentication. It opens straight to the dashboard.
+
+### Added
+- **Anonymous local profiles.** On first visit the browser creates a random device ID (localStorage) and sends it as `X-SharpStats-Device`; the API creates a profile with a $500 bankroll and $0 rewards on the first request and keeps the bankroll, bets, rewards, favorites, followed teams and players and preferences under it. Only a SHA-256 hash of the ID is stored.
+- **Profile menu** (avatar): Settings, Preferences, Theme, Reset Bankroll and Reset Application Data. Settings has a "Your data" section with both resets.
+- `POST /api/bankroll/reset` (back to $500; deletes wagers, slips, ledger and rewards; favorites and preferences stay) and `DELETE /api/profile` (deletes the profile and everything tied to it; the browser then starts a new one).
+- **Path routing:** `/overview`, `/bets`, `/analytics`, `/community`, `/research`, `/odds`, `/stats`, `/injury-report`, `/live-games`, `/market-lab`, `/parlay-builder`, `/pick-analysis`, `/bankroll`, `/settings`. `/`, `/dashboard` and unknown paths open `/overview`; old `#hash` links redirect. `frontend/vercel.json` rewrites page paths to `index.html` (nginx already did).
+- Dashboard shortcuts to Odds (sportsbooks with live prices), Stats and Injury report (key injuries across the leagues).
+- A per-IP request budget across `/api` (`API_RATE_LIMIT`, default 1200 a minute) and a cap of 30 new profiles per IP per hour, since the API is now public.
+- Migration `007_anonymous_profiles.sql`: `users.device_hash`; email and password become optional; refresh tokens cleared.
+
+### Changed
+- Every API route takes the device header instead of a bearer token (missing or malformed: 400, never 401).
+- A new profile's first day has no daily visit reward, so first launch shows exactly $500 and $0 rewards. The reward is labelled "Daily visit".
+- Settings edits a display name; email is gone. A warning appears when the browser can't save site data (private window).
+
+### Removed
+- Login, register, sign-out, the auth loading gate, token storage, refresh logic, 401 handling and the auth store.
+- API: `POST /auth/register`, `/auth/login`, `/auth/refresh`, `/auth/logout`, `GET /auth/me`; JWT verification; refresh cookies.
+- The demo account and its seed; `JWT_SECRET`, `JWT_EXPIRES_IN`, `DEMO_EMAIL`, `DEMO_PASSWORD` settings; the `jsonwebtoken`, `bcryptjs` and `cookie-parser` dependencies.
+
 ## [2.0.0] - 2026-11-14
 
 SharpStats becomes a sports research game with a simulated bankroll economy. Every visible metric now comes from real sportsbook, stats, injury and game data or from the user's own activity.

@@ -1,18 +1,18 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { FormEvent, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Activity, ArrowDownRight, ArrowUpRight, BarChart3, Bookmark, BrainCircuit, Calculator, CircleHelp,
-  Coins, Compass, FileSpreadsheet, FlaskConical, Gauge, HeartPulse, LayoutDashboard, LogOut, Menu, Moon, Plus, Radio, Search, Settings2,
-  ShieldAlert, Sun, Target, Trophy, Users, Wallet, X, Zap,
+  Coins, Compass, FileSpreadsheet, FlaskConical, Gauge, HeartPulse, LayoutDashboard, Menu, Moon, Plus, Radio, RotateCcw, Search, Settings2, SlidersHorizontal,
+  ShieldAlert, Sun, Target, Trash2, Trophy, Users, Wallet, X, Zap,
 } from "lucide-react";
-import { api, tokenStore } from "./lib/api";
+import { api } from "./lib/api";
+import { clearLocalData, deviceIsEphemeral } from "./lib/device";
 import type { Bet, Performance, Summary, User } from "./lib/types";
 import type { League } from "./lib/statsTypes";
 import { CurveChart, PerformanceChart } from "./components/Charts";
 import { StatCard } from "./components/StatCard";
 import { MarketLab } from "./components/MarketLab";
-import { useAuthStore } from "./lib/authStore";
 import { useNavStore } from "./lib/navStore";
 import { useBetSlip } from "./lib/betSlipStore";
 import type { NotificationLink, PostView } from "./lib/socialTypes";
@@ -52,13 +52,22 @@ const LEAGUES: League[] = ["nba", "nfl", "mlb", "nhl", "ncaab"];
 const currency = (value: number | string) => `${Number(value) < 0 ? "-" : ""}$${Math.abs(Number(value) || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const percent = (value: number) => `${value >= 0 ? "+" : ""}${value.toFixed(1)}%`;
 const THEME_KEY = "sharpstats:theme";
-/** Pages live in the URL hash (#make-a-bet) so refresh, Back/Forward and bookmarks keep your place. */
-const pageSlug = (page: Page) => page.toLowerCase().replace(/\s+/g, "-");
-/** Old names (bookmarks, stored notification links) that now point somewhere else. */
-const LEGACY_PAGES: Record<string, Page> = { "bet-tracker": "Make A Bet", "Bet tracker": "Make A Bet" };
-function pageFromHash(): Page {
-  const slug = decodeURIComponent(window.location.hash.slice(1));
-  return LEGACY_PAGES[slug] ?? navigation.find((item) => pageSlug(item.name) === slug)?.name ?? "Overview";
+/** Every page has a real path (`/overview`, `/bets`, …); `/` and unknown paths open the dashboard. */
+const PAGE_PATHS: Record<Page, string> = {
+  Overview: "/overview", "Make A Bet": "/bets", Analytics: "/analytics", Community: "/community", Research: "/research",
+  "Odds screen": "/odds", Stats: "/stats", "Injury report": "/injury-report", "Live games": "/live-games", "Market lab": "/market-lab",
+  "Parlay builder": "/parlay-builder", "Pick analysis": "/pick-analysis", Bankroll: "/bankroll", Settings: "/settings",
+};
+/** Old names: 1.8/2.0 hash links (#make-a-bet), stored notification links and aliases. */
+const LEGACY_PAGES: Record<string, Page> = {
+  "Bet tracker": "Make A Bet", "bet-tracker": "Make A Bet", "make-a-bet": "Make A Bet", "/make-a-bet": "Make A Bet", "/dashboard": "Overview",
+  ...Object.fromEntries(navigation.map((item) => [item.name.toLowerCase().replace(/\s+/g, "-"), item.name])),
+};
+function pageFromLocation(): Page {
+  const hash = decodeURIComponent(window.location.hash.slice(1));
+  if (hash && LEGACY_PAGES[hash]) return LEGACY_PAGES[hash];
+  const path = window.location.pathname.replace(/\/+$/, "") || "/";
+  return navigation.find((item) => PAGE_PATHS[item.name] === path)?.name ?? LEGACY_PAGES[path] ?? "Overview";
 }
 /** Reads the saved theme; storage can be unavailable (private windows), so fall back to dark. */
 function savedDark() {
@@ -68,48 +77,13 @@ function greeting(hour = new Date().getHours()) {
   return hour < 5 ? "Good evening" : hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
 }
 
-function Login({ onLogin }: { onLogin: (user: User, token: string) => void }) {
-  const [mode, setMode] = useState<"login" | "register">("login");
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setError("");
-    setBusy(true);
-    const data = new FormData(event.currentTarget);
-    try {
-      const response = mode === "login"
-        ? await api.login(String(data.get("email")), String(data.get("password")))
-        : await api.register(String(data.get("username")), String(data.get("email")), String(data.get("password")));
-      onLogin(response.user, response.token);
-    } catch (issue) { setError(issue instanceof Error ? issue.message : "Unable to sign in"); }
-    finally { setBusy(false); }
-  }
-  return <div className="flex min-h-screen items-center justify-center bg-canvas p-4"><div className="w-full max-w-md rounded-3xl border border-line bg-panel p-8 shadow-2xl">
-    <Brand large /><div className="mt-9"><h1 className="font-display text-2xl font-bold">{mode === "login" ? "Welcome back" : "Create your account"}</h1><p className="mt-2 text-sm text-muted">{mode === "login" ? "Research real games, earn simulated bankroll and test your picks." : "Start with $500 of simulated bankroll. Earn more by researching games."}</p></div>
-    <form onSubmit={submit} className="mt-7 space-y-4">
-      {mode === "register" && <label className="block text-xs text-muted">Username<input name="username" required minLength={2} maxLength={40} autoComplete="nickname" className="mt-2 w-full rounded-xl border border-line bg-canvas px-4 py-3 text-sm text-white outline-none focus:border-lime" /></label>}
-      <label className="block text-xs text-muted">Email<input name="email" type="email" required autoComplete="email" className="mt-2 w-full rounded-xl border border-line bg-canvas px-4 py-3 text-sm text-white outline-none focus:border-lime" /></label>
-      <label className="block text-xs text-muted">Password<input name="password" type="password" required minLength={8} autoComplete={mode === "login" ? "current-password" : "new-password"} className="mt-2 w-full rounded-xl border border-line bg-canvas px-4 py-3 text-sm text-white outline-none focus:border-lime" /></label>
-      {error && <p className="text-sm text-rose-400">{error}</p>}
-      <button disabled={busy} className="w-full rounded-xl bg-lime py-3 text-sm font-bold text-[#11170c] disabled:opacity-60">{busy ? "Please wait..." : mode === "login" ? "Sign in" : "Create account"}</button>
-    </form>
-    <p className="mt-5 text-center text-sm text-muted">{mode === "login" ? "New to SharpStats?" : "Already have an account?"} <button type="button" className="font-semibold text-lime" onClick={() => { setMode(mode === "login" ? "register" : "login"); setError(""); }}>{mode === "login" ? "Create account" : "Sign in"}</button></p>
-    <p className="mt-7 border-t border-line pt-5 text-center text-[11px] leading-relaxed text-muted">A sports research game. Bankroll is simulated: it isn't real money and can't be withdrawn.</p>
-  </div></div>;
-}
-
-function Brand({ large = false }: { large?: boolean }) {
-  return <div className="flex items-center gap-2.5"><div className={`flex items-center justify-center rounded-xl bg-lime text-[#10160c] ${large ? "h-11 w-11" : "h-9 w-9"}`}><Activity size={large ? 24 : 20} strokeWidth={2.8} /></div><div><p className="font-display text-[15px] font-extrabold tracking-tight text-white">sharpstats<span className="text-lime">.</span></p>{large && <p className="text-[9px] font-bold tracking-[0.2em] text-muted">SPORTS RESEARCH</p>}</div></div>;
+function Brand() {
+  return <div className="flex items-center gap-2.5"><div className="flex h-9 w-9 items-center justify-center rounded-xl bg-lime text-[#10160c]"><Activity size={20} strokeWidth={2.8} /></div><p className="font-display text-[15px] font-extrabold tracking-tight text-white">sharpstats<span className="text-lime">.</span></p></div>;
 }
 
 function App() {
-  const user = useAuthStore((state) => state.user);
-  const setUser = useAuthStore((state) => state.setUser);
-  const clearSession = useAuthStore((state) => state.clearSession);
   const queryClient = useQueryClient();
-  const [booting, setBooting] = useState(true);
-  const [page, setPage] = useState<Page>(pageFromHash);
+  const [page, setPage] = useState<Page>(pageFromLocation);
   const [search, setSearch] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
   const [dark, setDark] = useState(savedDark);
@@ -119,11 +93,13 @@ function App() {
   const consumePage = useNavStore((state) => state.consumePage);
   const go = useNavStore((state) => state.go);
   const addToSlip = useBetSlip((state) => state.add);
-  const summaryQuery = useQuery({ queryKey: ["summary"], queryFn: api.summary, enabled: Boolean(user) });
-  const performanceQuery = useQuery({ queryKey: ["performance"], queryFn: api.performance, enabled: Boolean(user) });
-  const betsQuery = useQuery({ queryKey: ["bets", search], queryFn: () => api.bets(search), enabled: Boolean(user) });
-  const rewards = useRewards(Boolean(user));
-  const meQuery = useQuery({ queryKey: ["social-me"], queryFn: api.socialMe, enabled: Boolean(user), staleTime: 60_000 });
+  const summaryQuery = useQuery({ queryKey: ["summary"], queryFn: api.summary });
+  const performanceQuery = useQuery({ queryKey: ["performance"], queryFn: api.performance });
+  const betsQuery = useQuery({ queryKey: ["bets", search], queryFn: () => api.bets(search) });
+  const rewards = useRewards();
+  const profileQuery = useQuery({ queryKey: ["profile"], queryFn: api.profile, staleTime: 5 * 60_000 });
+  const meQuery = useQuery({ queryKey: ["social-me"], queryFn: api.socialMe, staleTime: 60_000 });
+  const displayName = profileQuery.data?.user.username ?? "";
   const summary = summaryQuery.data ?? null;
   const performance = performanceQuery.data ?? null;
   const bets = useMemo(() => betsQuery.data?.bets ?? [], [betsQuery.data]);
@@ -134,24 +110,17 @@ function App() {
   }, [queryClient]);
 
   useEffect(() => {
-    const token = tokenStore.get();
-    if (!token) { setBooting(false); return; }
-    api.me().then(({ user: current }) => setUser(current)).catch(() => tokenStore.clear()).finally(() => setBooting(false));
-  }, [setUser]);
-  useEffect(() => {
-    const expireSession = () => clearSession();
-    window.addEventListener("sharpstats:unauthorized", expireSession);
-    return () => window.removeEventListener("sharpstats:unauthorized", expireSession);
-  }, [clearSession]);
-  useEffect(() => {
-    const hash = `#${pageSlug(page)}`;
-    if (window.location.hash === hash) return;
-    // First load has no hash: replace so Back doesn't land on a hashless duplicate.
-    if (window.location.hash) window.history.pushState(null, "", hash);
-    else window.history.replaceState(null, "", hash);
+    const path = PAGE_PATHS[page];
+    const current = window.location.pathname.replace(/\/+$/, "") || "/";
+    if (current === path && !window.location.hash) return;
+    // "/", unknown paths and old hash links are rewritten in place; real navigation adds a history entry.
+    const known = Object.values(PAGE_PATHS).includes(current) && !window.location.hash;
+    if (known) window.history.pushState(null, "", path);
+    else window.history.replaceState(null, "", path);
+    document.title = page === "Overview" ? "SharpStats" : `${page} · SharpStats`;
   }, [page]);
   useEffect(() => {
-    const onPop = () => { setPage(pageFromHash()); setMenuOpen(false); };
+    const onPop = () => { setPage(pageFromLocation()); setMenuOpen(false); };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
   }, []);
@@ -191,16 +160,25 @@ function App() {
     if (!leg) { window.alert("Only open single picks placed through the bet slip can be tailed before their game starts."); return; }
     addToSlip({ key: leg.selectionId, kind: "market", sport: leg.sport as Parameters<typeof addToSlip>[0]["sport"], gameId: leg.gameId, selectionId: leg.selectionId, book: leg.book, american: leg.american, label: leg.label, event: leg.event, bookName: leg.bookName });
   }, [addToSlip]);
-  function loggedIn(nextUser: User, token: string) { tokenStore.set(token); setUser(nextUser); }
-  function logout() {
-    void api.logout().catch(() => undefined).finally(() => {
-      clearSession();
-      queryClient.clear();
-      setPage("Overview");
-    });
+  const clearSlip = useBetSlip((state) => state.clear);
+  /** Reset Bankroll: $500, no wagers, ledger or rewards. Favorites and preferences stay. */
+  async function resetBankroll() {
+    if (!window.confirm("Reset your bankroll to $500? This deletes your bets (open ones included), bankroll history and research rewards. Favorites and preferences stay.")) return;
+    try {
+      await api.resetBankroll();
+      clearSlip();
+      await queryClient.invalidateQueries();
+      open("Overview");
+    } catch (issue) { window.alert(issue instanceof Error ? issue.message : "Could not reset the bankroll"); }
   }
-  if (booting) return <div className="flex min-h-screen items-center justify-center bg-canvas text-lime"><Activity className="animate-pulse" /></div>;
-  if (!user) return <Login onLogin={loggedIn} />;
+  /** Reset Application Data: delete this browser's profile on the server and every local preference. */
+  async function resetApplication() {
+    if (!window.confirm("Reset all SharpStats data in this browser? Your bankroll, bets, rewards, favorites, community profile and preferences are deleted and a new $500 profile starts.")) return;
+    await api.deleteProfile().catch(() => undefined);
+    clearLocalData();
+    queryClient.clear();
+    window.location.replace(PAGE_PATHS.Overview);
+  }
 
   const open = (target: string) => { setPage((LEGACY_PAGES[target] ?? target) as Page); setMenuOpen(false); window.scrollTo({ top: 0 }); };
   const nav = (items: typeof navigation) => items.map((item, index) => {
@@ -222,7 +200,6 @@ function App() {
       <button type="button" onClick={() => open("Bankroll")} className="mt-8 rounded-xl border border-line bg-[#131a1d] p-3 text-left"><div className="flex items-center justify-between"><div><p className="text-[10px] text-muted">SIMULATED BANKROLL</p><p className="mt-1.5 font-display text-xl font-bold">{balance ? currency(balance.currentBankroll) : "—"}</p></div><div className="rounded-lg bg-lime/10 p-2 text-lime"><Wallet size={17} /></div></div><p className="mt-3 text-[10px] text-muted">{balance ? `${currency(balance.available)} available to wager` : "Loading…"}</p></button>
       <nav className="scrollbar-hide mt-2 min-h-0 flex-1 overflow-y-auto">{nav(navigation)}</nav>
       <button type="button" onClick={() => open("Research")} className="mt-4 rounded-xl border border-[#34412a] bg-[#1a2118] p-3.5 text-left"><div className="flex items-center gap-2 text-lime"><Coins size={15} /><span className="text-xs font-semibold">Today's rewards</span></div><p className="mt-2 text-[11px] leading-relaxed text-[#a2ad9b]">{rewards.data ? `${currency(rewards.data.earnedToday)} earned · ${rewards.data.missions.filter((mission) => mission.completed).length}/${rewards.data.missions.length} missions done` : "Research games to earn bankroll."}</p></button>
-      <button onClick={logout} className="mt-4 flex items-center gap-2 px-2 py-2 text-xs text-muted hover:text-white"><LogOut size={15} />Sign out</button>
     </aside>
     <main className="min-h-screen lg:ml-[248px]">
       <header className="sticky top-0 z-20 flex h-[68px] items-center justify-between border-b border-line bg-[#0b0f12]/90 px-4 backdrop-blur-xl sm:px-7 lg:px-9">
@@ -231,12 +208,13 @@ function App() {
           <div className="relative hidden w-52 md:block"><Search className="absolute left-3 top-2.5 text-muted" size={15} /><input ref={searchRef} value={search} onChange={(e) => { setSearch(e.target.value); if (e.target.value && page !== "Make A Bet") setPage("Make A Bet"); }} placeholder="Search your bets..." aria-label="Search your bets" className="w-full rounded-lg border border-line bg-[#11171b] py-2 pl-9 pr-12 text-xs outline-none focus:border-[#536048]" /><kbd className="absolute right-2 top-2 rounded border border-line px-1 text-[9px] text-muted">⌘ K</kbd></div>
           <button onClick={() => setDark(!dark)} className="rounded-lg p-2 text-muted hover:bg-white/5 hover:text-white" aria-label="Toggle theme">{dark ? <Sun size={17} /> : <Moon size={17} />}</button>
           <NotificationCenter onNavigate={navigate} />
-          <button type="button" onClick={() => go("Community", { community: { tab: "profile" } })} title={meQuery.data ? `@${meQuery.data.handle} · level ${meQuery.data.level}` : "My profile"} aria-label="My profile" className="ml-1 hidden h-8 w-8 items-center justify-center rounded-full bg-[#31402c] text-xs font-bold text-lime sm:flex">{user.username.slice(0, 1).toUpperCase()}</button>
+          <ProfileMenu initial={(displayName || "S").slice(0, 1).toUpperCase()} label={meQuery.data ? `@${meQuery.data.handle}` : displayName} dark={dark} onTheme={() => setDark(!dark)} onGo={open} onCommunity={() => go("Community", { community: { tab: "profile" } })} onResetBankroll={() => void resetBankroll()} onResetAll={() => void resetApplication()} />
         </div>
       </header>
+      {deviceIsEphemeral && <div className="mx-4 mt-4 rounded-xl border border-amber-900/50 bg-amber-950/20 px-4 py-3 text-xs text-amber-200 sm:mx-8">This browser isn't saving site data (private window or blocked storage), so your bankroll and bets last only until you close this tab.</div>}
       {error && <div className="mx-4 mt-4 rounded-xl border border-rose-900/60 bg-rose-950/30 px-4 py-3 text-sm text-rose-300 sm:mx-8">{error} <button onClick={() => void refresh()} className="ml-2 underline">Retry</button></div>}
       <div className="mx-auto max-w-[1500px] px-4 pb-24 pt-6 sm:px-7 sm:pt-8 lg:px-9 lg:pb-8">
-        {page === "Overview" && <Overview user={user} summary={summary} bets={bets} rewards={rewards.data} growth={growth} onGo={open} onTail={tail} onProfile={(handle) => go("Community", { community: { handle } })} />}
+        {page === "Overview" && <Overview name={displayName} summary={summary} bets={bets} rewards={rewards.data} growth={growth} onGo={open} onTail={tail} onProfile={(handle) => go("Community", { community: { handle } })} />}
         {page === "Make A Bet" && <MakeABetPage bets={bets} search={search} setSearch={setSearch} />}
         {page === "Analytics" && <Analytics performance={performance} summary={summary} onGo={open} />}
         {page === "Community" && <Suspense fallback={lazyFallback}><CommunityPage myHandle={meQuery.data?.handle ?? null} onTail={tail} /></Suspense>}
@@ -249,7 +227,7 @@ function App() {
         {page === "Parlay builder" && <ParlayBuilder onSlip={() => open("Make A Bet")} />}
         {page === "Pick analysis" && <PickAnalysis bankroll={balance?.available ?? 0} />}
         {page === "Bankroll" && <BankrollPage summary={summary} refresh={refresh} />}
-        {page === "Settings" && <SettingsPage user={user} onUpdated={setUser} />}
+        {page === "Settings" && <SettingsPage user={profileQuery.data?.user ?? null} onUpdated={(next) => queryClient.setQueryData(["profile"], { user: next })} onResetBankroll={() => void resetBankroll()} onResetAll={() => void resetApplication()} />}
         <footer className="mt-10 flex flex-wrap items-center justify-between gap-2 border-t border-line py-5 text-[10px] text-[#69757a] sm:pr-32"><span>© {new Date().getFullYear()} SharpStats Pro · Sports research game. Simulated bankroll only: no real money, no withdrawals.</span><span className="flex items-center gap-3"><button type="button" onClick={() => setHelpOpen(true)} className="hover:text-white"><CircleHelp size={13} className="inline" /> Help center</button><button type="button" onClick={() => open("Settings")} className="hover:text-white">Preferences</button></span></footer>
       </div>
     </main>
@@ -279,8 +257,8 @@ function useGamesToday() {
   });
 }
 
-function Overview({ user, summary, bets, rewards, growth, onGo, onTail, onProfile }: {
-  user: User; summary: Summary | null; bets: Bet[]; rewards: ReturnType<typeof useRewards>["data"]; growth: number;
+function Overview({ name, summary, bets, rewards, growth, onGo, onTail, onProfile }: {
+  name: string; summary: Summary | null; bets: Bet[]; rewards: ReturnType<typeof useRewards>["data"]; growth: number;
   onGo: (page: string) => void; onTail: (post: PostView) => void; onProfile: (handle: string) => void;
 }) {
   const games = useGamesToday();
@@ -296,13 +274,14 @@ function Overview({ user, summary, bets, rewards, growth, onGo, onTail, onProfil
     return [start, ...rows.map((row) => ({ label: new Date(row.createdAt).toLocaleDateString(undefined, { month: "short", day: "numeric" }), value: row.balanceAfter }))];
   }, [ledger.data]);
   return <section>
-    <div className="mb-7 flex flex-wrap items-end justify-between gap-4"><div><h2 className="font-display text-2xl font-extrabold tracking-tight sm:text-[30px]">{greeting()}, {user.username.split(" ")[0]}</h2><p className="mt-1.5 text-sm text-muted">Research today's games to earn bankroll, then put it to work on Make A Bet.</p></div><button type="button" onClick={() => { onGo("Make A Bet"); setOpen(true); }} className="flex items-center gap-2 rounded-xl bg-lime px-4 py-2.5 text-xs font-bold text-[#11170c] transition hover:bg-[#d4ff85]"><Plus size={16} />Place Bet</button></div>
+    <div className="mb-7 flex flex-wrap items-end justify-between gap-4"><div><h2 className="font-display text-2xl font-extrabold tracking-tight sm:text-[30px]">{greeting()}{name ? `, ${name.split(" ")[0]}` : ""}</h2><p className="mt-1.5 text-sm text-muted">Research today's games to earn bankroll, then put it to work on Make A Bet.</p></div><button type="button" onClick={() => { onGo("Make A Bet"); setOpen(true); }} className="flex items-center gap-2 rounded-xl bg-lime px-4 py-2.5 text-xs font-bold text-[#11170c] transition hover:bg-[#d4ff85]"><Plus size={16} />Place Bet</button></div>
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
       <StatCard title="Current bankroll" value={balance ? currency(balance.currentBankroll) : "—"} note={balance ? `${currency(balance.available)} available · ${percent(growth)} since start` : "Loading…"} icon={<Wallet size={18} />} positive={growth >= 0} />
       <StatCard title="Open bets" value={balance ? String(balance.pendingBets) : "—"} note={balance?.pendingBets ? `${currency(balance.exposure)} at risk · pays ${currency(balance.potentialPayout)}` : "No open bets"} icon={<FileSpreadsheet size={18} />} />
       <StatCard title="Today's activity" value={rewards ? `+${currency(rewards.earnedToday)}` : "—"} note={rewards ? `Research rewards · P/L today ${currency(summary?.daily_pl ?? 0)}` : "Loading…"} icon={<Coins size={18} />} positive />
       <StatCard title="Live games available" value={games.data ? String(games.data.live + games.data.upcoming) : "—"} note={games.data ? (games.data.live || games.data.upcoming ? `${games.data.live} live now · ${games.data.upcoming} still to start` : "No games left today") : "Checking today's slate…"} icon={<Radio size={18} />} />
     </div>
+    <ResearchShortcuts onGo={onGo} />
     <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1.3fr)_minmax(280px,1fr)]">
       <div className="rounded-2xl border border-line bg-panel p-4 sm:p-5"><div className="mb-4 flex items-center justify-between"><div className="flex items-center gap-2"><Target size={16} className="text-lime" /><p className="text-sm font-semibold">Daily missions</p></div><button type="button" onClick={() => onGo("Research")} className="text-[11px] font-semibold text-lime">All rewards <span>→</span></button></div><DailyMissions rewards={rewards} onGo={onGo} /></div>
       <div className="overflow-hidden rounded-2xl border border-line bg-panel"><div className="flex items-center justify-between border-b border-line px-4 py-4 sm:px-5"><div><p className="text-sm font-semibold">Research rewards earned</p><p className="mt-1 text-[11px] text-muted">{rewards ? `${currency(rewards.earnedToday)} today · ${currency(rewards.lifetimeEarned)} all time` : "Loading…"}</p></div><Coins size={16} className="text-lime" /></div>{rewards ? <RewardHistory rewards={{ ...rewards, history: rewards.history.slice(0, 5) }} /> : null}</div>
@@ -409,7 +388,7 @@ function BankrollPage({ summary, refresh }: { summary: Summary | null; refresh: 
   return <section><PageHeading eyebrow="MONEY MANAGEMENT" title="Bankroll" subtitle="Your simulated bankroll: a $500 start, research rewards and betting results. Not real money." />
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
       <MetricTile label="Current bankroll" value={balance ? currency(balance.currentBankroll) : "—"} icon={<Wallet size={17} />} note={balance ? `${currency(balance.available)} available` : ""} />
-      <MetricTile label="Starting bankroll" value={currency(balance?.startingBankroll ?? 500)} icon={<ArrowUpRight size={17} />} note="Every account starts here" />
+      <MetricTile label="Starting bankroll" value={currency(balance?.startingBankroll ?? 500)} icon={<ArrowUpRight size={17} />} note="Every profile starts here" />
       <MetricTile label="Research rewards" value={currency(summary?.rewards_earned ?? 0)} icon={<Coins size={17} />} note="Earned all time" />
       <MetricTile label="Betting P/L" value={currency(summary?.total_pl ?? 0)} icon={<BarChart3 size={17} />} note={balance?.exposure ? `${currency(balance.exposure)} in open bets` : "No open bets"} />
     </div>
@@ -449,20 +428,88 @@ function HelpCenter({ onClose, onGo }: { onClose: () => void; onGo: (page: Page)
   </div>;
 }
 
-function SettingsPage({ user, onUpdated }: { user: User; onUpdated: (user: User) => void }) {
-  const [name, setName] = useState(user.username);
+/** Avatar menu: there are no accounts, so it holds settings, theme and the two reset actions. */
+function ProfileMenu({ initial, label, dark, onTheme, onGo, onCommunity, onResetBankroll, onResetAll }: {
+  initial: string; label: string; dark: boolean; onTheme: () => void; onGo: (page: string) => void; onCommunity: () => void; onResetBankroll: () => void; onResetAll: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (event: MouseEvent | KeyboardEvent) => {
+      if (event instanceof KeyboardEvent ? event.key === "Escape" : !ref.current?.contains(event.target as Node)) setOpen(false);
+    };
+    window.addEventListener("mousedown", close);
+    window.addEventListener("keydown", close);
+    return () => { window.removeEventListener("mousedown", close); window.removeEventListener("keydown", close); };
+  }, [open]);
+  const item = "flex w-full items-center gap-2.5 px-3 py-2.5 text-left text-xs text-[#c9d2cf] hover:bg-white/[0.04] hover:text-white";
+  const run = (action: () => void) => () => { setOpen(false); action(); };
+  return <div ref={ref} className="relative ml-1">
+    <button type="button" onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open} aria-label="Profile menu" className="flex h-8 w-8 items-center justify-center rounded-full bg-[#31402c] text-xs font-bold text-lime">{initial}</button>
+    {open && <div role="menu" className="absolute right-0 top-10 z-50 w-60 overflow-hidden rounded-xl border border-line bg-[#11171b] py-1 shadow-2xl">
+      {label && <button type="button" role="menuitem" onClick={run(onCommunity)} className="block w-full border-b border-line px-3 py-2.5 text-left"><span className="block truncate text-xs font-semibold text-white">{label}</span><span className="block text-[10px] text-muted">Anonymous profile in this browser</span></button>}
+      <button type="button" role="menuitem" onClick={run(() => onGo("Settings"))} className={item}><Settings2 size={14} />Settings</button>
+      <button type="button" role="menuitem" onClick={run(() => { onGo("Settings"); setTimeout(() => document.getElementById("preferences")?.scrollIntoView({ behavior: "smooth" }), 150); })} className={item}><SlidersHorizontal size={14} />Preferences</button>
+      <button type="button" role="menuitem" onClick={run(onTheme)} className={item}>{dark ? <Sun size={14} /> : <Moon size={14} />}Theme: {dark ? "switch to light" : "switch to dark"}</button>
+      <div className="my-1 border-t border-line" />
+      <button type="button" role="menuitem" onClick={run(onResetBankroll)} className={item}><RotateCcw size={14} />Reset Bankroll</button>
+      <button type="button" role="menuitem" onClick={run(onResetAll)} className={`${item} text-rose-300 hover:text-rose-200`}><Trash2 size={14} />Reset Application Data</button>
+    </div>}
+  </div>;
+}
+
+/** Dashboard shortcuts to Odds, Stats and Injury report with live counts (these calls don't count as visits). */
+function ResearchShortcuts({ onGo }: { onGo: (page: string) => void }) {
+  const books = useQuery({ queryKey: ["odds-sportsbooks"], queryFn: api.oddsSportsbooks, staleTime: 60_000 });
+  const injuries = useQuery({
+    queryKey: ["key-injuries"],
+    queryFn: async () => {
+      const results = await Promise.allSettled(LEAGUES.map((league) => api.injuryImpact(league, 30, 60)));
+      return results.reduce((total, result) => total + (result.status === "fulfilled" ? result.value.impacts.length : 0), 0);
+    },
+    staleTime: 5 * 60_000,
+  });
+  const priced = books.data?.sportsbooks.filter((book) => book.prices > 0).length;
+  const cards = [
+    { page: "Odds screen", title: "Odds", icon: <Compass size={17} />, value: books.data ? `${priced} sportsbook${priced === 1 ? "" : "s"} with live prices` : books.error ? "Odds unavailable right now" : "Checking sportsbooks…" },
+    { page: "Stats", title: "Stats", icon: <Trophy size={17} />, value: "Leaders, players, teams and comparisons for NBA, NFL, MLB, NHL and NCAAB" },
+    { page: "Injury report", title: "Injury report", icon: <HeartPulse size={17} />, value: injuries.data !== undefined ? `${injuries.data} key injur${injuries.data === 1 ? "y" : "ies"} across the leagues` : "Loading injuries…" },
+  ];
+  return <div className="mt-4 grid gap-3 md:grid-cols-3">{cards.map((card) => <button key={card.page} type="button" onClick={() => onGo(card.page)} className="flex items-start gap-3 rounded-2xl border border-line bg-panel p-4 text-left hover:border-[#536048]">
+    <span className="rounded-lg bg-lime/10 p-2 text-lime">{card.icon}</span>
+    <span className="min-w-0"><span className="block text-sm font-semibold text-white">{card.title} <span className="text-lime">→</span></span><span className="mt-1 block text-[11px] leading-relaxed text-muted">{card.value}</span><span className="mt-1 block text-[10px] font-semibold text-lime">+$25 research reward a day</span></span>
+  </button>)}</div>;
+}
+
+function SettingsPage({ user, onUpdated, onResetBankroll, onResetAll }: { user: User | null; onUpdated: (user: User) => void; onResetBankroll: () => void; onResetAll: () => void }) {
+  const [name, setName] = useState(user?.username ?? "");
   const [books, setBooks] = useState<{ id: number; name: string; favorite: boolean }[]>([]);
   const [message, setMessage] = useState("");
+  // The profile can load after this page opens.
+  useEffect(() => { if (user) setName((current) => current || user.username); }, [user]);
   useEffect(() => { api.sportsbooks().then((data) => setBooks(data.sportsbooks)).catch((error) => setMessage(error instanceof Error ? error.message : "Could not load sportsbooks")); }, []);
   async function saveName() {
-    try { const result = await api.saveProfile(name); onUpdated(result.user); setMessage("Profile updated."); }
-    catch (error) { setMessage(error instanceof Error ? error.message : "Could not update profile"); }
+    try { const result = await api.saveProfile(name); onUpdated(result.user); setMessage("Display name saved."); }
+    catch (error) { setMessage(error instanceof Error ? error.message : "Could not save the display name"); }
   }
   async function toggle(book: typeof books[number]) {
     try { const result = await api.favorite(book.id, !book.favorite); setBooks(books.map((item) => item.id === book.id ? { ...item, favorite: result.favorite } : item)); }
     catch (error) { setMessage(error instanceof Error ? error.message : "Could not update favorite"); }
   }
-  return <section><PageHeading eyebrow="PREFERENCES" title="Settings" subtitle="Manage your profile and favorite sportsbooks." /><div className="grid gap-4 lg:grid-cols-2"><div className="rounded-2xl border border-line bg-panel p-5"><h3 className="text-sm font-semibold">Profile</h3><p className="mt-1 text-xs text-muted">Account details and display name.</p><label className="mt-5 block text-xs text-muted">Username<input value={name} onChange={(e) => setName(e.target.value)} className="mt-2 w-full rounded-lg border border-line bg-[#0c1114] px-3 py-2.5 text-sm text-white outline-none focus:border-lime" /></label><p className="mt-3 text-xs text-muted">Email <span className="ml-2 text-white">{user.email}</span></p><button type="button" onClick={() => void saveName()} className="mt-5 rounded-lg bg-lime px-4 py-2 text-xs font-bold text-[#11170c]">Save profile</button>{message && <p className="mt-3 text-xs text-muted">{message}</p>}</div><div className="rounded-2xl border border-line bg-panel p-5"><h3 className="text-sm font-semibold">Favorite sportsbooks</h3><p className="mt-1 text-xs text-muted">Choose books to prioritize in your research.</p><div className="mt-4 space-y-2">{books.length ? books.map((book) => <button key={book.id} type="button" onClick={() => void toggle(book)} aria-pressed={book.favorite} className="flex w-full items-center justify-between rounded-lg border border-line bg-[#0c1114] px-3 py-2.5 text-xs"><span>{book.name}</span><Bookmark size={15} className={book.favorite ? "fill-lime text-lime" : "text-muted"} /></button>) : <p className="text-xs text-muted">Loading sportsbooks…</p>}</div></div></div><SocialSettings /></section>;
+  return <section><PageHeading eyebrow="PREFERENCES" title="Settings" subtitle="Your display name, favorite sportsbooks, community profile and data." />
+    <div className="grid gap-4 lg:grid-cols-2">
+      <div className="rounded-2xl border border-line bg-panel p-5"><h3 className="text-sm font-semibold">Display name</h3><p className="mt-1 text-xs text-muted">Shown on your bets and picks. There's no account or password.</p><label className="mt-5 block text-xs text-muted">Name<input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} className="mt-2 w-full rounded-lg border border-line bg-[#0c1114] px-3 py-2.5 text-sm text-white outline-none focus:border-lime" /></label><button type="button" onClick={() => void saveName()} disabled={name.trim().length < 2} className="mt-5 rounded-lg bg-lime px-4 py-2 text-xs font-bold text-[#11170c] disabled:opacity-50">Save name</button>{message && <p className="mt-3 text-xs text-muted">{message}</p>}</div>
+      <div className="rounded-2xl border border-line bg-panel p-5"><h3 className="text-sm font-semibold">Favorite sportsbooks</h3><p className="mt-1 text-xs text-muted">Choose books to prioritize in your research.</p><div className="mt-4 space-y-2">{books.length ? books.map((book) => <button key={book.id} type="button" onClick={() => void toggle(book)} aria-pressed={book.favorite} className="flex w-full items-center justify-between rounded-lg border border-line bg-[#0c1114] px-3 py-2.5 text-xs"><span>{book.name}</span><Bookmark size={15} className={book.favorite ? "fill-lime text-lime" : "text-muted"} /></button>) : <p className="text-xs text-muted">Loading sportsbooks…</p>}</div></div>
+    </div>
+    <div id="preferences" className="scroll-mt-24"><SocialSettings /></div>
+    <div className="mt-4 rounded-2xl border border-line bg-panel p-5"><h3 className="text-sm font-semibold">Your data</h3><p className="mt-1 max-w-2xl text-xs leading-relaxed text-muted">SharpStats has no accounts. This browser keeps a private ID that links it to your anonymous profile: bankroll, bets, rewards, favorites and preferences. Clearing site data or using another browser starts a new profile.</p>
+      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        <div className="rounded-xl border border-line bg-[#0e1416] p-4"><p className="text-xs font-semibold text-white">Reset Bankroll</p><p className="mt-1 text-[11px] leading-relaxed text-muted">Back to $500. Deletes your bets (open ones too), bankroll history and research rewards. Favorites and preferences stay.</p><button type="button" onClick={onResetBankroll} className="mt-3 flex items-center gap-2 rounded-lg border border-line px-3 py-2 text-xs hover:border-[#536048]"><RotateCcw size={13} />Reset Bankroll</button></div>
+        <div className="rounded-xl border border-rose-900/50 bg-rose-950/10 p-4"><p className="text-xs font-semibold text-white">Reset Application Data</p><p className="mt-1 text-[11px] leading-relaxed text-muted">Deletes everything for this browser, including your community profile and picks, and starts a new $500 profile.</p><button type="button" onClick={onResetAll} className="mt-3 flex items-center gap-2 rounded-lg border border-rose-900/60 px-3 py-2 text-xs text-rose-300 hover:bg-rose-950/30"><Trash2 size={13} />Reset Application Data</button></div>
+      </div>
+    </div>
+  </section>;
 }
 
 export default App;

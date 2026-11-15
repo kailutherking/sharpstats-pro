@@ -1,16 +1,17 @@
 import { Router } from "express";
 import { rewardOn } from "../services/rewards.service";
 import rateLimit from "express-rate-limit";
-import { requireAuth } from "../middleware/auth";
+import { requireProfile } from "../middleware/profile";
 import { getOddsApiLines, type NormalizedOdds } from "../providers/oddsApi";
 import { pool } from "../db/pool";
-import type { AuthRequest } from "../types";
+import type { ProfileRequest } from "../types";
 import { trainOddsCalibration } from "../services/predictionModel";
 
 const router = Router();
-router.use(requireAuth);
+// Mounted at /api: only its own paths need a profile, so unknown /api routes still return 404.
+router.use(["/sportsbooks", "/odds"], requireProfile);
 
-router.get("/sportsbooks", async (req: AuthRequest, res, next) => {
+router.get("/sportsbooks", async (req: ProfileRequest, res, next) => {
   try {
     const result = await pool.query(
       `SELECT s.id, s.name, s.region, (f.user_id IS NOT NULL) AS favorite
@@ -30,7 +31,7 @@ router.get("/odds/scan", rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: "Market refresh limit reached. Wait a minute before scanning again." },
-}), rewardOn("market_tool", (req) => ({ ref: `lab:${String(req.query.sport ?? "basketball_nba").slice(0, 40)}` })), async (req: AuthRequest, res, next) => {
+}), rewardOn("market_tool", (req) => ({ ref: `lab:${String(req.query.sport ?? "basketball_nba").slice(0, 40)}` })), async (req: ProfileRequest, res, next) => {
   try {
     const sport = typeof req.query.sport === "string" ? req.query.sport : "basketball_nba";
     const includeProps = req.query.includeProps === "true";
@@ -167,7 +168,7 @@ router.get("/odds/scan", rateLimit({
   }
 });
 
-router.get("/odds/snapshots", async (req: AuthRequest, res, next) => {
+router.get("/odds/snapshots", async (req: ProfileRequest, res, next) => {
   try {
     const result = await pool.query(
       `SELECT event_id, sport, event, market, point, outcome, sportsbook,
@@ -187,7 +188,7 @@ router.get("/odds/snapshots", async (req: AuthRequest, res, next) => {
   }
 });
 
-router.get("/odds/model", async (req: AuthRequest, res, next) => {
+router.get("/odds/model", async (req: ProfileRequest, res, next) => {
   try {
     const calibration = await trainOddsCalibration(req.user!.id);
     res.json({
@@ -205,7 +206,7 @@ router.get("/odds/model", async (req: AuthRequest, res, next) => {
   }
 });
 
-router.get("/odds/risk", async (req: AuthRequest, res, next) => {
+router.get("/odds/risk", async (req: ProfileRequest, res, next) => {
   try {
     const [bankrollResult, exposureResult] = await Promise.all([
       pool.query("SELECT starting_bankroll,current_bankroll,unit_size FROM bankroll WHERE user_id=$1", [req.user!.id]),
@@ -228,7 +229,7 @@ router.get("/odds/risk", async (req: AuthRequest, res, next) => {
   }
 });
 
-router.put("/sportsbooks/:id/favorite", async (req: AuthRequest, res, next) => {
+router.put("/sportsbooks/:id/favorite", async (req: ProfileRequest, res, next) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id < 1) {
     res.status(400).json({ error: "Invalid sportsbook ID" });

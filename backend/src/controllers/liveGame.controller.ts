@@ -3,7 +3,7 @@ import { isInProgress } from "../providers/espnLive";
 import { rewardDay, track } from "../services/rewards.service";
 import { z } from "zod";
 import { LEAGUES, StatsProviderError, type League } from "../providers/espnStats";
-import type { AuthRequest } from "../types";
+import type { ProfileRequest } from "../types";
 import { getLiveGame, getLivePlayer, listLiveGames } from "../services/liveGame.service";
 import { NotFoundError } from "../services/stats.service";
 
@@ -38,7 +38,7 @@ function league(value: unknown, res: Response): League | null {
   return parsed.data;
 }
 
-export async function liveGames(req: AuthRequest, res: Response, next: NextFunction) {
+export async function liveGames(req: ProfileRequest, res: Response, next: NextFunction) {
   const sport = league(req.query.league, res);
   if (!sport) return;
   try {
@@ -48,7 +48,7 @@ export async function liveGames(req: AuthRequest, res: Response, next: NextFunct
   }
 }
 
-export async function liveGame(req: AuthRequest, res: Response, next: NextFunction) {
+export async function liveGame(req: ProfileRequest, res: Response, next: NextFunction) {
   const sport = league(req.query.league, res);
   if (!sport) return;
   const id = idSchema.safeParse(req.params.id);
@@ -68,7 +68,7 @@ export async function liveGame(req: AuthRequest, res: Response, next: NextFuncti
   }
 }
 
-export async function livePlayer(req: AuthRequest, res: Response, next: NextFunction) {
+export async function livePlayer(req: ProfileRequest, res: Response, next: NextFunction) {
   const id = idSchema.safeParse(req.params.id);
   const query = playerQuery.safeParse({ ...req.query, league: typeof req.query.league === "string" ? req.query.league.toLowerCase() : req.query.league });
   if (!id.success || !query.success) {

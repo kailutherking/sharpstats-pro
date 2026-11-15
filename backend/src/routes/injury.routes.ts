@@ -1,11 +1,11 @@
 import { Router } from "express";
 import { rewardOn } from "../services/rewards.service";
 import rateLimit from "express-rate-limit";
-import { requireAuth } from "../middleware/auth";
+import { requireProfile } from "../middleware/profile";
 import { injuryImpact, injuryReport, playerInjury, teamInjuries } from "../controllers/injury.controller";
 
 const router = Router();
-router.use(requireAuth);
+router.use(requireProfile);
 
 const refreshLimit = rateLimit({
   windowMs: 60 * 1000,

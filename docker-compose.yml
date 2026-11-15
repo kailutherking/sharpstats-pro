@@ -20,15 +20,11 @@ services:
     build: ./backend
     environment:
       DATABASE_URL: postgres://sharpstats:sharpstats@db:5432/sharpstats
-      JWT_SECRET: ${JWT_SECRET:-replace-this-with-a-long-random-secret}
-      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-15m}
       NODE_ENV: ${NODE_ENV:-development}
       PORT: 4000
       # The API is published directly here (no proxy in front), so X-Forwarded-For is not trusted.
       TRUST_PROXY: ${TRUST_PROXY:-false}
       CLIENT_ORIGIN: http://localhost:5173
-      DEMO_EMAIL: demo@sharpstats.pro
-      DEMO_PASSWORD: SharpStats123!
       ODDS_PROVIDER: ${ODDS_PROVIDER:-theoddsapi}
       ODDS_API_KEY: ${ODDS_API_KEY:-}
       ODDS_REFRESH_SECONDS: ${ODDS_REFRESH_SECONDS:-30}

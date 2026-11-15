@@ -1,16 +1,16 @@
 import { Router } from "express";
-import { requireAuth } from "../middleware/auth";
+import { requireProfile } from "../middleware/profile";
 import { rewardsSummary } from "../services/rewards.service";
-import type { AuthRequest } from "../types";
+import type { ProfileRequest } from "../types";
 
 /**
  * Research rewards of the simulated bankroll economy. Rewards are granted by the research
  * endpoints themselves; this only reports progress (and records the daily login).
  */
 const router = Router();
-router.use(requireAuth);
+router.use(requireProfile);
 
-router.get("/", async (req: AuthRequest, res, next) => {
+router.get("/", async (req: ProfileRequest, res, next) => {
   try {
     res.json(await rewardsSummary(req.user!.id));
   } catch (error) {

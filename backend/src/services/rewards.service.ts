@@ -1,7 +1,7 @@
 import type { NextFunction, Request, Response } from "express";
 import type { PoolClient } from "pg";
 import { pool } from "../db/pool";
-import type { AuthRequest } from "../types";
+import type { ProfileRequest } from "../types";
 import { syncBankroll } from "./bets";
 import { bankrollOverview } from "./simBetting.service";
 import { publishToUser } from "./social/realtime.service";
@@ -29,7 +29,7 @@ export interface RewardRule {
 }
 
 export const REWARD_RULES: Record<RewardKind, RewardRule> = {
-  daily_login: { label: "Daily login", amount: 50, maxPerDay: 1 },
+  daily_login: { label: "Daily visit", amount: 50, maxPerDay: 1 },
   live_game: { label: "Live game viewed", amount: 100, maxPerDay: 5 },
   stats_view: { label: "Stats page viewed", amount: 25, maxPerDay: 1 },
   injury_view: { label: "Injury report viewed", amount: 25, maxPerDay: 1 },
@@ -90,7 +90,11 @@ function alreadySeen(key: string): boolean {
   seen.set(key, Date.now());
   return false;
 }
-export function resetRewardCache() { seen.clear(); }
+/** Forgets cached activity (all, or one user's after a bankroll reset) so it can be recorded again. */
+export function resetRewardCache(userId?: number) {
+  if (userId === undefined) { seen.clear(); return; }
+  for (const key of seen.keys()) if (key.startsWith(`${userId}|`)) seen.delete(key);
+}
 
 const LOCK_NAMESPACE = 7_340_113;
 
@@ -180,15 +184,18 @@ export function rewardOn(kind: RewardKind, describe: (req: Request) => { ref: st
     res.on("finish", () => {
       if (res.statusCode !== 200) return;
       const item = describe(req);
-      if (item) track((req as AuthRequest).user?.id, kind, item.ref, { league: item.league });
+      if (item) track((req as ProfileRequest).user?.id, kind, item.ref, { league: item.league });
     });
     next();
   };
 }
 
 export async function rewardsSummary(userId: number) {
-  await recordActivity(userId, "daily_login", "login").catch((error) => console.error("Could not record daily login reward", error));
   const day = rewardDay();
+  // A new profile starts at exactly $500 and $0 rewards; the daily visit reward begins the next day.
+  const created = await pool.query<{ created_at: Date }>("SELECT created_at FROM users WHERE id=$1", [userId]);
+  const firstDay = created.rows[0] ? rewardDay(created.rows[0].created_at) === day : false;
+  if (!firstDay) await recordActivity(userId, "daily_login", "login").catch((error) => console.error("Could not record daily visit reward", error));
   const [rows, history, totals, bankroll] = await Promise.all([
     pool.query<{ kind: string; ref: string; amount: string }>("SELECT kind, ref, amount FROM bankroll_rewards WHERE user_id=$1 AND reward_day=$2", [userId, day]),
     pool.query<{ id: string; kind: string; label: string; league: string | null; amount: string; created_at: Date }>(
