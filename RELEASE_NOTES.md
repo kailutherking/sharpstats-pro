@@ -1,5 +1,26 @@
 # Release notes
 
+## SharpStats Pro 3.1.1
+
+**Version:** 3.1.1
+**Release date:** 2026-11-27
+
+### Features added
+- None. Same features as 3.1.0 (Games of the Day).
+
+### Bug fixes
+- **Security:** a high-severity vulnerability in `effect`, a library used by Prisma's command-line tools, is patched by pinning `effect` 3.22.5. Prisma stays on version 7.
+- The 3.1.0 release pipeline was blocked by the dependency audit; 3.1.1 publishes the release and production images.
+
+### Performance improvements
+- None.
+
+### Breaking changes
+- None beyond those in 3.0.0 and 2.0.0 (this is the first production release since 1.7.0, so their database migrations run on deploy).
+
+### Known issues
+- 24 moderate-severity npm audit findings remain; CI fails only on high or critical.
+
 ## SharpStats Pro 3.1.0
 
 **Version:** 3.1.0

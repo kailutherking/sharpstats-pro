@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [3.1.1] - 2026-11-27
+
+### Security
+- Pinned `effect` to 3.22.5 (npm override) to fix a high-severity ReDoS advisory ([GHSA-7589-6fvf-x4pw](https://github.com/advisories/GHSA-7589-6fvf-x4pw)) that reaches the project through Prisma's CLI (`prisma` → `@prisma/config`, which pins `effect` 3.20.0). npm's suggested fix downgraded Prisma to 6; the override keeps Prisma 7.
+
+### Fixed
+- The 3.1.0 Release and Deploy workflows stopped at the CI dependency audit (`npm audit --audit-level=high`), so no release or images were published. The audit passes again.
+
 ## [3.1.0] - 2026-11-27
 
 ### Added
