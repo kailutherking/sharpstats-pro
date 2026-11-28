@@ -15,6 +15,21 @@ SharpStats has no sign-in. Every request except `/health` sends `X-SharpStats-De
 
 Removed in 3.0.0: `POST /auth/register`, `/auth/login`, `/auth/refresh`, `/auth/logout`, `GET /auth/me`, the `Authorization: Bearer` header and the refresh cookie.
 
+## Games of the Day
+
+| Method | Path | Description |
+|---|---|---|
+| GET | `/games-of-the-day` | Every league: `{ leagues, refreshMinutes, updatedAt, sportsbooks }` |
+| GET | `/games-of-the-day/:league` | One league: `nba`, `nfl`, `mlb`, `nhl` or `ncaa` (NCAA men's basketball) |
+
+Query: `refresh=true` rebuilds now and loads player props for each league's Game of the Day (rate limited to 3 a minute per profile; costs Odds API credits). `preview=true` never spends credits: it returns the last result, or builds from whatever odds are already loaded. Otherwise results are cached 15 minutes (2 minutes while a league's odds haven't loaded), and an empty board is loaded the way the Odds screen loads it (one featured-markets call, about 3 credits).
+
+Each league: `status` (`ok`, `no_games`, `no_picks`, `unavailable`), `message` ("No qualifying Games of the Day available." when there's nothing), `slateDate` (the first US Eastern day with 3+ games in the next 4 days), `gamesEvaluated`, `gameOfDay` (game, both teams' records, last 10, venue record, adjusted margin, league metrics, injuries, rest, rank; current line and total; model line and total; home win probability; `recommended` pick; reasons), `bestBets` (`overall`, `underdog`, `total`, `prop`, `sgp`), `propNote`, `inputs` (`used` and `unavailable` model inputs), `oddsSource`, `oddsUpdatedAt`, `updatedAt`, `nextRefreshAt`.
+
+A pick: `label`, `market`, `game`, `book` (best price), `american`, `decimal`, `line`, `projection`, `modelProbability`, `marketProbability` (no-vig), `winProbability` (blend), `ev`, `edge`, `edgePoints`, `confidence` and `risk` (0–100), `score`, `stars` (1–5) and `rating` (Pass, Lean, Solid, Strong, Elite), `reasons`, `comparison` (every book's line, odds and EV at the model probability) and `legs` (bet slip legs).
+
+Model (`services/projectionEngine.ts`, `services/betRankingEngine.ts`): team rating = scoring margin per game × games / (games + k), plus last-10 form, venue split, 60% of the injury impact model's rating change and a back-to-back penalty; margin = home − away + home advantage; outcomes are normal around the projected margin and total. The model is scaled to the slate's market (least squares on margins, median offset on totals), then blended with the no-vig price on the log-odds scale (model weight 15–25% by league, capped so it moves the market by under 4 points at a coin flip). Confidence drops when the model is far from the market; such picks are capped at Solid. A bet needs positive EV and a Lean (★★) rating to qualify.
+
 ## Wagers and rewards
 
 SharpStats is a research game with a simulated bankroll: every account starts with $500, earns rewards for research and wagers only through the bet slip (`POST /bet-slip`). Results come only from the automatic grader.
