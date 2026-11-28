@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { BrainCircuit, Calculator, Compass, HeartPulse, Radio, Target, Trophy, Zap } from "lucide-react";
+import { BrainCircuit, Calculator, Compass, Flame, HeartPulse, Radio, Target, Trophy, Zap } from "lucide-react";
 import { DailyMissions, RewardActivities, RewardHistory, useRewards, usd } from "../components/economy/Economy";
 
 const TOOLS: Array<{ page: string; title: string; body: string; reward: string; icon: ReactNode }> = [
@@ -7,6 +7,7 @@ const TOOLS: Array<{ page: string; title: string; body: string; reward: string; 
   { page: "Odds screen", title: "Odds screen", body: "Line shopping, movement, +EV and arbitrage across sportsbooks.", reward: "$25 a day · scanners $25", icon: <Compass size={17} /> },
   { page: "Stats", title: "Stats", body: "Leaders, player and team tables, profiles and comparisons.", reward: "$25 a day · players $25", icon: <Trophy size={17} /> },
   { page: "Injury report", title: "Injury report", body: "Every listed injury with estimated betting impact.", reward: "$25 a day", icon: <HeartPulse size={17} /> },
+  { page: "Games of the Day", title: "Games of the Day", body: "Each league's best game and best bets, ranked by the Best Bet engine.", reward: "Model picks", icon: <Flame size={17} /> },
   { page: "Market lab", title: "Market lab", body: "Multi-book consensus, calibration and portfolio risk.", reward: "Counts as market tools", icon: <BrainCircuit size={17} /> },
   { page: "Parlay builder", title: "Parlay builder", body: "Combined odds, implied probability and payout math.", reward: "Calculator", icon: <Zap size={17} /> },
   { page: "Pick analysis", title: "Pick analysis", body: "Edge, expected value and fractional-Kelly sizing.", reward: "Calculator", icon: <Calculator size={17} /> },

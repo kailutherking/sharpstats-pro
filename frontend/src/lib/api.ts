@@ -1,4 +1,5 @@
 import { deviceId } from "./device";
+import type { GamesOfDayResponse } from "./gotdTypes";
 import type { RewardsSummary } from "./rewardTypes";
 import type {
   Bankroll,
@@ -90,6 +91,8 @@ export const api = {
   simBets: (status: "settled" | "open" = "settled") => request<{ wagers: Wager[] }>(`/sim/bets${query({ status, limit: 100 })}`),
   simAnalytics: () => request<SimAnalytics>("/sim/analytics"),
   bankrollHistory: () => request<BankrollHistory>("/bankroll/history"),
+  /** Games of the Day. `preview` (dashboard) never spends Odds API credits; `refresh` rebuilds and loads props. */
+  gamesOfDay: (options: { preview?: boolean; refresh?: boolean } = {}) => request<GamesOfDayResponse>(`/games-of-the-day${query({ preview: options.preview, refresh: options.refresh })}`),
   /** Reset Bankroll: back to $500 with no wagers, ledger or rewards. */
   resetBankroll: () => request<{ bankroll: BankrollOverview }>("/bankroll/reset", { method: "POST" }),
   /** Reset Application Data: deletes this browser's anonymous profile on the server. */

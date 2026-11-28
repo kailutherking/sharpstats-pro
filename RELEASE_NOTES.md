@@ -1,5 +1,31 @@
 # Release notes
 
+## SharpStats Pro 3.1.0
+
+**Version:** 3.1.0
+**Release date:** 2026-11-27
+
+### Features added
+- **Games of the Day:** the best game and best bets for NBA, NFL, MLB, NHL and college basketball, every day, from live sportsbook odds, team stats, injuries and line movement. Each pick shows the line, the model's number, expected value, confidence, risk, a star rating, the reasons behind it and where it's priced best, with one tap to add it to your bet slip.
+- **Five best bets per league:** overall, underdog, player prop, total and same game parlay.
+- **Dashboard widget** with each league's pick.
+
+### Bug fixes
+- None.
+
+### Performance improvements
+- Picks are cached for 15 minutes; the dashboard widget reuses them and never triggers new odds requests.
+
+### Breaking changes
+- None.
+
+### Known issues
+- **Data limits:** public betting %, sharp money %, DVOA, EPA, expected goals, FIP, wRC+, weather and probable pitchers aren't available from SharpStats' data sources, so the model doesn't use them. Line-movement signals stand in for sharp action. Each league's "Model inputs" shows exactly what's used.
+- **Player props** load only when you press Refresh (one game per league), to protect Odds API credits, and only once sportsbooks have posted them. The Odds API can refuse rapid requests ("Requests are too frequent"); the prop slot says so.
+- **Odds API credits:** opening Games of the Day after a server restart loads each league's board (about 3 credits per league), like opening the Odds screen. Refresh also loads props for each Game of the Day.
+- **Early-season college basketball** ratings aren't schedule-adjusted, so NCAAB picks lean heavily on the market.
+- **Same game parlays** are priced as independent legs, as the bet slip does; real sportsbooks price them lower.
+
 ## SharpStats Pro 3.0.0
 
 **Version:** 3.0.0

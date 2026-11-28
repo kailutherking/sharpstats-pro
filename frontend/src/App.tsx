@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Activity, ArrowDownRight, ArrowUpRight, BarChart3, Bookmark, BrainCircuit, Calculator, CircleHelp,
-  Coins, Compass, FileSpreadsheet, FlaskConical, Gauge, HeartPulse, LayoutDashboard, Menu, Moon, Plus, Radio, RotateCcw, Search, Settings2, SlidersHorizontal,
+  Coins, Compass, FileSpreadsheet, Flame, FlaskConical, Gauge, HeartPulse, LayoutDashboard, Menu, Moon, Plus, Radio, RotateCcw, Search, Settings2, SlidersHorizontal,
   ShieldAlert, Sun, Target, Trash2, Trophy, Users, Wallet, X, Zap,
 } from "lucide-react";
 import { api } from "./lib/api";
@@ -29,9 +29,10 @@ const StatsPage = lazy(() => import("./pages/StatsPage").then((module) => ({ def
 const OddsPage = lazy(() => import("./pages/OddsPage").then((module) => ({ default: module.OddsPage })));
 const CommunityPage = lazy(() => import("./pages/CommunityPage").then((module) => ({ default: module.CommunityPage })));
 const InjuryReportPage = lazy(() => import("./pages/InjuryReportPage").then((module) => ({ default: module.InjuryReportPage })));
+const GamesOfDayPage = lazy(() => import("./pages/GamesOfDayPage").then((module) => ({ default: module.GamesOfDayPage })));
 const LiveGamesScreen = lazy(() => import("./pages/LiveGamesPage").then((module) => ({ default: module.LiveGamesScreen })));
 
-type Page = "Overview" | "Make A Bet" | "Analytics" | "Community" | "Research" | "Odds screen" | "Stats" | "Injury report" | "Live games" | "Market lab" | "Parlay builder" | "Pick analysis" | "Bankroll" | "Settings";
+type Page = "Overview" | "Make A Bet" | "Analytics" | "Community" | "Research" | "Odds screen" | "Stats" | "Injury report" | "Games of the Day" | "Live games" | "Market lab" | "Parlay builder" | "Pick analysis" | "Bankroll" | "Settings";
 const navigation: { name: Page; icon: typeof LayoutDashboard; section: string }[] = [
   { name: "Overview", icon: LayoutDashboard, section: "WORKSPACE" },
   { name: "Make A Bet", icon: FileSpreadsheet, section: "WORKSPACE" },
@@ -41,6 +42,7 @@ const navigation: { name: Page; icon: typeof LayoutDashboard; section: string }[
   { name: "Odds screen", icon: Compass, section: "RESEARCH" },
   { name: "Stats", icon: Trophy, section: "RESEARCH" },
   { name: "Injury report", icon: HeartPulse, section: "RESEARCH" },
+  { name: "Games of the Day", icon: Flame, section: "RESEARCH" },
   { name: "Live games", icon: Radio, section: "RESEARCH" },
   { name: "Market lab", icon: BrainCircuit, section: "RESEARCH" },
   { name: "Parlay builder", icon: Zap, section: "RESEARCH" },
@@ -55,7 +57,7 @@ const THEME_KEY = "sharpstats:theme";
 /** Every page has a real path (`/overview`, `/bets`, …); `/` and unknown paths open the dashboard. */
 const PAGE_PATHS: Record<Page, string> = {
   Overview: "/overview", "Make A Bet": "/bets", Analytics: "/analytics", Community: "/community", Research: "/research",
-  "Odds screen": "/odds", Stats: "/stats", "Injury report": "/injury-report", "Live games": "/live-games", "Market lab": "/market-lab",
+  "Odds screen": "/odds", Stats: "/stats", "Injury report": "/injury-report", "Games of the Day": "/games-of-the-day", "Live games": "/live-games", "Market lab": "/market-lab",
   "Parlay builder": "/parlay-builder", "Pick analysis": "/pick-analysis", Bankroll: "/bankroll", Settings: "/settings",
 };
 /** Old names: 1.8/2.0 hash links (#make-a-bet), stored notification links and aliases. */
@@ -222,6 +224,7 @@ function App() {
         {page === "Odds screen" && <Suspense fallback={lazyFallback}><OddsPage /></Suspense>}
         {page === "Stats" && <Suspense fallback={lazyFallback}><StatsPage /></Suspense>}
         {page === "Injury report" && <Suspense fallback={lazyFallback}><InjuryReportPage /></Suspense>}
+        {page === "Games of the Day" && <Suspense fallback={lazyFallback}><GamesOfDayPage /></Suspense>}
         {page === "Live games" && <Suspense fallback={lazyFallback}><LiveGamesScreen /></Suspense>}
         {page === "Market lab" && <MarketLab />}
         {page === "Parlay builder" && <ParlayBuilder onSlip={() => open("Make A Bet")} />}
@@ -282,6 +285,7 @@ function Overview({ name, summary, bets, rewards, growth, onGo, onTail, onProfil
       <StatCard title="Live games available" value={games.data ? String(games.data.live + games.data.upcoming) : "—"} note={games.data ? (games.data.live || games.data.upcoming ? `${games.data.live} live now · ${games.data.upcoming} still to start` : "No games left today") : "Checking today's slate…"} icon={<Radio size={18} />} />
     </div>
     <ResearchShortcuts onGo={onGo} />
+    <GamesOfDayWidget onGo={onGo} />
     <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1.3fr)_minmax(280px,1fr)]">
       <div className="rounded-2xl border border-line bg-panel p-4 sm:p-5"><div className="mb-4 flex items-center justify-between"><div className="flex items-center gap-2"><Target size={16} className="text-lime" /><p className="text-sm font-semibold">Daily missions</p></div><button type="button" onClick={() => onGo("Research")} className="text-[11px] font-semibold text-lime">All rewards <span>→</span></button></div><DailyMissions rewards={rewards} onGo={onGo} /></div>
       <div className="overflow-hidden rounded-2xl border border-line bg-panel"><div className="flex items-center justify-between border-b border-line px-4 py-4 sm:px-5"><div><p className="text-sm font-semibold">Research rewards earned</p><p className="mt-1 text-[11px] text-muted">{rewards ? `${currency(rewards.earnedToday)} today · ${currency(rewards.lifetimeEarned)} all time` : "Loading…"}</p></div><Coins size={16} className="text-lime" /></div>{rewards ? <RewardHistory rewards={{ ...rewards, history: rewards.history.slice(0, 5) }} /> : null}</div>
@@ -401,6 +405,7 @@ function BankrollPage({ summary, refresh }: { summary: Summary | null; refresh: 
 }
 
 const HELP_TOPICS: { page: Page; title: string; body: string }[] = [
+  { page: "Games of the Day", title: "Games of the Day", body: "Each league's best game and best bets (overall, underdog, total, player prop, same game parlay) from live odds, stats, injuries and line movement." },
   { page: "Research", title: "Earn bankroll", body: "Research rewards and daily missions: $100 per live game (5 a day), $25 for stats, injuries, odds, players, props and market tools." },
   { page: "Make A Bet", title: "Place simulated bets", body: "Tap a real line to add it to the slip, set a stake and confirm. Bets are graded automatically from final scores." },
   { page: "Live games", title: "Follow today's games", body: "Scores, win probability, live lines and player prop trackers for NBA, NFL, MLB, NHL and NCAAB." },
@@ -456,6 +461,26 @@ function ProfileMenu({ initial, label, dark, onTheme, onGo, onCommunity, onReset
       <button type="button" role="menuitem" onClick={run(onResetBankroll)} className={item}><RotateCcw size={14} />Reset Bankroll</button>
       <button type="button" role="menuitem" onClick={run(onResetAll)} className={`${item} text-rose-300 hover:text-rose-200`}><Trash2 size={14} />Reset Application Data</button>
     </div>}
+  </div>;
+}
+
+/**
+ * Dashboard widget: each league's pick from Games of the Day. Uses preview mode, which never spends
+ * Odds API credits: it shows the last computed picks (the full page loads anything missing).
+ */
+function GamesOfDayWidget({ onGo }: { onGo: (page: string) => void }) {
+  const query = useQuery({ queryKey: ["games-of-the-day", "preview"], queryFn: () => api.gamesOfDay({ preview: true }), refetchInterval: 15 * 60_000, staleTime: 60_000 });
+  const short: Record<string, string> = { nba: "NBA", nfl: "NFL", mlb: "MLB", nhl: "NHL", ncaab: "NCAA" };
+  return <div className="mt-4 rounded-2xl border border-line bg-panel p-4 sm:p-5">
+    <div className="mb-3 flex items-center justify-between"><div className="flex items-center gap-2"><Flame size={16} className="text-lime" /><p className="text-sm font-semibold">Games of the Day</p></div><button type="button" onClick={() => onGo("Games of the Day")} className="text-[11px] font-semibold text-lime">View all <span>→</span></button></div>
+    {query.isLoading ? <p className="text-xs text-muted">Loading picks…</p> : <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-5">{(query.data?.leagues ?? []).map((league) => {
+      const pick = league.gameOfDay?.recommended ?? league.bestBets.overall;
+      return <button key={league.league} type="button" onClick={() => onGo("Games of the Day")} className="rounded-xl border border-line bg-[#0e1416] p-3 text-left hover:border-[#536048]">
+        <p className="text-[10px] font-bold tracking-wider text-lime">{short[league.league]} PICK</p>
+        {pick ? <><p className="mt-1 text-xs font-bold text-white">{pick.label} <span className="font-semibold text-muted">{pick.american > 0 ? `+${pick.american}` : pick.american}</span></p><p className="mt-0.5 truncate text-[10px] text-muted">{pick.game.label}</p><p className="mt-1 text-[10px] text-lime">{"★".repeat(pick.stars)}<span className="text-[#3a454a]">{"★".repeat(5 - pick.stars)}</span> <span className="text-muted">{pick.rating} · EV {(pick.ev * 100).toFixed(1)}%</span></p></>
+          : <p className="mt-1 text-[11px] text-muted">{league.status === "no_games" ? "No games on the slate" : "No qualifying pick"}</p>}
+      </button>;
+    })}</div>}
   </div>;
 }
 

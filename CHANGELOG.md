@@ -6,6 +6,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [3.1.0] - 2026-11-27
+
+### Added
+- **Games of the Day** (Research → Games of the Day, `/games-of-the-day`) for NBA, NFL, MLB, NHL and NCAA men's basketball: each league's Game of the Day (current line and total, model line and total, both teams' form, venue record, adjusted margin, league metrics, injuries and rest, recommended bet, reasoning, sportsbook comparison) and five best bets: overall, underdog, player prop, total and same game parlay. Every pick has EV, edge, win probability, confidence, risk, a ★–★★★★★ rating and Add to slip.
+- **Best Bet engine** (`betRankingEngine.ts`): expected value at the best price, edge over the price's implied probability, confidence (agreement of model and market, edge size, books, sample, line movement, injuries), risk (price length, props, parlays, thin markets) and ratings Elite / Strong / Solid / Lean / Pass. Negative-EV bets are always a Pass; large model–market disagreements are capped at Solid.
+- **Projection engine** (`projectionEngine.ts`): team strength from real ESPN team stats (scoring margin with small-sample shrinkage, last-10 form, home/away split, back-to-backs from yesterday's scoreboard, injury impact at 60%), normal margin and total model, calibration to each slate's market, log-odds blend with the no-vig price, and player prop projections from game logs.
+- **Player prop of the day** from real prop prices and game logs (projection, edge, EV, confidence, sportsbook). Props load on Refresh for each league's Game of the Day to save Odds API credits.
+- Dashboard **Games of the Day widget** (NBA, NFL, MLB, NHL and NCAA picks, View all) that never spends Odds API credits.
+- 15-minute automatic refresh, a manual Refresh button (3 a minute) and a Last updated time. Each league lists the model inputs it uses and the ones no current data source provides.
+- API: `GET /api/games-of-the-day`, `GET /api/games-of-the-day/:league` (`nba`, `nfl`, `mlb`, `nhl`, `ncaa`), with `refresh` and `preview`.
+
+### Changed
+- Research navigation: Odds screen, Stats, Injury report, Games of the Day, Live games, Market lab, Parlay builder, Pick analysis. The Research hub and Help center include Games of the Day.
+
 ## [3.0.0] - 2026-11-14
 
 SharpStats is a public research app: no login, sign-up, landing page or authentication. It opens straight to the dashboard.
