@@ -2,6 +2,14 @@
 
 One entry per completed task, newest first. Commit hashes refer to the feature branch commit; see `git log` for merges.
 
+## 2026-11-27 — Dependency audit fix and first production release since 1.7.0 (3.1.1)
+
+- **Feature:** Security patch; release pipeline unblocked
+- **Description:** Released 3.1.0 to `main` (tag `v3.1.0`); its Release and Deploy workflows failed at the CI dependency audit on a new high-severity advisory in `effect` (GHSA-7589-6fvf-x4pw) pulled in by `prisma` → `@prisma/config` (pinned 3.20.0). Added an npm override to `effect` 3.22.5 (keeps Prisma 7; npm's suggested fix downgraded to Prisma 6), re-resolved the lockfile with `npm update effect`, verified `npm audit --audit-level=high` passes, `prisma generate`, `npm ci`, lint, typecheck, 167 tests and the build. Released as 3.1.1.
+- **Files changed:** `package.json`, `package-lock.json`, `backend/package.json`, `frontend/package.json`, CHANGELOG, RELEASE_NOTES, DEVLOG.
+- **Commit hash:** 83c1dfe
+- **Version:** 3.1.1
+
 ## 2026-11-27 — Games of the Day and Best Bet engine (3.1.0)
 
 - **Feature:** Games of the Day for NBA, NFL, MLB, NHL and NCAAB: Game of the Day per league plus best overall, underdog, prop, total and same game parlay; dashboard widget
