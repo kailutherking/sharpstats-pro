@@ -1,11 +1,11 @@
 import express from "express";
 import cors from "cors";
-import cookieParser from "cookie-parser";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
-import authRoutes from "./routes/auth";
 import betRoutes from "./routes/bets";
 import analyticsRoutes from "./routes/analytics";
+import gamesOfDayRoutes from "./routes/gamesOfDay.routes";
+import rewardsRoutes from "./routes/rewards.routes";
 import bankrollRoutes from "./routes/bankroll";
 import oddsRoutes from "./routes/odds";
 import oddsPlatformRoutes from "./routes/odds.routes";
@@ -54,14 +54,16 @@ const allowedOrigins = new Set([
   ...(process.env.CLIENT_ORIGIN?.split(",").map((origin) => origin.trim()).filter(Boolean) ?? []),
 ]);
 app.use(cors({ origin: [...allowedOrigins], credentials: true }));
-app.use(cookieParser());
 app.use(express.json({ limit: "1mb" }));
-app.use("/api/auth", rateLimit({ windowMs: 15 * 60 * 1000, limit: 30 }), authRoutes);
+// No accounts: the API is public, so every client IP gets a request budget (route limits still apply).
+app.use("/api", rateLimit({ windowMs: 60 * 1000, limit: () => Number(process.env.API_RATE_LIMIT) || 1200, standardHeaders: true, legacyHeaders: false, message: { error: "Too many requests. Slow down and try again in a minute." } }));
 // /health is for platform health checks (Railway); /api/health stays for existing clients.
 app.get(["/health", "/api/health"], (_req, res) => res.json({ status: "ok", service: "sharpstats-backend" }));
 app.use("/api/bets", betRoutes);
 app.use("/api/analytics", analyticsRoutes);
 app.use("/api/bankroll", bankrollRoutes);
+app.use("/api/rewards", rewardsRoutes);
+app.use("/api/games-of-the-day", gamesOfDayRoutes);
 app.use("/api/ncaa", ncaaRoutes);
 app.use("/api/bet-slip", betSlipRouter);
 app.use("/api/open-bets", openBetsRouter);

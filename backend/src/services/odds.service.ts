@@ -903,7 +903,7 @@ export async function getClv(userId: number) {
   }>(
     `SELECT id, sport, league, event, event_id, market_key, selection, team_player, line_value::text, odds::text, closing_odds::text,
             sportsbook, result, bet_date, stake::text
-     FROM bets WHERE user_id=$1 AND bet_date > NOW() - INTERVAL '120 days' ORDER BY bet_date DESC LIMIT 300`,
+     FROM counted_bets WHERE user_id=$1 AND bet_date > NOW() - INTERVAL '120 days' ORDER BY bet_date DESC LIMIT 300`,
     [userId],
   );
   const rows = result.rows.map((bet) => {

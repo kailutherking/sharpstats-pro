@@ -37,9 +37,9 @@ export function SimWagers() {
 
   return <div className="mb-4 overflow-hidden rounded-2xl border border-line bg-panel">
     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
-      <div><p className="text-sm font-semibold">Simulated wagers <span className="ml-1 rounded bg-amber-400/10 px-1.5 py-0.5 text-[9px] font-bold tracking-wider text-amber-300">NO REAL MONEY</span></p><p className="mt-1 text-[11px] text-muted">Placed from the bet slip, staked from your bankroll and graded automatically from final scores.</p></div>
+      <div><p className="text-sm font-semibold">Your bets <span className="ml-1 rounded bg-amber-400/10 px-1.5 py-0.5 text-[9px] font-bold tracking-wider text-amber-300">NO REAL MONEY</span></p><p className="mt-1 text-[11px] text-muted">Placed from the bet slip, staked from your bankroll and graded automatically from final scores.</p></div>
       <div className="flex items-center gap-2">
-        <div className="flex rounded-lg border border-line p-0.5 text-[11px]">{(["open", "settled"] as const).map((value) => <button key={value} type="button" onClick={() => setTab(value)} aria-pressed={tab === value} className={`rounded-md px-3 py-1.5 capitalize ${tab === value ? "bg-[#202b24] font-semibold text-lime" : "text-muted hover:text-white"}`}>{value === "open" ? `Open (${openQuery.data?.wagers.length ?? 0})` : "Settled"}</button>)}</div>
+        <div className="flex rounded-lg border border-line p-0.5 text-[11px]">{(["open", "settled"] as const).map((value) => <button key={value} type="button" onClick={() => setTab(value)} aria-pressed={tab === value} className={`rounded-md px-3 py-1.5 capitalize ${tab === value ? "bg-[#202b24] font-semibold text-lime" : "text-muted hover:text-white"}`}>{value === "open" ? `Pending (${openQuery.data?.wagers.length ?? 0})` : "Settled"}</button>)}</div>
         <button type="button" onClick={() => void grade()} disabled={busy === "grade"} className="flex items-center gap-1.5 rounded-lg border border-line px-3 py-2 text-[11px] hover:border-lime hover:text-lime disabled:opacity-50"><RefreshCw size={12} className={busy === "grade" ? "animate-spin" : ""} />Grade now</button>
       </div>
     </div>
@@ -48,7 +48,7 @@ export function SimWagers() {
         .map(([label, value]) => <div key={label} className="bg-panel px-5 py-3"><p className="text-[10px] text-muted">{label}</p><p className="mt-1 font-semibold">{value}</p></div>)}
     </div>}
     {message && <p className="border-b border-line px-5 py-2.5 text-xs text-muted">{message}</p>}
-    {!wagers.length ? <p className="px-5 py-8 text-center text-xs text-muted">{tab === "open" ? "No open simulated wagers. Add selections to the bet slip from the Odds screen." : "No settled simulated wagers yet."}</p>
+    {!wagers.length ? <p className="px-5 py-8 text-center text-xs text-muted">{tab === "open" ? "No pending bets. Pick a price above to place your first simulated bet." : "No settled bets yet. Bets are graded automatically when their games go final."}</p>
       : <ul className="divide-y divide-line">{wagers.map((wager) => <li key={wager.id} className="px-5 py-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
@@ -71,8 +71,8 @@ export function SimWagers() {
         </div>
         {(wager.canVoid || wager.canSettle) && <div className="mt-3 flex flex-wrap items-center gap-2 text-[11px]">
           {wager.canVoid && <button type="button" disabled={busy === wager.id} onClick={() => void run(wager.id, async () => { await api.voidWager(wager.id); return "Wager cancelled. The stake is back in your bankroll."; })} className="rounded-md border border-line px-2.5 py-1.5 hover:border-rose-400 hover:text-rose-300 disabled:opacity-50">Cancel &amp; refund</button>}
-          {wager.canSettle && <><span className="text-muted">{wager.betType === "future" ? "Futures settle when the market is decided:" : "Not graded automatically. Settle as:"}</span>
-            {(["won", "lost", "push"] as const).map((result) => <button key={result} type="button" disabled={busy === wager.id} onClick={() => void run(wager.id, async () => { await api.settleWager(wager.id, result); return `Wager settled as ${result}.`; })} className="rounded-md border border-line px-2.5 py-1.5 capitalize hover:border-lime hover:text-lime disabled:opacity-50">{result}</button>)}</>}
+          {wager.canSettle && <><span className="text-muted">{wager.betType === "future" ? "Futures aren't graded automatically yet." : "The grader couldn't match this game."}</span>
+            <button type="button" disabled={busy === wager.id} onClick={() => void run(wager.id, async () => { await api.settleWager(wager.id, "push"); return "Stake refunded to your bankroll."; })} className="rounded-md border border-line px-2.5 py-1 hover:border-lime hover:text-lime disabled:opacity-50">Refund stake</button></>}
         </div>}
       </li>)}</ul>}
   </div>;

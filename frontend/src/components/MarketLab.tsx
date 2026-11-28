@@ -5,7 +5,7 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { api } from "../lib/api";
-import type { Bet, OddsMovement, ResearchData, ResearchQuote } from "../lib/types";
+import type { OddsMovement, ResearchData, ResearchQuote } from "../lib/types";
 
 type View = "Best odds" | "Positive EV" | "Arbitrage" | "Player props" | "Line movement";
 const views: View[] = ["Best odds", "Positive EV", "Arbitrage", "Player props", "Line movement"];
@@ -19,7 +19,7 @@ const sports = [
 const money = (value: number) => `${value < 0 ? "-" : ""}$${Math.abs(value).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const pct = (value: number) => `${value >= 0 ? "+" : ""}${(value * 100).toFixed(2)}%`;
 
-export function MarketLab({ onTrack, onGraded }: { onTrack: (bet: Partial<Bet>) => void; onGraded: () => void }) {
+export function MarketLab() {
   const [view, setView] = useState<View>("Best odds");
   const [sport, setSport] = useState(sports[0]!.key);
   const [includeProps, setIncludeProps] = useState(false);
@@ -31,7 +31,6 @@ export function MarketLab({ onTrack, onGraded }: { onTrack: (bet: Partial<Bet>) 
   const [marketFilter, setMarketFilter] = useState("all");
   const [bookFilter, setBookFilter] = useState("all");
   const [modelMessage, setModelMessage] = useState("");
-  const [gradeMessage, setGradeMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [loadedAt, setLoadedAt] = useState<Date | null>(null);
@@ -89,16 +88,6 @@ export function MarketLab({ onTrack, onGraded }: { onTrack: (bet: Partial<Bet>) 
     return new Map(rows.map((row) => [row.key, row.raw * scale]));
   }, [positiveEv, risk]);
 
-  async function autoGrade() {
-    setGradeMessage("");
-    try {
-      const result = await api.gradeBets();
-      setGradeMessage(result.message ?? `Graded ${result.graded} bets; ${result.pending} remain pending.`);
-      onGraded();
-    } catch (issue) {
-      setGradeMessage(issue instanceof Error ? issue.message : "Automatic grading failed.");
-    }
-  }
 
   const oddsAvailable = data?.source === "The Odds API";
   return (
@@ -134,10 +123,8 @@ export function MarketLab({ onTrack, onGraded }: { onTrack: (bet: Partial<Bet>) 
         </div>
         <div className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-panel p-4">
           <div><p className="text-[10px] text-muted">PORTFOLIO RISK BUDGET</p><p className="mt-1 font-display text-xl font-bold">{money(risk?.availableRiskBudget ?? 0)}</p><p className="mt-1 text-[10px] text-muted">5% cap less open exposure</p></div>
-          <button onClick={() => void autoGrade()} className="rounded-lg border border-line px-3 py-2 text-[10px] font-semibold hover:border-lime hover:text-lime">Grade settled</button>
         </div>
       </div>
-      {gradeMessage && <p className="mb-4 rounded-lg border border-line bg-panel px-4 py-3 text-xs text-muted">{gradeMessage}</p>}
       {error && <div className="mb-4 rounded-xl border border-rose-900/60 bg-rose-950/30 px-4 py-3 text-sm text-rose-300">{error}<button onClick={() => void refresh()} className="ml-3 underline">Retry</button></div>}
 
       <div className="overflow-hidden rounded-2xl border border-line bg-panel">
@@ -161,7 +148,6 @@ export function MarketLab({ onTrack, onGraded }: { onTrack: (bet: Partial<Bet>) 
                 lines={filteredLines}
                 showEv={view === "Positive EV" || view === "Player props"}
                 allocations={allocations}
-                onTrack={(line) => onTrack(toBet(line))}
               />
             </div>}
         {!oddsAvailable && !error && <div className="border-t border-line px-5 py-3 text-[10px] text-muted">{data?.source === "provider_empty" ? "No events currently returned for this sport. Try another league or refresh later." : "Live odds require ODDS_API_KEY in the project .env; no sample prices are presented as live market data."}</div>}
@@ -175,32 +161,14 @@ function quoteKey(line: ResearchQuote): string {
   return `${line.eventId}|${line.market}|${line.point ?? ""}|${line.outcome}`;
 }
 
-function toBet(line: ResearchQuote): Partial<Bet> {
-  const betType = line.market.startsWith("player_") ? "Player Props" :
-    line.market === "spreads" ? "Spread" : line.market === "totals" ? "Over/Under" : "Moneyline";
-  return {
-    sport: line.sport,
-    league: line.sport,
-    event: line.event,
-    bet_type: betType,
-    team_player: line.outcome,
-    selection: line.outcome,
-    odds: line.decimalOdds,
-    sportsbook: line.sportsbook,
-    market_key: line.market,
-    line_value: line.point ?? null,
-    event_id: line.eventId,
-    closing_odds: null,
-  };
-}
 
 function Metric({ label, value, note, icon }: { label: string; value: string; note: string; icon: ReactNode }) {
   return <div className="rounded-2xl border border-line bg-panel p-4"><div className="flex items-center justify-between text-muted"><span className="text-[10px]">{label}</span><span className="text-lime">{icon}</span></div><p className="mt-3 font-display text-2xl font-bold">{value}</p><p className="mt-1 text-[10px] text-muted">{note}</p></div>;
 }
 
-function MarketTable({ lines, showEv, allocations, onTrack }: { lines: ResearchQuote[]; showEv: boolean; allocations: Map<string, number>; onTrack: (line: ResearchQuote) => void }) {
+function MarketTable({ lines, showEv, allocations }: { lines: ResearchQuote[]; showEv: boolean; allocations: Map<string, number> }) {
   if (!lines.length) return <EmptyState text="No matching live quotes. Configure a provider key, choose another sport, or refresh markets." />;
-  return <div className="overflow-x-auto"><table className="w-full min-w-[1020px] text-left"><thead><tr className="text-[9px] tracking-wider text-muted"><th className="px-5 py-3">EVENT / PICK</th><th className="px-3 py-3">MARKET</th><th className="px-3 py-3">BEST BOOK</th><th className="px-3 py-3">ODDS</th><th className="px-3 py-3">NO-VIG FAIR</th><th className="px-3 py-3">MODEL P</th>{showEv && <><th className="px-3 py-3">EDGE / EV</th><th className="px-3 py-3">¼ KELLY</th></>}<th className="px-3 py-3">MOVE</th><th className="px-5 py-3"></th></tr></thead><tbody>{lines.slice(0, 250).map((line) => {
+  return <div className="overflow-x-auto"><table className="w-full min-w-[1020px] text-left"><thead><tr className="text-[9px] tracking-wider text-muted"><th className="px-5 py-3">EVENT / PICK</th><th className="px-3 py-3">MARKET</th><th className="px-3 py-3">BEST BOOK</th><th className="px-3 py-3">ODDS</th><th className="px-3 py-3">NO-VIG FAIR</th><th className="px-3 py-3">MODEL P</th>{showEv && <><th className="px-3 py-3">EDGE / EV</th><th className="px-3 py-3">¼ KELLY</th></>}<th className="px-5 py-3">MOVE</th></tr></thead><tbody>{lines.slice(0, 250).map((line) => {
     const edge = line.expectedValue;
     const delta = line.movement;
     return <tr key={quoteKey(line)} className="border-t border-line text-xs">
@@ -211,7 +179,6 @@ function MarketTable({ lines, showEv, allocations, onTrack }: { lines: ResearchQ
       <td className="px-3 py-3.5">{line.calibratedProbability === null ? <span className="text-muted">Need 50+ bets</span> : <span className="text-sky-300">{(line.calibratedProbability * 100).toFixed(1)}%</span>}</td>
       {showEv && <><td className={`px-3 py-3.5 ${edge !== null && edge > 0 ? "text-lime" : "text-muted"}`}>{edge === null || line.bookCount < 2 ? "—" : pct(edge)}</td><td className="px-3 py-3.5 text-muted">{allocations.has(quoteKey(line)) ? money(allocations.get(quoteKey(line))!) : "—"}</td></>}
       <td className="px-3 py-3.5">{delta === null ? <span className="text-muted">Collecting</span> : <span className={delta > 0 ? "text-lime" : delta < 0 ? "text-rose-400" : "text-muted"}>{delta > 0 ? <ArrowUp className="inline" size={12} /> : delta < 0 ? <ArrowDown className="inline" size={12} /> : null} {delta > 0 ? "+" : ""}{delta.toFixed(2)}</span>}</td>
-      <td className="px-5 py-3.5 text-right"><button onClick={() => onTrack(line)} className="rounded-md border border-line px-2.5 py-1.5 text-[10px] hover:border-lime hover:text-lime">Track</button></td>
     </tr>;
   })}</tbody></table></div>;
 }

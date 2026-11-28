@@ -6,6 +6,105 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [3.1.0] - 2026-11-27
+
+### Added
+- **Games of the Day** (Research → Games of the Day, `/games-of-the-day`) for NBA, NFL, MLB, NHL and NCAA men's basketball: each league's Game of the Day (current line and total, model line and total, both teams' form, venue record, adjusted margin, league metrics, injuries and rest, recommended bet, reasoning, sportsbook comparison) and five best bets: overall, underdog, player prop, total and same game parlay. Every pick has EV, edge, win probability, confidence, risk, a ★–★★★★★ rating and Add to slip.
+- **Best Bet engine** (`betRankingEngine.ts`): expected value at the best price, edge over the price's implied probability, confidence (agreement of model and market, edge size, books, sample, line movement, injuries), risk (price length, props, parlays, thin markets) and ratings Elite / Strong / Solid / Lean / Pass. Negative-EV bets are always a Pass; large model–market disagreements are capped at Solid.
+- **Projection engine** (`projectionEngine.ts`): team strength from real ESPN team stats (scoring margin with small-sample shrinkage, last-10 form, home/away split, back-to-backs from yesterday's scoreboard, injury impact at 60%), normal margin and total model, calibration to each slate's market, log-odds blend with the no-vig price, and player prop projections from game logs.
+- **Player prop of the day** from real prop prices and game logs (projection, edge, EV, confidence, sportsbook). Props load on Refresh for each league's Game of the Day to save Odds API credits.
+- Dashboard **Games of the Day widget** (NBA, NFL, MLB, NHL and NCAA picks, View all) that never spends Odds API credits.
+- 15-minute automatic refresh, a manual Refresh button (3 a minute) and a Last updated time. Each league lists the model inputs it uses and the ones no current data source provides.
+- API: `GET /api/games-of-the-day`, `GET /api/games-of-the-day/:league` (`nba`, `nfl`, `mlb`, `nhl`, `ncaa`), with `refresh` and `preview`.
+
+### Changed
+- Research navigation: Odds screen, Stats, Injury report, Games of the Day, Live games, Market lab, Parlay builder, Pick analysis. The Research hub and Help center include Games of the Day.
+
+## [3.0.0] - 2026-11-14
+
+SharpStats is a public research app: no login, sign-up, landing page or authentication. It opens straight to the dashboard.
+
+### Added
+- **Anonymous local profiles.** On first visit the browser creates a random device ID (localStorage) and sends it as `X-SharpStats-Device`; the API creates a profile with a $500 bankroll and $0 rewards on the first request and keeps the bankroll, bets, rewards, favorites, followed teams and players and preferences under it. Only a SHA-256 hash of the ID is stored.
+- **Profile menu** (avatar): Settings, Preferences, Theme, Reset Bankroll and Reset Application Data. Settings has a "Your data" section with both resets.
+- `POST /api/bankroll/reset` (back to $500; deletes wagers, slips, ledger and rewards; favorites and preferences stay) and `DELETE /api/profile` (deletes the profile and everything tied to it; the browser then starts a new one).
+- **Path routing:** `/overview`, `/bets`, `/analytics`, `/community`, `/research`, `/odds`, `/stats`, `/injury-report`, `/live-games`, `/market-lab`, `/parlay-builder`, `/pick-analysis`, `/bankroll`, `/settings`. `/`, `/dashboard` and unknown paths open `/overview`; old `#hash` links redirect. `frontend/vercel.json` rewrites page paths to `index.html` (nginx already did).
+- Dashboard shortcuts to Odds (sportsbooks with live prices), Stats and Injury report (key injuries across the leagues).
+- A per-IP request budget across `/api` (`API_RATE_LIMIT`, default 1200 a minute) and a cap of 30 new profiles per IP per hour, since the API is now public.
+- Migration `007_anonymous_profiles.sql`: `users.device_hash`; email and password become optional; refresh tokens cleared.
+
+### Changed
+- Every API route takes the device header instead of a bearer token (missing or malformed: 400, never 401).
+- A new profile's first day has no daily visit reward, so first launch shows exactly $500 and $0 rewards. The reward is labelled "Daily visit".
+- Settings edits a display name; email is gone. A warning appears when the browser can't save site data (private window).
+
+### Removed
+- Login, register, sign-out, the auth loading gate, token storage, refresh logic, 401 handling and the auth store.
+- API: `POST /auth/register`, `/auth/login`, `/auth/refresh`, `/auth/logout`, `GET /auth/me`; JWT verification; refresh cookies.
+- The demo account and its seed; `JWT_SECRET`, `JWT_EXPIRES_IN`, `DEMO_EMAIL`, `DEMO_PASSWORD` settings; the `jsonwebtoken`, `bcryptjs` and `cookie-parser` dependencies.
+
+## [2.0.0] - 2026-11-14
+
+SharpStats becomes a sports research game with a simulated bankroll economy. Every visible metric now comes from real sportsbook, stats, injury and game data or from the user's own activity.
+
+### Added
+- **Simulated bankroll economy.** Every account starts with $500 of virtual bankroll (not real money, not withdrawable). Rewards: daily login $50; opening one of today's live games $100 (5 a day, $500 max); Stats, Injury report and Odds screen $25 each a day; player research $25; prop research $25; market tools (+EV, arbitrage, Market lab) $25; following a team or player $10 (once per item, 5 a day). Days reset at midnight US Eastern.
+- Anti-abuse: rewards are recorded by the server when the real data is served (never claimed by the browser), unique per user, activity, day and item, with daily caps, a per-user database lock, live-game checks (the game must be today's or in progress) and once-per-item follow rewards.
+- **Daily missions:** view 3 live games (+$75), research 2 player props (+$50), visit the Injury Report (+$25), check the Odds Screen (+$25).
+- **Research** page (Workspace): every research tool with what it earns, today's earning limits, missions and reward history (date, time, item, amount).
+- **Make A Bet** page (replaces Bet tracker): real moneyline, spread and total prices for every league, one tap to the bet slip, shortcuts to player props, alternate lines and NCAA futures, pending and settled bets, bet history with search, filters and Share pick.
+- Bet slip: current bankroll, available funds, wager, potential return, payout, risk level (Low / Moderate / High / Very high) and a Place Bet → Confirm Bet step.
+- **Live games** page in Research, with its own league picker (moved out of Stats).
+- **Dashboard** (replaces the setup checklist): current bankroll, open bets, today's activity, live games available, daily missions, research rewards earned, bankroll growth chart and performance stats.
+- Analytics from real wagers: ROI, win rate, units won/lost, best sport, best market, best sportsbook, longest and current win streak, biggest win, biggest loss.
+- Tailing a community pick adds the same selection to your bet slip (open single simulated picks before their start).
+- Reward toasts and live balance updates over the realtime stream.
+- API: `GET /api/rewards`. `GET /api/analytics/summary` adds `settled_bets`, `total_bets`, `longest_win_streak`, `current_streak`, `biggest_win`, `biggest_loss`, `best_sport`, `best_market`, `best_sportsbook`, `rewards_earned`, `available`. `GET /api/bets` rows add `cancelled`. Pick views add `tail`. `GET /api/odds` accepts `context=slip`.
+- Migration `005_bankroll_economy.sql`: `bankroll_rewards`, `archived_bets`, `archived_posts`, `archived_comments`, `archived_reactions`, the `reward` ledger kind, $500 / $10 bankroll defaults. Migration `006_counted_bets.sql`: the `counted_bets` view.
+
+### Changed
+- Navigation: Workspace (Overview, Make A Bet, Analytics, Community, Research), Research (Odds screen, Stats, Injury report, Live games, Market lab, Parlay builder, Pick analysis), Tools (Bankroll, Settings). Old `#bet-tracker` links and stored notifications open Make A Bet.
+- The balance is `$500 + settled simulated P/L + research rewards`. The bankroll curve and ledger include rewards. Bankroll settings keep only unit size (default $10).
+- Analytics, CLV and the bankroll curve ignore wagers cancelled before the start; history labels them "Cancelled".
+- The demo account is created clean: $500, no history. The sign-in form is no longer prefilled with demo credentials.
+- Parlay builder is a calculator that points to the bet slip for real parlays. Pick analysis sizes against your available bankroll.
+- Empty states replace zero values across the dashboard, Analytics, Make A Bet and the slip ("No betting history yet", "No bets placed yet", …).
+
+### Removed
+- Manual bet logging, editing, deleting and self-reported results; CSV import; the manual score grader; Market lab's Track and Grade settled actions; the Odds screen's Track (+) action.
+- Every export: bet CSV, Excel and PDF reports, and CSV export on the Odds screen, Stats (tables and player game logs) and Injury report. The `exceljs` and `pdfkit` dependencies.
+- API: `POST /bets`, `PATCH /bets/:id`, `DELETE /bets/:id`, `POST /bets/import`, `POST /bets/grade`, `GET /bets/export`, `GET /bets/report/:format`. `PUT /bankroll` no longer accepts `starting_bankroll`.
+- Demo sample bets, the demo $2,500 bankroll and the onboarding checklist.
+
+### Fixed
+- **Free-money exploit:** a simulated futures wager could be marked "won" right after it was placed. `POST /open-bets/:id/settle` now accepts only `push` (refund); `won` and `lost` return 403.
+- A cancelled wager counted as a graded bet in ROI, win rate and settled stake.
+
+## [1.8.0] - 2026-11-14
+
+### Added
+- Edit and delete manual bets from the Bet tracker (pencil and trash on each row, delete asks first). The bet form opens in edit mode with every field filled. Simulated wagers are marked "SIM" and stay read-only.
+- "Log parlay to bet tracker" in the Parlay builder: opens the bet form with combined odds, stake, the legs as the event and a per-leg breakdown in notes.
+- Page URLs: the current page is kept in the URL hash (`#bet-tracker`, `#odds-screen`, …). Refresh keeps your page, Back/Forward work, and deep links survive sign-in.
+- Help center panel from the footer, with a guide to each page, keyboard shortcuts and responsible-gambling resources.
+- ⌘K / Ctrl+K focuses bet search, as the header badge shows.
+- Full-application audit report: `docs/APP_AUDIT.md`.
+
+### Changed
+- Light mode now covers every surface, pill, border and secondary text color, uses a darker green for text on light backgrounds, and is remembered between visits.
+- Typing in the header search from any page opens the Bet tracker with the results.
+- The Overview greeting follows the time of day. The footer shows the current year. The sidebar shows a red down arrow and "loss" when all-time results are negative.
+- The bet form sends the chosen date as an ISO timestamp, so servers running in UTC store the time the user picked.
+- LAN development no longer needs `VITE_API_URL`. Docs now say to leave it unset (the frontend uses the page's host).
+
+### Fixed
+- **Settling or editing a bet no longer wipes its other fields.** `PATCH /api/bets/:id` reset the bet date, bet type, market, league, pick, selection, line and notes whenever they weren't in the request (Zod 4 applies defaults inside `.partial()`). Only the fields sent are changed now.
+- Saving all five favorite sports in Community settings failed ("Too big: expected array to have <=4 items"). The limit now matches the number of leagues.
+- Tailing a community pick kept its "Tailed @handle" note. The bet form now also prefills closing odds, result and date from a draft.
+- The Bankroll form could show and save placeholder values ($1,000 / $25) when opened before the bankroll had loaded.
+- The footer "Help center" button did nothing.
+- The floating Bet slip button covered the footer links on desktop.
+
 ## [1.7.0] - 2026-11-10
 
 ### Added

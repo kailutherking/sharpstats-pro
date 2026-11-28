@@ -2,8 +2,8 @@ import { Router, type NextFunction, type Response } from "express";
 import rateLimit from "express-rate-limit";
 import { z } from "zod";
 import { pool } from "../db/pool";
-import { requireAuth } from "../middleware/auth";
-import type { AuthRequest } from "../types";
+import { requireProfile } from "../middleware/profile";
+import type { ProfileRequest } from "../types";
 import { LEAGUES, type League } from "../providers/espnStats";
 import { NotFoundError } from "../services/stats.service";
 import { follow, followList, getMe, getProfile, HandleTakenError, recordVisit, searchProfiles, updateProfile } from "../services/social/profile.service";
@@ -13,10 +13,10 @@ import { leaderboard, sportsbookLeaderboard } from "../services/social/leaderboa
 import { achievementsFor } from "../services/social/gamification.service";
 
 const router = Router();
-router.use(requireAuth);
+router.use(requireProfile);
 
 /** Posting, commenting and reacting are rate limited per user to keep spam out. */
-const writeLimit = rateLimit({ windowMs: 60_000, limit: 30, standardHeaders: true, legacyHeaders: false, keyGenerator: (req) => String((req as AuthRequest).user?.id ?? req.ip), message: { error: "Slow down a little: too many actions in a minute." } });
+const writeLimit = rateLimit({ windowMs: 60_000, limit: 30, standardHeaders: true, legacyHeaders: false, keyGenerator: (req) => String((req as ProfileRequest).user?.id ?? req.ip), message: { error: "Slow down a little: too many actions in a minute." } });
 
 const handleSchema = z.string().trim().toLowerCase().regex(/^[a-z0-9_]{3,30}$/, "Handles are 3–30 letters, numbers or underscores");
 const visibility = z.enum(["public", "followers", "private"]).default("public");
@@ -29,7 +29,7 @@ function fail(error: unknown, res: Response, next: NextFunction) {
   next(error);
 }
 
-const wrap = (handler: (req: AuthRequest, res: Response) => Promise<unknown>) => (req: AuthRequest, res: Response, next: NextFunction) => {
+const wrap = (handler: (req: ProfileRequest, res: Response) => Promise<unknown>) => (req: ProfileRequest, res: Response, next: NextFunction) => {
   handler(req, res).catch((error: unknown) => fail(error, res, next));
 };
 
@@ -43,7 +43,7 @@ router.put("/me", writeLimit, wrap(async (req, res) => {
     handle: handleSchema.optional(),
     bio: z.string().trim().max(280).optional(),
     avatarUrl: z.string().url().max(500).startsWith("https://").nullable().optional(),
-    favoriteSports: z.array(z.enum(LEAGUES as [League, ...League[]])).max(4).optional(),
+    favoriteSports: z.array(z.enum(LEAGUES as [League, ...League[]])).max(LEAGUES.length).optional(),
     isPublic: z.boolean().optional(),
     onboardingDismissed: z.boolean().optional(),
   }).parse(req.body);

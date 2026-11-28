@@ -1,7 +1,7 @@
 import type { NextFunction, Response } from "express";
 import { z } from "zod";
 import { pool } from "../db/pool";
-import type { AuthRequest } from "../types";
+import type { ProfileRequest } from "../types";
 import { OddsProviderError } from "../providers/theOddsApi";
 import { ODDS_SPORTS, type OddsSport } from "../services/oddsCatalog";
 import { ALERT_TYPES, createRule, deleteRule, listAlerts, updateRule } from "../services/oddsAlerts.service";
@@ -61,8 +61,8 @@ function invalid(res: Response, error: z.ZodError): void {
   res.status(400).json({ error: error.issues[0]?.message ?? "Invalid request", details: error.issues.map((issue) => ({ path: issue.path.join("."), message: issue.message })) });
 }
 
-function handle<T>(schema: z.ZodType<T>, source: "query" | "body", run: (input: T, req: AuthRequest, res: Response) => Promise<void>) {
-  return async (req: AuthRequest, res: Response, next: NextFunction) => {
+function handle<T>(schema: z.ZodType<T>, source: "query" | "body", run: (input: T, req: ProfileRequest, res: Response) => Promise<void>) {
+  return async (req: ProfileRequest, res: Response, next: NextFunction) => {
     const parsed = schema.safeParse(source === "query" ? req.query : req.body);
     if (!parsed.success) {
       invalid(res, parsed.error);

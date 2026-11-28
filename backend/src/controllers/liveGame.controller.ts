@@ -1,7 +1,9 @@
 import type { NextFunction, Response } from "express";
+import { isInProgress } from "../providers/espnLive";
+import { rewardDay, track } from "../services/rewards.service";
 import { z } from "zod";
 import { LEAGUES, StatsProviderError, type League } from "../providers/espnStats";
-import type { AuthRequest } from "../types";
+import type { ProfileRequest } from "../types";
 import { getLiveGame, getLivePlayer, listLiveGames } from "../services/liveGame.service";
 import { NotFoundError } from "../services/stats.service";
 
@@ -36,7 +38,7 @@ function league(value: unknown, res: Response): League | null {
   return parsed.data;
 }
 
-export async function liveGames(req: AuthRequest, res: Response, next: NextFunction) {
+export async function liveGames(req: ProfileRequest, res: Response, next: NextFunction) {
   const sport = league(req.query.league, res);
   if (!sport) return;
   try {
@@ -46,7 +48,7 @@ export async function liveGames(req: AuthRequest, res: Response, next: NextFunct
   }
 }
 
-export async function liveGame(req: AuthRequest, res: Response, next: NextFunction) {
+export async function liveGame(req: ProfileRequest, res: Response, next: NextFunction) {
   const sport = league(req.query.league, res);
   if (!sport) return;
   const id = idSchema.safeParse(req.params.id);
@@ -55,13 +57,18 @@ export async function liveGame(req: AuthRequest, res: Response, next: NextFuncti
     return;
   }
   try {
-    res.json(await getLiveGame(sport, id.data, { force: req.query.refresh === "true" }));
+    const detail = await getLiveGame(sport, id.data, { force: req.query.refresh === "true" });
+    res.json(detail);
+    // Opening one of today's games (or one in progress) earns the live game reward, once per game per day.
+    if (isInProgress(detail.game.status) || rewardDay(new Date(detail.game.startTime)) === rewardDay()) {
+      track(req.user?.id, "live_game", `${sport}:${id.data}`, { league: sport, label: `Live game: ${detail.game.name}`.slice(0, 200) });
+    }
   } catch (error) {
     handleError(error, res, next);
   }
 }
 
-export async function livePlayer(req: AuthRequest, res: Response, next: NextFunction) {
+export async function livePlayer(req: ProfileRequest, res: Response, next: NextFunction) {
   const id = idSchema.safeParse(req.params.id);
   const query = playerQuery.safeParse({ ...req.query, league: typeof req.query.league === "string" ? req.query.league.toLowerCase() : req.query.league });
   if (!id.success || !query.success) {
@@ -69,7 +76,10 @@ export async function livePlayer(req: AuthRequest, res: Response, next: NextFunc
     return;
   }
   try {
-    res.json(await getLivePlayer(query.data.league, query.data.gameId, id.data, { stat: query.data.stat, line: query.data.line }));
+    const player = await getLivePlayer(query.data.league, query.data.gameId, id.data, { stat: query.data.stat, line: query.data.line });
+    res.json(player);
+    // The live player tracker projects a player against a prop line: counts as prop research.
+    track(req.user?.id, "prop_research", `${query.data.gameId}|${id.data}|${query.data.stat ?? "default"}`, { league: query.data.league });
   } catch (error) {
     handleError(error, res, next);
   }

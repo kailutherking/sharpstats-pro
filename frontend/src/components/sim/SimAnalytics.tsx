@@ -38,8 +38,8 @@ export function SimAnalytics() {
     <div className="mt-4 grid gap-4 lg:grid-cols-2">
       <div className="rounded-2xl border border-line bg-panel p-5"><p className="text-sm font-semibold">Profit curve</p><p className="mb-3 mt-1 text-[11px] text-muted">Cumulative profit of settled simulated wagers</p>
         <CurveChart id="simProfit" name="Cumulative P/L" signed empty="Settle a simulated wager to start the profit curve." points={data.profitCurve.map((point) => ({ label: day(point.date), value: point.cumulative }))} /></div>
-      <div className="rounded-2xl border border-line bg-panel p-5"><p className="text-sm font-semibold">Bankroll curve</p><p className="mb-3 mt-1 text-[11px] text-muted">Settled bankroll after each day's results (all tracked bets)</p>
-        <CurveChart id="simBankroll" name="Bankroll" empty="Your bankroll curve appears after the first graded bet." points={(history.data?.curve ?? []).map((point) => ({ label: day(point.date), value: point.bankroll }))} /></div>
+      <div className="rounded-2xl border border-line bg-panel p-5"><p className="text-sm font-semibold">Bankroll curve</p><p className="mb-3 mt-1 text-[11px] text-muted">Bankroll at the end of each day: graded wagers plus research rewards</p>
+        <CurveChart id="simBankroll" name="Bankroll" empty="Your bankroll curve appears after your first reward or graded bet." points={(history.data?.curve ?? []).map((point) => ({ label: day(point.date), value: point.bankroll }))} /></div>
     </div>
     <div className="mt-4 grid gap-4 lg:grid-cols-2">
       <GroupTable title="Sport ROI" rows={data.bySport} empty="No settled simulated wagers yet." />
@@ -65,7 +65,7 @@ export function BankrollLedger() {
     </div>
     <div className="mt-4 grid gap-4 lg:grid-cols-[1fr_1fr]">
       <div className="rounded-2xl border border-line bg-panel p-5"><p className="text-sm font-semibold">Bankroll growth</p><p className="mb-3 mt-1 text-[11px] text-muted">Settled bankroll by day</p>
-        <CurveChart id="bankrollGrowth" name="Bankroll" empty="Your bankroll curve appears after the first graded bet." points={data.curve.map((point) => ({ label: day(point.date), value: point.bankroll }))} /></div>
+        <CurveChart id="bankrollGrowth" name="Bankroll" empty="Your bankroll curve appears after your first reward or graded bet." points={data.curve.map((point) => ({ label: day(point.date), value: point.bankroll }))} /></div>
       <div className="overflow-hidden rounded-2xl border border-line bg-panel"><div className="border-b border-line px-5 py-4"><p className="text-sm font-semibold">Bankroll transactions</p><p className="mt-1 text-[11px] text-muted">Simulated stakes, payouts, refunds and adjustments</p></div>
         {!data.transactions.length ? <p className="px-5 py-6 text-xs text-muted">No transactions yet. Placing a simulated wager reserves its stake here.</p>
           : <ul className="max-h-[300px] divide-y divide-line overflow-y-auto">{data.transactions.map((row) => <li key={row.id} className="flex items-center justify-between gap-3 px-5 py-3 text-xs">

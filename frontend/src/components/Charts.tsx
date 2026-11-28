@@ -28,7 +28,7 @@ export function PerformanceChart({ performance, period }: { performance: Perform
             <Area type="monotone" dataKey="balance" stroke="#c5f467" strokeWidth={2.5} fill="url(#profitFill)" activeDot={{ r: 4, fill: "#c5f467", stroke: "#11171b", strokeWidth: 2 }} />
           </AreaChart>
         </ResponsiveContainer>
-      ) : <div className="flex h-full items-center justify-center text-sm text-muted">Log settled bets to see your performance.</div>}
+      ) : <div className="flex h-full items-center justify-center text-sm text-muted">Your profit chart appears after your first graded bet.</div>}
     </div>
   );
 }

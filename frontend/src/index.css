@@ -26,3 +26,40 @@ button { cursor: pointer; }
 .light-mode [class~="bg-[#0e1316]"] { background-color: #fff; }
 .light-mode [class~="bg-[#20292e]"] { background-color: #e7ece7; }
 .light-mode [class~="text-[#d9e0dc]"] { color: #34413a; }
+/* Remaining dark surfaces, pills and secondary text used across feature pages. */
+.light-mode [class~="bg-[#1b2428]"],
+.light-mode [class~="bg-[#151d20]"],
+.light-mode [class~="bg-[#161e21]"],
+.light-mode [class~="bg-[#252e31]"] { background-color: #e7ece7; }
+.light-mode [class~="bg-[#27312a]"],
+.light-mode [class~="bg-[#202b24]"],
+.light-mode [class~="bg-[#31402c]"] { background-color: #e3eed6; }
+.light-mode [class~="bg-[#182017]"],
+.light-mode [class~="bg-[#171e16]"],
+.light-mode [class~="bg-[#1a2118]"],
+.light-mode [class~="bg-[#192017]"],
+.light-mode [class~="bg-[#222c1e]"],
+.light-mode [class~="bg-[#243020]"],
+.light-mode [class~="bg-[#18201a]"] { background-color: #eef5e6; }
+.light-mode [class~="border-[#34412a]"],
+.light-mode [class~="border-[#36412d]"],
+.light-mode [class~="border-[#35412a]"],
+.light-mode [class~="border-[#3b4a2c]"],
+.light-mode [class~="border-[#536048]"],
+.light-mode [class~="border-[#27312a]"] { border-color: #c9dbb4; }
+.light-mode [class~="text-[#c9d2cf]"],
+.light-mode [class~="text-[#a2abad]"],
+.light-mode [class~="text-[#a9b5b4]"],
+.light-mode [class~="text-[#9aa5aa]"],
+.light-mode [class~="text-[#a2ad9b]"],
+.light-mode [class~="text-[#d6e6c0]"] { color: #3f4c45; }
+.light-mode [class~="text-[#69757a]"],
+.light-mode [class~="text-[#738087]"],
+.light-mode [class~="text-[#657177]"],
+.light-mode [class~="text-[#5f6b70]"],
+.light-mode [class~="text-[#4d595e]"] { color: #6b7770; }
+/* Lime text is unreadable on white; darken it while keeping lime buttons (bg-lime) as they are. */
+.light-mode [class~="text-lime"],
+.light-mode [class~="text-[#c5f467]"] { color: #4d7c0f; }
+.light-mode select, .light-mode input, .light-mode textarea { color: #17211b; }
+.light-mode .recharts-cartesian-grid-horizontal line, .light-mode .recharts-cartesian-grid-vertical line { stroke: #dce3dd; }
