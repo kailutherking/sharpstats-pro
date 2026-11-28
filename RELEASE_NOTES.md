@@ -1,5 +1,25 @@
 # Release notes
 
+## SharpStats Pro 3.1.2
+
+**Version:** 3.1.2
+**Release date:** 2026-11-27
+
+### Features added
+- None. Same features as 3.1.0 (Games of the Day).
+
+### Bug fixes
+- The frontend Docker image builds again (a newer JavaScript method in Make A Bet broke the standalone build). This unblocks the release and production images.
+
+### Performance improvements
+- None.
+
+### Breaking changes
+- None beyond those in 3.0.0 and 2.0.0, whose database migrations run on the first production deploy since 1.7.0.
+
+### Known issues
+- Same as 3.1.1.
+
 ## SharpStats Pro 3.1.1
 
 **Version:** 3.1.1

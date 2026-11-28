@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [3.1.2] - 2026-11-27
+
+### Fixed
+- The frontend production image failed to build: Make A Bet used `Array.prototype.at()`, which isn't in the frontend's ES2020 TypeScript library. It type-checked inside the monorepo only because the root's `@types/node` declares it. Replaced with index access.
+
 ## [3.1.1] - 2026-11-27
 
 ### Security
