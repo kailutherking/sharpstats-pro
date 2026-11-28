@@ -2,6 +2,14 @@
 
 One entry per completed task, newest first. Commit hashes refer to the feature branch commit; see `git log` for merges.
 
+## 2026-11-27 — Games of the Day and Best Bet engine (3.1.0)
+
+- **Feature:** Games of the Day for NBA, NFL, MLB, NHL and NCAAB: Game of the Day per league plus best overall, underdog, prop, total and same game parlay; dashboard widget
+- **Description:** `projectionEngine.ts` (team strength from ESPN scoring margin with shrinkage, last-10 form, venue split, back-to-backs from yesterday's scoreboard, injury impact at 60%; normal margin/total model; per-slate calibration to market spreads and totals; log-odds blend with the no-vig price capped at weight × 0.6; prop projections from game logs). `betRankingEngine.ts` (EV, edge, confidence, risk, Elite–Pass stars; negative EV is a Pass; model–market gaps > 0.8 log-odds capped at Solid). `gamesOfDay.service.ts` picks the first US Eastern day with 3+ games, matches odds teams to ESPN teams, ranks candidates, builds data-driven reasons and per-book comparisons, caches 15 minutes (2 while odds load), loads empty boards on page view only, and loads props for the Game of the Day on manual refresh. Iterated calibration against live boards: removed false "Elite" longshots (raw model 40% vs market 19%), stopped injury double-counting, dropped margin bonuses on moneylines, and added slate calibration after finding a systematic underdog bias. Verified live on NBA (5 games), NFL (10), NHL (13) and NCAAB (54) boards and in headless Chrome (cards, filters, Add to slip, model inputs, widget, mobile); MLB correctly empty (offseason). Live prop loading was refused by The Odds API ("Requests are too frequent") during testing.
+- **Files changed:** 29. New: `backend/src/services/projectionEngine.ts`, `betRankingEngine.ts`, `gamesOfDay.service.ts` and their tests, `controllers/gamesOfDay.controller.ts`, `routes/gamesOfDay.routes.ts`; frontend `pages/GamesOfDayPage.tsx`, `components/gotd/{GameOfDayCard,BestBetCard,BestPropCard,SportsbookComparisonCard,ModelConfidenceCard,gotdUi}.tsx`, `lib/gotdTypes.ts`. Modified: `app.ts`, `App.tsx`, `lib/api.ts`, `pages/ResearchPage.tsx`, README, API and development docs, CHANGELOG, RELEASE_NOTES, package files.
+- **Commit hash:** 5d7b349
+- **Version:** 3.1.0
+
 ## 2026-11-14 — Remove authentication: public app with anonymous local profiles (3.0.0)
 
 - **Feature:** No login, sign-up or auth gate; the app opens on /overview and each browser gets an anonymous profile
