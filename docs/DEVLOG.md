@@ -2,6 +2,14 @@
 
 One entry per completed task, newest first. Commit hashes refer to the feature branch commit; see `git log` for merges.
 
+## 2026-11-27 — Frontend image build fix (3.1.2)
+
+- **Feature:** Release pipeline fix
+- **Description:** 3.1.1's audit passed, but the Production images job failed building the frontend image. Reproduced the Docker build outside Docker (frontend files only, fresh `npm install`, `npm run build`): `Array.prototype.at` in `MakeABetPage.tsx` isn't in the frontend's ES2020 lib and only passed in the monorepo through the root's `@types/node`. Replaced with `slice(-1)[0]`; the isolated build, lint, typecheck, 167 tests, build and high-level audit pass.
+- **Files changed:** `frontend/src/pages/MakeABetPage.tsx`, CHANGELOG, RELEASE_NOTES, DEVLOG, the three `package.json` files.
+- **Commit hash:** a70aa91
+- **Version:** 3.1.2
+
 ## 2026-11-27 — Dependency audit fix and first production release since 1.7.0 (3.1.1)
 
 - **Feature:** Security patch; release pipeline unblocked
