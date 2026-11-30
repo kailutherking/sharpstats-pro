@@ -7,7 +7,7 @@ import { inputClass } from "../stats/StatsUi";
 
 const NOTIFICATION_LABELS: Array<[NotificationType, string, string]> = [
   ["prop_hit", "Player prop hits", "A tracked prop cashes, live or at the final"],
-  ["bet_result", "Bet results", "Your simulated bets are graded"],
+  ["bet_result", "Bet results", "Your practice bets are graded"],
   ["injury", "Injury updates", "Players and teams you follow; injury alert rules"],
   ["line_move", "Line movement", "Matches for your line-move, steam and sharp rules"],
   ["odds_change", "Odds changes", "Best-price and CLV rule matches"],
@@ -17,7 +17,7 @@ const NOTIFICATION_LABELS: Array<[NotificationType, string, string]> = [
   ["follower", "New followers", ""],
   ["reaction", "Reactions on your picks", "Likes, tails, fades"],
   ["comment", "Comments on your picks", ""],
-  ["streak", "Streaks", "Daily streak milestones"],
+  ["streak", "Research streak", "Research streak milestones"],
   ["achievement", "Badges", "New badges and level-ups"],
 ];
 const SPORTS: League[] = ["nba", "nfl", "mlb", "nhl", "ncaab"];

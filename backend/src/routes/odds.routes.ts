@@ -27,8 +27,12 @@ const onDemandLimit = rateLimit({
 
 router.get("/stream", oddsController.stream);
 router.get("/live", oddsController.live);
-router.get("/movement", oddsController.movement);
-router.get("/history", rewardOn("prop_research", (req) => {
+router.get("/movement", rewardOn("line_movement", (req) => ({ ref: `movement:${String(req.query.sport ?? "nba")}:${String(req.query.gameId ?? "all")}`.slice(0, 160), league: String(req.query.sport ?? "nba") })), oddsController.movement);
+router.get("/history", rewardOn("line_movement", (req) => {
+  // A game line's price history (open, peak, every book) is line-movement analysis.
+  const [gameId = "", market = ""] = String(req.query.sideId ?? "").split("|");
+  return gameId && market && !market.startsWith("player_") ? { ref: `${gameId}|${market}`, league: String(req.query.sport ?? "") } : null;
+}), rewardOn("prop_research", (req) => {
   // Opening a player prop's price history counts as researching that prop (any book).
   const sideId = String(req.query.sideId ?? "");
   const [gameId = "", market = "", participant = ""] = sideId.split("|");
@@ -48,7 +52,7 @@ router.delete("/alerts/rules/:id", oddsController.deleteRule);
 router.get("/favorites", oddsController.favorites);
 router.put("/favorites", oddsController.setFavorite);
 router.get("/clv", oddsController.clv);
-router.get("/game/:id", onDemandLimit, oddsController.game);
+router.get("/game/:id", onDemandLimit, rewardOn("book_compare", (req) => ({ ref: String(req.params.id).slice(0, 100), league: String(req.query.sport ?? "") })), oddsController.game);
 router.post("/refresh", refreshLimit, oddsController.refresh);
 // The Make A Bet market list loads the same board with context=slip; only the Odds screen counts as odds research.
 router.get("/", rewardOn("odds_view", (req) => req.query.context === "slip" ? null : { ref: String(req.query.sport ?? "nba").slice(0, 12), league: String(req.query.sport ?? "nba").slice(0, 12) }), oddsController.board);

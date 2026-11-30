@@ -46,7 +46,7 @@ describe("BetSlip", () => {
     placeSlip.mockResolvedValue({ slipId: "1", wagerIds: ["1"], quote: quote(-110, 25), bankroll: { ...bankroll, available: 975, exposure: 25 } });
     useBetSlip.getState().add(leg);
     renderSlip();
-    expect(screen.getByText("SIMULATED · NO REAL MONEY")).toBeInTheDocument();
+    expect(screen.getByText("PRACTICE BET · NO REAL MONEY")).toBeInTheDocument();
     expect(screen.getByText("Enter a stake")).toBeDisabled();
     fireEvent.change(screen.getByLabelText(`Stake for ${leg.label}`), { target: { value: "25" } });
     const submit = await screen.findByRole("button", { name: /Place bet · \$25\.00/ }, { timeout: 3000 });

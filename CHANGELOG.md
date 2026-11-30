@@ -6,6 +6,28 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [3.2.0] - 2026-11-29
+
+### Added
+- **Research progression**: one system tying research to rewards. Daily research objectives (injury report, line movement, sportsbook price comparison on 3 games, 2 teams' trends, 3 live games, 2 player props) with a +$100 session bonus for all six.
+- New research actions with $25 credits: line movement analysis (`GET /odds/movement`, game-line price history), sportsbook price comparison (`GET /odds/game/:id`), team trend review (`GET /stats/team/:id`, team injuries).
+- **Research streak** (days with research, not app opens) with milestone credits at 3, 7, 14, 30, 60 and 100 days and research-streak notifications.
+- **Research XP**: research actions (2 XP), objectives (10), full sessions (25) and research days (5) count toward the shared level.
+- **Research badges**: First Session, Injury Analyst, Line Watcher, Price Shopper, Film Room, Prop Scout, Trend Spotter, Full Desk, Centurion, Iron Researcher (migration `008_research_progression.sql`).
+- Dashboard "Your research progress" (research level, streak with 7-day row, today's session, research log) and a rebuilt Research hub (objectives, research badges with progress, tools, credit schedule, research log).
+- `GET /api/rewards` returns `objectives`, `session`, `streak`, `progression` and `researchActions`.
+- `docs/GAMIFICATION.md`: audit, benchmarks, naming, credit, objective, streak, level and badge design.
+
+### Changed
+- Vocabulary: Simulated bankroll → **Research Bankroll** (practice funds), research rewards → **research credits**, daily missions → **daily research objectives**, reward history → **research log**, simulated wagers → **practice bets**, daily visit → daily check-in. Research log entries name the action ("Line movement analysis", "Team trend review").
+- Ranks: Rookie / Contender / Pro / Sharp / Legend → **Scout / Analyst / Strategist / Sharp / Master Analyst**.
+- The streak now counts research days. The "On a Roll" badge means 7 days of research. Existing streaks restarted (best streaks kept).
+- Credit toasts say what happened: "Research logged", "Objective complete", "Streak milestone".
+- Objectives replace "Check the Odds Screen" with line movement, price comparison and team trends; "Visit the Injury Report" is now "Review the injury report".
+
+### Removed
+- Streak and XP from simply opening the app.
+
 ## [3.1.2] - 2026-11-27
 
 ### Fixed

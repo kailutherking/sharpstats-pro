@@ -1,5 +1,29 @@
 # Release notes
 
+## SharpStats Pro 3.2.0
+
+**Version:** 3.2.0
+**Release date:** 2026-11-29
+
+### Features added
+- **Daily research objectives:** six steps of a pre-game research session (injury report, line movement, sportsbook prices, team trends, live games, player props), with a bonus for finishing all six.
+- **Research streak:** count the days you research in a row, with credits at 3, 7, 14, 30, 60 and 100 days.
+- **Research level and badges:** research earns XP toward your level (Scout to Master Analyst) and new badges like Injury Analyst, Line Watcher and Iron Researcher.
+- **Research hub and dashboard progress:** see today's objectives, your level, streak, badges and a log of the research you've done.
+
+### Bug fixes
+- None.
+
+### Performance improvements
+- None.
+
+### Breaking changes
+- **Streaks restarted:** the streak now counts research days instead of app opens, so every current streak starts over (best streaks are kept). Migration `008_research_progression.sql` runs at startup.
+- Ranks are renamed (Rookie → Scout, Contender → Analyst, Pro → Strategist, Legend → Master Analyst). Levels and XP carry over.
+
+### Known issues
+- Sportsbook price comparison is recorded when a game opens on the Odds screen, which may load extra markets (Odds API credits), as before.
+
 ## SharpStats Pro 3.1.2
 
 **Version:** 3.1.2

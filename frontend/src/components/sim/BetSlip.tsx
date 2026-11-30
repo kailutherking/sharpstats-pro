@@ -84,11 +84,11 @@ export function BetSlip() {
       className="fixed bottom-[72px] right-4 z-30 flex items-center gap-2 rounded-full border border-[#3b4a2c] bg-[#1a2118] px-4 py-3 text-xs font-bold text-lime shadow-2xl hover:bg-[#222c1e] lg:bottom-6 lg:right-6">
       <ReceiptText size={16} />Bet slip{count > 0 && <span className="rounded-full bg-lime px-1.5 py-0.5 text-[10px] text-[#11170c]">{count}</span>}
     </button>
-    {open && <div className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true" aria-label="Simulated bet slip">
+    {open && <div className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true" aria-label="Practice bet slip">
       <button type="button" className="absolute inset-0 bg-black/60" aria-label="Close bet slip" onClick={() => setOpen(false)} />
       <div className="relative flex h-full w-full max-w-[420px] flex-col border-l border-line bg-[#0e1316] text-white shadow-2xl">
         <div className="flex items-center justify-between border-b border-line px-5 py-4">
-          <div><p className="text-sm font-semibold">Bet slip</p><p className="mt-0.5 text-[10px] font-bold tracking-wider text-amber-300">SIMULATED · NO REAL MONEY</p></div>
+          <div><p className="text-sm font-semibold">Bet slip</p><p className="mt-0.5 text-[10px] font-bold tracking-wider text-amber-300">PRACTICE BET · NO REAL MONEY</p></div>
           <button type="button" onClick={() => setOpen(false)} aria-label="Close" className="rounded-lg p-2 text-muted hover:bg-white/5 hover:text-white"><X size={17} /></button>
         </div>
         {bankroll && <div className="grid grid-cols-2 border-b border-line text-xs">
@@ -135,7 +135,7 @@ export function BetSlip() {
           </>}
         </div>
         {count > 0 && <div className="border-t border-line px-5 py-4">
-          {confirming && quote && <p className="mb-2 text-center text-[11px] text-muted">Stake {usd(quote.totalStake)} of simulated bankroll to return {usd(quote.totalPayout)} if it wins.</p>}
+          {confirming && quote && <p className="mb-2 text-center text-[11px] text-muted">Stake {usd(quote.totalStake)} from your Research Bankroll to return {usd(quote.totalPayout)} if it wins.</p>}
           <button type="button" disabled={!ready || place.isPending} onClick={() => (confirming ? place.mutate() : setConfirming(true))} className="w-full rounded-xl bg-lime py-3 text-sm font-bold text-[#11170c] disabled:opacity-50">{place.isPending ? "Placing…" : !quote || quote.totalStake <= 0 ? "Enter a stake" : confirming ? `Confirm bet · ${usd(quote.totalStake)}` : `Place ${effectiveMode === "parlay" ? "parlay" : count === 1 ? "bet" : "bets"} · ${usd(quote.totalStake)}`}</button>
           {confirming && <button type="button" onClick={() => setConfirming(false)} className="mt-2 w-full py-1.5 text-[11px] text-muted hover:text-white">Back</button>}
           <button type="button" onClick={clear} className="mt-2 w-full py-1.5 text-[11px] text-muted hover:text-white">Clear slip</button>
