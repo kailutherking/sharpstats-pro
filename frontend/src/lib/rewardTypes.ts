@@ -2,7 +2,8 @@ import type { BankrollOverview } from "./simTypes";
 
 export type RewardKind =
   | "daily_login" | "live_game" | "stats_view" | "injury_view" | "odds_view"
-  | "player_research" | "prop_research" | "market_tool" | "follow";
+  | "player_research" | "prop_research" | "market_tool" | "follow"
+  | "line_movement" | "book_compare" | "team_research";
 
 export interface RewardActivity {
   kind: RewardKind;
@@ -15,7 +16,7 @@ export interface RewardActivity {
   activityToday: number;
 }
 
-export interface Mission {
+export interface Objective {
   key: string;
   title: string;
   description: string;
@@ -26,7 +27,7 @@ export interface Mission {
   completed: boolean;
 }
 
-export interface RewardEntry { id: string; kind: RewardKind | "mission"; label: string; league: string | null; amount: number; createdAt: string }
+export interface RewardEntry { id: string; kind: RewardKind | "mission" | "streak"; label: string; league: string | null; amount: number; createdAt: string }
 
 export interface RewardsSummary {
   day: string;
@@ -35,11 +36,15 @@ export interface RewardsSummary {
   earnedToday: number;
   lifetimeEarned: number;
   lifetimeRewards: number;
+  researchActions: number;
   activities: RewardActivity[];
-  missions: Mission[];
+  objectives: Objective[];
+  session: { done: number; total: number; complete: boolean; bonus: number; actionsToday: number };
+  streak: { current: number; best: number; researchedToday: boolean; week: Array<{ date: string; researched: boolean }>; nextMilestone: number | null; nextBonus: number | null };
+  progression: { xp: number; level: number; rank: string; current: number; next: number; nextRank: { name: string; level: number } | null };
   history: RewardEntry[];
   bankroll: BankrollOverview;
 }
 
 /** Pushed on the personal realtime stream when research earns bankroll. */
-export interface RewardEvent { awards: Array<{ kind: RewardKind | "mission"; label: string; amount: number }>; bankroll: BankrollOverview }
+export interface RewardEvent { awards: Array<{ kind: RewardKind | "mission" | "streak"; label: string; amount: number }>; bankroll: BankrollOverview }

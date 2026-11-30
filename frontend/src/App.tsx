@@ -21,7 +21,7 @@ import { ActivityFeed } from "./components/social/ActivityFeed";
 import { SocialSettings } from "./components/social/SocialSettings";
 import { BetSlip } from "./components/sim/BetSlip";
 import { BankrollLedger, SimAnalytics } from "./components/sim/SimAnalytics";
-import { DailyMissions, RewardHistory, RewardToasts, useRewards } from "./components/economy/Economy";
+import { ResearchLevelCard, ResearchLog, ResearchObjectives, RewardToasts, SessionSummary, StreakCard, useRewards } from "./components/economy/Economy";
 import { BetTable, MakeABetPage } from "./pages/MakeABetPage";
 import { ResearchPage } from "./pages/ResearchPage";
 
@@ -165,7 +165,7 @@ function App() {
   const clearSlip = useBetSlip((state) => state.clear);
   /** Reset Bankroll: $500, no wagers, ledger or rewards. Favorites and preferences stay. */
   async function resetBankroll() {
-    if (!window.confirm("Reset your bankroll to $500? This deletes your bets (open ones included), bankroll history and research rewards. Favorites and preferences stay.")) return;
+    if (!window.confirm("Reset your bankroll to $500? This deletes your bets (open ones included), bankroll history and research credits. Your research level, streak, badges, favorites and preferences stay.")) return;
     try {
       await api.resetBankroll();
       clearSlip();
@@ -175,7 +175,7 @@ function App() {
   }
   /** Reset Application Data: delete this browser's profile on the server and every local preference. */
   async function resetApplication() {
-    if (!window.confirm("Reset all SharpStats data in this browser? Your bankroll, bets, rewards, favorites, community profile and preferences are deleted and a new $500 profile starts.")) return;
+    if (!window.confirm("Reset all SharpStats data in this browser? Your Research Bankroll, bets, research log, level and badges, favorites, community profile and preferences are deleted and a new $500 profile starts.")) return;
     await api.deleteProfile().catch(() => undefined);
     clearLocalData();
     queryClient.clear();
@@ -199,9 +199,9 @@ function App() {
     {menuOpen && <button className="fixed inset-0 z-30 bg-black/60 lg:hidden" onClick={() => setMenuOpen(false)} aria-label="Close navigation" />}
     <aside className={`fixed inset-y-0 left-0 z-40 flex w-[248px] flex-col border-r border-line bg-[#0e1316] px-4 py-5 transition-transform lg:translate-x-0 ${menuOpen ? "translate-x-0" : "-translate-x-full"}`}>
       <div className="flex items-center justify-between px-1"><Brand /><button className="text-muted lg:hidden" onClick={() => setMenuOpen(false)} aria-label="Close"><X size={18} /></button></div>
-      <button type="button" onClick={() => open("Bankroll")} className="mt-8 rounded-xl border border-line bg-[#131a1d] p-3 text-left"><div className="flex items-center justify-between"><div><p className="text-[10px] text-muted">SIMULATED BANKROLL</p><p className="mt-1.5 font-display text-xl font-bold">{balance ? currency(balance.currentBankroll) : "—"}</p></div><div className="rounded-lg bg-lime/10 p-2 text-lime"><Wallet size={17} /></div></div><p className="mt-3 text-[10px] text-muted">{balance ? `${currency(balance.available)} available to wager` : "Loading…"}</p></button>
+      <button type="button" onClick={() => open("Bankroll")} className="mt-8 rounded-xl border border-line bg-[#131a1d] p-3 text-left"><div className="flex items-center justify-between"><div><p className="text-[10px] text-muted">RESEARCH BANKROLL</p><p className="mt-1.5 font-display text-xl font-bold">{balance ? currency(balance.currentBankroll) : "—"}</p></div><div className="rounded-lg bg-lime/10 p-2 text-lime"><Wallet size={17} /></div></div><p className="mt-3 text-[10px] text-muted">{balance ? `${currency(balance.available)} available` : "Loading…"}</p></button>
       <nav className="scrollbar-hide mt-2 min-h-0 flex-1 overflow-y-auto">{nav(navigation)}</nav>
-      <button type="button" onClick={() => open("Research")} className="mt-4 rounded-xl border border-[#34412a] bg-[#1a2118] p-3.5 text-left"><div className="flex items-center gap-2 text-lime"><Coins size={15} /><span className="text-xs font-semibold">Today's rewards</span></div><p className="mt-2 text-[11px] leading-relaxed text-[#a2ad9b]">{rewards.data ? `${currency(rewards.data.earnedToday)} earned · ${rewards.data.missions.filter((mission) => mission.completed).length}/${rewards.data.missions.length} missions done` : "Research games to earn bankroll."}</p></button>
+      <button type="button" onClick={() => open("Research")} className="mt-4 rounded-xl border border-[#34412a] bg-[#1a2118] p-3.5 text-left"><div className="flex items-center gap-2 text-lime"><Coins size={15} /><span className="text-xs font-semibold">Today's research</span></div><p className="mt-2 text-[11px] leading-relaxed text-[#a2ad9b]">{rewards.data ? `${rewards.data.session.done}/${rewards.data.session.total} objectives · ${rewards.data.streak.current}-day streak · +${currency(rewards.data.earnedToday)} credits` : "Complete research objectives to earn credits."}</p></button>
     </aside>
     <main className="min-h-screen lg:ml-[248px]">
       <header className="sticky top-0 z-20 flex h-[68px] items-center justify-between border-b border-line bg-[#0b0f12]/90 px-4 backdrop-blur-xl sm:px-7 lg:px-9">
@@ -216,7 +216,7 @@ function App() {
       {deviceIsEphemeral && <div className="mx-4 mt-4 rounded-xl border border-amber-900/50 bg-amber-950/20 px-4 py-3 text-xs text-amber-200 sm:mx-8">This browser isn't saving site data (private window or blocked storage), so your bankroll and bets last only until you close this tab.</div>}
       {error && <div className="mx-4 mt-4 rounded-xl border border-rose-900/60 bg-rose-950/30 px-4 py-3 text-sm text-rose-300 sm:mx-8">{error} <button onClick={() => void refresh()} className="ml-2 underline">Retry</button></div>}
       <div className="mx-auto max-w-[1500px] px-4 pb-24 pt-6 sm:px-7 sm:pt-8 lg:px-9 lg:pb-8">
-        {page === "Overview" && <Overview name={displayName} summary={summary} bets={bets} rewards={rewards.data} growth={growth} onGo={open} onTail={tail} onProfile={(handle) => go("Community", { community: { handle } })} />}
+        {page === "Overview" && <Overview name={displayName} summary={summary} bets={bets} rewards={rewards.data} growth={growth} onGo={open} onTail={tail} onProfile={(handle) => go("Community", { community: { handle } })} onProfileBadges={() => go("Community", { community: { tab: "profile" } })} />}
         {page === "Make A Bet" && <MakeABetPage bets={bets} search={search} setSearch={setSearch} />}
         {page === "Analytics" && <Analytics performance={performance} summary={summary} onGo={open} />}
         {page === "Community" && <Suspense fallback={lazyFallback}><CommunityPage myHandle={meQuery.data?.handle ?? null} onTail={tail} /></Suspense>}
@@ -231,7 +231,7 @@ function App() {
         {page === "Pick analysis" && <PickAnalysis bankroll={balance?.available ?? 0} />}
         {page === "Bankroll" && <BankrollPage summary={summary} refresh={refresh} />}
         {page === "Settings" && <SettingsPage user={profileQuery.data?.user ?? null} onUpdated={(next) => queryClient.setQueryData(["profile"], { user: next })} onResetBankroll={() => void resetBankroll()} onResetAll={() => void resetApplication()} />}
-        <footer className="mt-10 flex flex-wrap items-center justify-between gap-2 border-t border-line py-5 text-[10px] text-[#69757a] sm:pr-32"><span>© {new Date().getFullYear()} SharpStats Pro · Sports research game. Simulated bankroll only: no real money, no withdrawals.</span><span className="flex items-center gap-3"><button type="button" onClick={() => setHelpOpen(true)} className="hover:text-white"><CircleHelp size={13} className="inline" /> Help center</button><button type="button" onClick={() => open("Settings")} className="hover:text-white">Preferences</button></span></footer>
+        <footer className="mt-10 flex flex-wrap items-center justify-between gap-2 border-t border-line py-5 text-[10px] text-[#69757a] sm:pr-32"><span>© {new Date().getFullYear()} SharpStats Pro · Sports research and betting intelligence. The Research Bankroll is a virtual balance for tracking decisions: no real money, no withdrawals.</span><span className="flex items-center gap-3"><button type="button" onClick={() => setHelpOpen(true)} className="hover:text-white"><CircleHelp size={13} className="inline" /> Help center</button><button type="button" onClick={() => open("Settings")} className="hover:text-white">Preferences</button></span></footer>
       </div>
     </main>
     <nav aria-label="Quick navigation" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-[#0e1316]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden">
@@ -260,9 +260,9 @@ function useGamesToday() {
   });
 }
 
-function Overview({ name, summary, bets, rewards, growth, onGo, onTail, onProfile }: {
+function Overview({ name, summary, bets, rewards, growth, onGo, onTail, onProfile, onProfileBadges }: {
   name: string; summary: Summary | null; bets: Bet[]; rewards: ReturnType<typeof useRewards>["data"]; growth: number;
-  onGo: (page: string) => void; onTail: (post: PostView) => void; onProfile: (handle: string) => void;
+  onGo: (page: string) => void; onTail: (post: PostView) => void; onProfile: (handle: string) => void; onProfileBadges: () => void;
 }) {
   const games = useGamesToday();
   const setOpen = useBetSlip((state) => state.setOpen);
@@ -277,21 +277,26 @@ function Overview({ name, summary, bets, rewards, growth, onGo, onTail, onProfil
     return [start, ...rows.map((row) => ({ label: new Date(row.createdAt).toLocaleDateString(undefined, { month: "short", day: "numeric" }), value: row.balanceAfter }))];
   }, [ledger.data]);
   return <section>
-    <div className="mb-7 flex flex-wrap items-end justify-between gap-4"><div><h2 className="font-display text-2xl font-extrabold tracking-tight sm:text-[30px]">{greeting()}{name ? `, ${name.split(" ")[0]}` : ""}</h2><p className="mt-1.5 text-sm text-muted">Research today's games to earn bankroll, then put it to work on Make A Bet.</p></div><button type="button" onClick={() => { onGo("Make A Bet"); setOpen(true); }} className="flex items-center gap-2 rounded-xl bg-lime px-4 py-2.5 text-xs font-bold text-[#11170c] transition hover:bg-[#d4ff85]"><Plus size={16} />Place Bet</button></div>
+    <div className="mb-7 flex flex-wrap items-end justify-between gap-4"><div><h2 className="font-display text-2xl font-extrabold tracking-tight sm:text-[30px]">{greeting()}{name ? `, ${name.split(" ")[0]}` : ""}</h2><p className="mt-1.5 text-sm text-muted">Work through today's research objectives, then test your reads with your Research Bankroll.</p></div><button type="button" onClick={() => { onGo("Make A Bet"); setOpen(true); }} className="flex items-center gap-2 rounded-xl bg-lime px-4 py-2.5 text-xs font-bold text-[#11170c] transition hover:bg-[#d4ff85]"><Plus size={16} />Place Bet</button></div>
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
       <StatCard title="Current bankroll" value={balance ? currency(balance.currentBankroll) : "—"} note={balance ? `${currency(balance.available)} available · ${percent(growth)} since start` : "Loading…"} icon={<Wallet size={18} />} positive={growth >= 0} />
       <StatCard title="Open bets" value={balance ? String(balance.pendingBets) : "—"} note={balance?.pendingBets ? `${currency(balance.exposure)} at risk · pays ${currency(balance.potentialPayout)}` : "No open bets"} icon={<FileSpreadsheet size={18} />} />
-      <StatCard title="Today's activity" value={rewards ? `+${currency(rewards.earnedToday)}` : "—"} note={rewards ? `Research rewards · P/L today ${currency(summary?.daily_pl ?? 0)}` : "Loading…"} icon={<Coins size={18} />} positive />
+      <StatCard title="Research credits today" value={rewards ? `+${currency(rewards.earnedToday)}` : "—"} note={rewards ? `${rewards.session.actionsToday} research action${rewards.session.actionsToday === 1 ? "" : "s"} · P/L today ${currency(summary?.daily_pl ?? 0)}` : "Loading…"} icon={<Coins size={18} />} positive />
       <StatCard title="Live games available" value={games.data ? String(games.data.live + games.data.upcoming) : "—"} note={games.data ? (games.data.live || games.data.upcoming ? `${games.data.live} live now · ${games.data.upcoming} still to start` : "No games left today") : "Checking today's slate…"} icon={<Radio size={18} />} />
     </div>
     <ResearchShortcuts onGo={onGo} />
     <GamesOfDayWidget onGo={onGo} />
     <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1.3fr)_minmax(280px,1fr)]">
-      <div className="rounded-2xl border border-line bg-panel p-4 sm:p-5"><div className="mb-4 flex items-center justify-between"><div className="flex items-center gap-2"><Target size={16} className="text-lime" /><p className="text-sm font-semibold">Daily missions</p></div><button type="button" onClick={() => onGo("Research")} className="text-[11px] font-semibold text-lime">All rewards <span>→</span></button></div><DailyMissions rewards={rewards} onGo={onGo} /></div>
-      <div className="overflow-hidden rounded-2xl border border-line bg-panel"><div className="flex items-center justify-between border-b border-line px-4 py-4 sm:px-5"><div><p className="text-sm font-semibold">Research rewards earned</p><p className="mt-1 text-[11px] text-muted">{rewards ? `${currency(rewards.earnedToday)} today · ${currency(rewards.lifetimeEarned)} all time` : "Loading…"}</p></div><Coins size={16} className="text-lime" /></div>{rewards ? <RewardHistory rewards={{ ...rewards, history: rewards.history.slice(0, 5) }} /> : null}</div>
+      <div className="rounded-2xl border border-line bg-panel p-4 sm:p-5"><div className="mb-4 flex items-center justify-between"><div><div className="flex items-center gap-2"><Target size={16} className="text-lime" /><p className="text-sm font-semibold">Daily research objectives</p></div><p className="mt-1 text-[11px] text-muted">A pre-game research workflow. Each step earns research credits and XP.</p></div><button type="button" onClick={() => onGo("Research")} className="text-[11px] font-semibold text-lime">Research hub <span>→</span></button></div><ResearchObjectives rewards={rewards} onGo={onGo} /></div>
+      <div className="space-y-3 rounded-2xl border border-line bg-panel p-4 sm:p-5">
+        <div><p className="text-sm font-semibold">Your research progress</p><p className="mt-1 text-[11px] text-muted">{rewards ? `${rewards.researchActions.toLocaleString()} research actions logged · ${currency(rewards.lifetimeEarned)} in research credits` : "Loading…"}</p></div>
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2"><ResearchLevelCard rewards={rewards} onProfile={onProfileBadges} /><StreakCard rewards={rewards} /></div>
+        {rewards && <SessionSummary rewards={rewards} />}
+        {rewards && <div className="overflow-hidden rounded-xl border border-line"><p className="border-b border-line px-5 py-2.5 text-[10px] font-bold uppercase tracking-wider text-muted">Research log</p><ResearchLog rewards={rewards} limit={4} /></div>}
+      </div>
     </div>
     <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1.3fr)_minmax(280px,1fr)]">
-      <div className="rounded-2xl border border-line bg-panel p-4 sm:p-5"><p className="text-sm font-semibold">Bankroll growth</p><p className="mb-4 mt-1 text-[11px] text-muted">Available balance after every reward, stake and payout</p><CurveChart id="overviewBankroll" name="Available" points={curve} empty="Your bankroll chart starts with your first reward or bet." /></div>
+      <div className="rounded-2xl border border-line bg-panel p-4 sm:p-5"><p className="text-sm font-semibold">Bankroll growth</p><p className="mb-4 mt-1 text-[11px] text-muted">Available balance after every research credit, stake and payout</p><CurveChart id="overviewBankroll" name="Available" points={curve} empty="Your bankroll chart starts with your first research credit or bet." /></div>
       <div className="rounded-2xl border border-line bg-panel p-4 sm:p-5"><div className="flex items-center justify-between"><div><p className="text-sm font-semibold">Performance</p><p className="mt-1 text-[11px] text-muted">From your graded bets</p></div><BarChart3 size={16} className="text-lime" /></div>
         {hasHistory && summary ? <div className="mt-5 grid grid-cols-2 gap-3">
           <MiniStat label="ROI" value={percent(summary.roi)} tone={summary.roi >= 0 ? "text-lime" : "text-rose-400"} />
@@ -303,7 +308,7 @@ function Overview({ name, summary, bets, rewards, growth, onGo, onTail, onProfil
       </div>
     </div>
     <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1.3fr)_minmax(280px,1fr)]">
-      <div className="overflow-hidden rounded-2xl border border-line bg-panel"><div className="flex items-center justify-between border-b border-line px-4 py-4 sm:px-5"><div><p className="text-sm font-semibold">Recent bets</p><p className="mt-1 text-[11px] text-muted">Your latest simulated wagers</p></div><button type="button" onClick={() => onGo("Make A Bet")} className="text-[11px] font-semibold text-lime">Make A Bet <span>→</span></button></div><BetTable bets={bets.slice(0, 5)} empty="No bets placed yet. Track your first simulation bet on Make A Bet." /></div>
+      <div className="overflow-hidden rounded-2xl border border-line bg-panel"><div className="flex items-center justify-between border-b border-line px-4 py-4 sm:px-5"><div><p className="text-sm font-semibold">Recent bets</p><p className="mt-1 text-[11px] text-muted">Your latest bets</p></div><button type="button" onClick={() => onGo("Make A Bet")} className="text-[11px] font-semibold text-lime">Make A Bet <span>→</span></button></div><BetTable bets={bets.slice(0, 5)} empty="No bets placed yet. Test your first read on Make A Bet." /></div>
       <div className="rounded-2xl border border-line bg-panel p-4 sm:p-5"><div className="mb-4 flex items-center justify-between"><div><p className="text-sm font-semibold">Activity</p><p className="mt-1 text-[11px] text-muted">Picks, injury news and line moves</p></div><button type="button" onClick={() => onGo("Community")} className="text-[11px] font-semibold text-lime">Open feed <span>→</span></button></div><ActivityFeed compact onProfile={onProfile} onTail={onTail} onMore={() => onGo("Community")} /></div>
     </div>
   </section>;
@@ -321,11 +326,11 @@ function Analytics({ performance, summary, onGo }: { performance: Performance | 
   const unit = Number(summary?.bankroll.unit_size ?? 10) || 10;
   const groups = [{ title: "By sport", data: performance?.bySport ?? [] }, { title: "By sportsbook", data: performance?.byBook ?? [] }, { title: "By bet type", data: performance?.byType ?? [] }, { title: "By league", data: performance?.byLeague ?? [] }];
   if (summary && !hasHistory) return <section><PageHeading eyebrow="PERFORMANCE" title="Analytics" subtitle="Find the patterns behind your results." />
-    <div className="rounded-2xl border border-line bg-panel p-5"><EmptyPanel title="No betting history yet" body={summary.active_bets !== "0" ? `You have ${summary.active_bets} open bet${summary.active_bets === "1" ? "" : "s"}. Analytics fill in as they're graded from final scores.` : "Place simulated bets on Make A Bet. ROI, win rate, units, streaks and your best markets appear as they're graded."} action="Go to Make A Bet" onAction={() => onGo("Make A Bet")} /></div>
+    <div className="rounded-2xl border border-line bg-panel p-5"><EmptyPanel title="No betting history yet" body={summary.active_bets !== "0" ? `You have ${summary.active_bets} open bet${summary.active_bets === "1" ? "" : "s"}. Analytics fill in as they're graded from final scores.` : "Place bets on Make A Bet. ROI, win rate, units, streaks and your best markets appear as they're graded."} action="Go to Make A Bet" onAction={() => onGo("Make A Bet")} /></div>
   </section>;
   const best = (group: Summary["best_sport"]) => group ? `${group.name} · ${currency(group.profit_loss)}` : "—";
   const losses = Number(summary?.decisions ?? 0) - Number(summary?.wins ?? 0);
-  return <section><PageHeading eyebrow="PERFORMANCE" title="Analytics" subtitle="Every number comes from your graded simulated bets." />
+  return <section><PageHeading eyebrow="PERFORMANCE" title="Analytics" subtitle="Every number comes from your graded bets." />
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
       <MetricTile label="ROI" value={percent(summary?.roi ?? 0)} icon={<Activity size={17} />} note={`${currency(summary?.settled_stake ?? 0)} settled stake`} />
       <MetricTile label="Win rate" value={`${(summary?.win_rate ?? 0).toFixed(1)}%`} icon={<Target size={17} />} note={`${summary?.wins ?? 0}-${losses} record · ${summary?.settled_bets ?? 0} graded`} />
@@ -389,16 +394,16 @@ function BankrollPage({ summary, refresh }: { summary: Summary | null; refresh: 
     try { await api.saveBankroll({ unit_size: unit }); setEdited(false); setMessage("Unit size saved."); refresh(); }
     catch (error) { setMessage(error instanceof Error ? error.message : "Could not save unit size"); }
   }
-  return <section><PageHeading eyebrow="MONEY MANAGEMENT" title="Bankroll" subtitle="Your simulated bankroll: a $500 start, research rewards and betting results. Not real money." />
+  return <section><PageHeading eyebrow="MONEY MANAGEMENT" title="Research Bankroll" subtitle="Track how your research-backed decisions perform: a $500 start, plus research credits and bet results. A virtual balance: no real money is ever at risk." />
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
       <MetricTile label="Current bankroll" value={balance ? currency(balance.currentBankroll) : "—"} icon={<Wallet size={17} />} note={balance ? `${currency(balance.available)} available` : ""} />
       <MetricTile label="Starting bankroll" value={currency(balance?.startingBankroll ?? 500)} icon={<ArrowUpRight size={17} />} note="Every profile starts here" />
-      <MetricTile label="Research rewards" value={currency(summary?.rewards_earned ?? 0)} icon={<Coins size={17} />} note="Earned all time" />
+      <MetricTile label="Research credits" value={currency(summary?.rewards_earned ?? 0)} icon={<Coins size={17} />} note="Earned through research, all time" />
       <MetricTile label="Betting P/L" value={currency(summary?.total_pl ?? 0)} icon={<BarChart3 size={17} />} note={balance?.exposure ? `${currency(balance.exposure)} in open bets` : "No open bets"} />
     </div>
     <div className="mt-4 grid gap-4 lg:grid-cols-[1fr_1fr]">
       <div className="rounded-2xl border border-line bg-panel p-5"><h3 className="text-sm font-semibold">Unit size</h3><p className="mt-1 text-xs text-muted">The stake that counts as one unit in your analytics and bet sizing.</p><label className="mt-5 block text-xs text-muted">Unit size ($)<input value={unit} onChange={(e) => { setEdited(true); setUnit(e.target.value); }} type="number" min="0.01" step="0.01" className="mt-2 w-full rounded-lg border border-line bg-[#0c1114] px-3 py-2.5 text-sm text-white outline-none focus:border-lime" /></label><p className="mt-2 text-[10px] text-muted">{balance && Number(unit) > 0 ? `${(Number(unit) / Math.max(balance.currentBankroll, 1) * 100).toFixed(1)}% of your current bankroll` : ""}</p><div className="mt-4 flex items-center justify-between"><span className="text-xs text-muted">{message}</span><button type="button" onClick={() => void save()} className="rounded-lg bg-lime px-4 py-2 text-xs font-bold text-[#11170c]">Save unit size</button></div></div>
-      <div className="rounded-2xl border border-line bg-panel p-5"><h3 className="text-sm font-semibold">How your bankroll moves</h3><ul className="mt-3 space-y-2 text-[11px] leading-relaxed text-muted"><li>• <span className="text-white">Rewards</span> add funds when you research live games, stats, injuries, odds and props (see Research).</li><li>• <span className="text-white">Placing a bet</span> reserves the stake; it shows as open exposure until graded.</li><li>• <span className="text-white">Grading</span> pays winnings (stake plus profit), returns pushes and keeps losses, from final scores.</li><li>• Bets that can't be graded can be refunded. Results can't be entered by hand.</li></ul><p className="mt-4 text-[10px] text-muted">Keep single wagers to a small share of the bankroll; Pick analysis suggests Kelly-based sizes.</p></div>
+      <div className="rounded-2xl border border-line bg-panel p-5"><h3 className="text-sm font-semibold">How your bankroll moves</h3><ul className="mt-3 space-y-2 text-[11px] leading-relaxed text-muted"><li>• <span className="text-white">Research credits</span> add funds as you complete research: live games, injury reports, line movement, price comparisons, team trends and props (see Research).</li><li>• <span className="text-white">Placing a bet</span> reserves the stake; it shows as open exposure until graded.</li><li>• <span className="text-white">Grading</span> pays winnings (stake plus profit), returns pushes and keeps losses, from final scores.</li><li>• Bets that can't be graded can be refunded. Results can't be entered by hand.</li></ul><p className="mt-4 text-[10px] text-muted">Keep single wagers to a small share of the bankroll; Pick analysis suggests Kelly-based sizes.</p></div>
     </div>
     <BankrollLedger />
   </section>;
@@ -406,8 +411,8 @@ function BankrollPage({ summary, refresh }: { summary: Summary | null; refresh: 
 
 const HELP_TOPICS: { page: Page; title: string; body: string }[] = [
   { page: "Games of the Day", title: "Games of the Day", body: "Each league's best game and best bets (overall, underdog, total, player prop, same game parlay) from live odds, stats, injuries and line movement." },
-  { page: "Research", title: "Earn bankroll", body: "Research rewards and daily missions: $100 per live game (5 a day), $25 for stats, injuries, odds, players, props and market tools." },
-  { page: "Make A Bet", title: "Place simulated bets", body: "Tap a real line to add it to the slip, set a stake and confirm. Bets are graded automatically from final scores." },
+  { page: "Research", title: "Research objectives and credits", body: "Six daily objectives that follow a pre-game workflow. Each research action earns credits for your Research Bankroll and XP toward your research level." },
+  { page: "Make A Bet", title: "Test your reads", body: "Tap a real line to add it to the slip, set a stake and confirm. Bets are graded automatically from final scores." },
   { page: "Live games", title: "Follow today's games", body: "Scores, win probability, live lines and player prop trackers for NBA, NFL, MLB, NHL and NCAAB." },
   { page: "Odds screen", title: "Shop lines and find value", body: "Compare sportsbooks, line movement, +EV and arbitrage scans, props and alerts." },
   { page: "Stats", title: "Research players and teams", body: "League leaders, player and team tables, profiles, comparisons and favorites." },
@@ -425,7 +430,7 @@ function HelpCenter({ onClose, onGo }: { onClose: () => void; onGo: (page: Page)
   return <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm" onClick={onClose}>
     <div role="dialog" aria-modal="true" aria-labelledby="help-title" className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-line bg-panel p-5 sm:p-7" onClick={(event) => event.stopPropagation()}>
       <div className="mb-5 flex items-center justify-between"><div><p className="text-xs text-lime">HELP CENTER</p><h2 id="help-title" className="mt-1 font-display text-xl font-bold">How SharpStats works</h2></div><button type="button" onClick={onClose} className="rounded-lg p-2 text-muted hover:bg-white/5 hover:text-white" aria-label="Close"><X size={18} /></button></div>
-      <div className="mb-4 rounded-xl border border-[#34412a] bg-[#1a2118] p-3 text-[11px] leading-relaxed text-[#a2ad9b]"><p className="font-semibold text-lime">Simulated bankroll</p><p className="mt-1">Everyone starts with $500 of virtual bankroll and earns more through research. It's a game currency: it isn't real money, can't be bought and can't be withdrawn.</p></div>
+      <div className="mb-4 rounded-xl border border-[#34412a] bg-[#1a2118] p-3 text-[11px] leading-relaxed text-[#a2ad9b]"><p className="font-semibold text-lime">Research Bankroll</p><p className="mt-1">Every profile starts with $500 and earns research credits by reviewing games, injuries, line movement and prices. Use it to track how your decisions and strategies perform over time. It's a virtual balance: it can't be bought or withdrawn.</p></div>
       <div className="grid gap-2 sm:grid-cols-2">{HELP_TOPICS.map((topic) => <button key={topic.page} type="button" onClick={() => onGo(topic.page)} className="rounded-xl border border-line bg-[#0e1416] p-3 text-left hover:border-[#536048]"><p className="text-xs font-semibold text-white">{topic.title}</p><p className="mt-1 text-[11px] leading-relaxed text-muted">{topic.body}</p><p className="mt-2 text-[10px] font-semibold text-lime">Open {topic.page} →</p></button>)}</div>
       <div className="mt-4 rounded-xl border border-line bg-[#0e1416] p-3 text-[11px] text-muted"><p className="font-semibold text-white">Shortcuts</p><p className="mt-1"><kbd className="rounded border border-line px-1">⌘ K</kbd> / <kbd className="rounded border border-line px-1">Ctrl K</kbd> search your bets · <kbd className="rounded border border-line px-1">Esc</kbd> close dialogs</p></div>
       <div className="mt-3 rounded-xl border border-amber-900/50 bg-amber-950/20 p-3 text-[11px] leading-relaxed text-muted"><p className="font-semibold text-amber-300">If you bet for real</p><p className="mt-1">SharpStats is a research tool, not financial advice. If gambling stops being fun, call or text 1-800-GAMBLER (US) or visit <a href="https://www.ncpgambling.org" target="_blank" rel="noreferrer" className="text-lime underline">ncpgambling.org</a>.</p></div>
@@ -503,7 +508,7 @@ function ResearchShortcuts({ onGo }: { onGo: (page: string) => void }) {
   ];
   return <div className="mt-4 grid gap-3 md:grid-cols-3">{cards.map((card) => <button key={card.page} type="button" onClick={() => onGo(card.page)} className="flex items-start gap-3 rounded-2xl border border-line bg-panel p-4 text-left hover:border-[#536048]">
     <span className="rounded-lg bg-lime/10 p-2 text-lime">{card.icon}</span>
-    <span className="min-w-0"><span className="block text-sm font-semibold text-white">{card.title} <span className="text-lime">→</span></span><span className="mt-1 block text-[11px] leading-relaxed text-muted">{card.value}</span><span className="mt-1 block text-[10px] font-semibold text-lime">+$25 research reward a day</span></span>
+    <span className="min-w-0"><span className="block text-sm font-semibold text-white">{card.title} <span className="text-lime">→</span></span><span className="mt-1 block text-[11px] leading-relaxed text-muted">{card.value}</span><span className="mt-1 block text-[10px] font-semibold text-lime">+$25 research credit a day</span></span>
   </button>)}</div>;
 }
 
@@ -528,9 +533,9 @@ function SettingsPage({ user, onUpdated, onResetBankroll, onResetAll }: { user: 
       <div className="rounded-2xl border border-line bg-panel p-5"><h3 className="text-sm font-semibold">Favorite sportsbooks</h3><p className="mt-1 text-xs text-muted">Choose books to prioritize in your research.</p><div className="mt-4 space-y-2">{books.length ? books.map((book) => <button key={book.id} type="button" onClick={() => void toggle(book)} aria-pressed={book.favorite} className="flex w-full items-center justify-between rounded-lg border border-line bg-[#0c1114] px-3 py-2.5 text-xs"><span>{book.name}</span><Bookmark size={15} className={book.favorite ? "fill-lime text-lime" : "text-muted"} /></button>) : <p className="text-xs text-muted">Loading sportsbooks…</p>}</div></div>
     </div>
     <div id="preferences" className="scroll-mt-24"><SocialSettings /></div>
-    <div className="mt-4 rounded-2xl border border-line bg-panel p-5"><h3 className="text-sm font-semibold">Your data</h3><p className="mt-1 max-w-2xl text-xs leading-relaxed text-muted">SharpStats has no accounts. This browser keeps a private ID that links it to your anonymous profile: bankroll, bets, rewards, favorites and preferences. Clearing site data or using another browser starts a new profile.</p>
+    <div className="mt-4 rounded-2xl border border-line bg-panel p-5"><h3 className="text-sm font-semibold">Your data</h3><p className="mt-1 max-w-2xl text-xs leading-relaxed text-muted">SharpStats has no accounts. This browser keeps a private ID that links it to your anonymous profile: Research Bankroll, bets, research log, favorites and preferences. Clearing site data or using another browser starts a new profile.</p>
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
-        <div className="rounded-xl border border-line bg-[#0e1416] p-4"><p className="text-xs font-semibold text-white">Reset Bankroll</p><p className="mt-1 text-[11px] leading-relaxed text-muted">Back to $500. Deletes your bets (open ones too), bankroll history and research rewards. Favorites and preferences stay.</p><button type="button" onClick={onResetBankroll} className="mt-3 flex items-center gap-2 rounded-lg border border-line px-3 py-2 text-xs hover:border-[#536048]"><RotateCcw size={13} />Reset Bankroll</button></div>
+        <div className="rounded-xl border border-line bg-[#0e1416] p-4"><p className="text-xs font-semibold text-white">Reset Bankroll</p><p className="mt-1 text-[11px] leading-relaxed text-muted">Back to $500. Deletes your bets (open ones too), bankroll history and research credits. Research level, streak, badges, favorites and preferences stay.</p><button type="button" onClick={onResetBankroll} className="mt-3 flex items-center gap-2 rounded-lg border border-line px-3 py-2 text-xs hover:border-[#536048]"><RotateCcw size={13} />Reset Bankroll</button></div>
         <div className="rounded-xl border border-rose-900/50 bg-rose-950/10 p-4"><p className="text-xs font-semibold text-white">Reset Application Data</p><p className="mt-1 text-[11px] leading-relaxed text-muted">Deletes everything for this browser, including your community profile and picks, and starts a new $500 profile.</p><button type="button" onClick={onResetAll} className="mt-3 flex items-center gap-2 rounded-lg border border-rose-900/60 px-3 py-2 text-xs text-rose-300 hover:bg-rose-950/30"><Trash2 size={13} />Reset Application Data</button></div>
       </div>
     </div>

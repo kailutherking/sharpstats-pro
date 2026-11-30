@@ -13,8 +13,8 @@ router.use(requireProfile);
 router.get("/", async (req: ProfileRequest, res, next) => {
   try {
     const result = await pool.query("SELECT starting_bankroll, current_bankroll, unit_size, updated_at FROM bankroll WHERE user_id=$1", [req.user!.id]);
-    // `simulation` adds what open simulated wagers have reserved: exposure, available balance and risk.
-    res.json({ bankroll: result.rows[0] ?? null, simulation: await bankrollOverview(req.user!.id) });
+    // `overview` adds what open bets have reserved: exposure, available balance and risk.
+    res.json({ bankroll: result.rows[0] ?? null, overview: await bankrollOverview(req.user!.id) });
   } catch (error) {
     next(error);
   }

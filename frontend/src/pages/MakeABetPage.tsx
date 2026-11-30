@@ -93,7 +93,7 @@ export function MakeABetPage({ bets, search, setSearch }: { bets: Bet[]; search:
   return <section>
     {sharing && <SharePickModal bet={sharing} onClose={() => setSharing(null)} onShared={() => { void sharedQuery.refetch(); setMessage("Pick shared to the community."); }} />}
     <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
-      <div><p className="mb-2 text-[10px] font-bold tracking-[0.17em] text-lime">WORKSPACE</p><h2 className="font-display text-2xl font-extrabold">Make A Bet</h2><p className="mt-1.5 text-sm text-muted">Wager your simulated bankroll on real lines. Bets are graded automatically from final scores. No real money.</p></div>
+      <div><p className="mb-2 text-[10px] font-bold tracking-[0.17em] text-lime">WORKSPACE</p><h2 className="font-display text-2xl font-extrabold">Make A Bet</h2><p className="mt-1.5 text-sm text-muted">Back your research against real lines with your Research Bankroll. Bets are graded automatically from final scores and feed your analytics.</p></div>
       <button type="button" onClick={() => setOpen(true)} className="flex items-center gap-2 rounded-xl bg-lime px-4 py-2.5 text-xs font-bold text-[#11170c]"><Plus size={15} />Place Bet</button>
     </div>
 
@@ -125,8 +125,8 @@ export function MakeABetPage({ bets, search, setSearch }: { bets: Bet[]; search:
       {["all", "pending", "win", "loss", "push"].map((item) => <button key={item} type="button" onClick={() => setFilter(item)} className={`rounded-lg px-3 py-2 text-[10px] capitalize ${filter === item ? "bg-[#27312a] text-lime" : "text-muted hover:text-white"}`}>{item === "all" ? "All bets" : item}</button>)}
     </div>
     <div className="overflow-hidden rounded-2xl border border-line bg-panel">
-      <div className="border-b border-line px-5 py-4"><p className="text-sm font-semibold">Bet history <span className="ml-1 rounded bg-[#20292e] px-1.5 py-0.5 text-[10px] text-muted">{visible.length}</span></p><p className="mt-1 text-[11px] text-muted">Every simulated wager, newest first. Share a pending bet as a community pick.</p></div>
-      <BetTable bets={visible} shared={sharedQuery.data?.shared} onShare={setSharing} empty={bets.length ? "No bets match this filter." : "No bets placed yet. Pick a price above to track your first simulation bet."} />
+      <div className="border-b border-line px-5 py-4"><p className="text-sm font-semibold">Bet history <span className="ml-1 rounded bg-[#20292e] px-1.5 py-0.5 text-[10px] text-muted">{visible.length}</span></p><p className="mt-1 text-[11px] text-muted">Every bet, newest first. Share a pending bet as a community pick.</p></div>
+      <BetTable bets={visible} shared={sharedQuery.data?.shared} onShare={setSharing} empty={bets.length ? "No bets match this filter." : "No bets placed yet. Pick a price above to test your first read."} />
     </div>
   </section>;
 }

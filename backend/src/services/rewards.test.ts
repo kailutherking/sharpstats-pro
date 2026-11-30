@@ -1,4 +1,4 @@
-import { MISSIONS, REWARD_RULES, missionProgress, nextReset, payoutFor, rewardDay } from "./rewards.service";
+import { isResearchKind, nextReset, OBJECTIVES, objectiveProgress, payoutFor, REWARD_RULES, rewardDay, STREAK_BONUSES, streakFrom } from "./rewards.service";
 
 describe("reward rules", () => {
   it("pays live games $100 up to five a day ($500)", () => {
@@ -20,10 +20,23 @@ describe("reward rules", () => {
     expect(payoutFor(REWARD_RULES.follow, 5, 0)).toBe(0);
   });
 
-  it("completes missions on distinct items", () => {
-    const games = MISSIONS.find((mission) => mission.key === "live_games_3")!;
-    expect(missionProgress(games, 2)).toEqual({ progress: 2, completed: false });
-    expect(missionProgress(games, 4)).toEqual({ progress: 3, completed: true });
+  it("completes objectives on distinct items", () => {
+    const games = OBJECTIVES.find((objective) => objective.key === "live_games_3")!;
+    expect(objectiveProgress(games, 2)).toEqual({ progress: 2, completed: false });
+    expect(objectiveProgress(games, 4)).toEqual({ progress: 3, completed: true });
+  });
+
+  it("covers the research workflow with six objectives", () => {
+    expect(OBJECTIVES.map((objective) => objective.kind)).toEqual(["injury_view", "line_movement", "book_compare", "team_research", "live_game", "prop_research"]);
+    for (const kind of ["line_movement", "book_compare", "team_research"] as const) expect(payoutFor(REWARD_RULES[kind], 0, 0)).toBe(25);
+  });
+
+  it("counts research, not check-ins or bonuses, toward the streak", () => {
+    expect(isResearchKind("injury_view")).toBe(true);
+    expect(isResearchKind("daily_login")).toBe(false);
+    expect(isResearchKind("mission")).toBe(false);
+    expect(isResearchKind("streak")).toBe(false);
+    expect(STREAK_BONUSES[7]).toBe(100);
   });
 });
 
@@ -38,3 +51,20 @@ describe("reward day", () => {
     expect(nextReset(new Date("2026-07-04T15:00:00Z"))).toBe("2026-07-05T04:00:00.000Z");
   });
 });
+
+describe("research streak", () => {
+  it("counts consecutive research days ending today or yesterday", () => {
+    expect(streakFrom([], "2026-11-29")).toBe(0);
+    expect(streakFrom(["2026-11-29", "2026-11-28", "2026-11-27"], "2026-11-29")).toBe(3);
+    // Not researched yet today: yesterday's streak is still alive.
+    expect(streakFrom(["2026-11-28", "2026-11-27"], "2026-11-29")).toBe(2);
+    // A missed day breaks it.
+    expect(streakFrom(["2026-11-29", "2026-11-27", "2026-11-26"], "2026-11-29")).toBe(1);
+    expect(streakFrom(["2026-11-26"], "2026-11-29")).toBe(0);
+  });
+
+  it("crosses the daylight-saving change", () => {
+    expect(streakFrom(["2026-11-02", "2026-11-01", "2026-10-31"], "2026-11-02")).toBe(3);
+  });
+});
+
