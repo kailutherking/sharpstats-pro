@@ -6,6 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [3.2.1] - 2026-11-29
+
+### Changed
+- Positioning: SharpStats is presented as a sports research and analytics platform. Every user-facing use of "practice" (practice funds, practice bets, practice-bet P/L, "PRACTICE BET" slip header) and "simulated"/"simulation" wording is removed from the app, API messages and current docs. Bets are simply "bets"; the Research Bankroll is "a virtual balance for tracking decisions". "No real money" stays where money moves (bet slip, footer, Help center).
+- Labels: "Practice-bet P/L" → "Betting P/L"; analytics section "Simulation" → "Bet performance"; slip header → "RESEARCH BANKROLL · NO REAL MONEY"; Your bets badge → "RESEARCH BANKROLL".
+- API: `GET /api/bankroll` returns the live overview as `overview` (was `simulation`). Graded bets' notes read "Graded · …" (was "Simulated wager · …"); the slip and settle errors no longer say "simulated".
+
+### Unchanged on purpose
+- The injury report's NFL "practice participation" (Full / Limited / Did not practice) is official team-practice data, not betting terminology, and stays.
+- Internal identifiers (`bets.source = 'simulated'`, `simulated_bets` tables, `/api/sim/*` paths) aren't shown to users and keep their names to avoid a data migration.
+
 ## [3.2.0] - 2026-11-29
 
 ### Added

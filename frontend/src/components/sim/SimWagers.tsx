@@ -37,7 +37,7 @@ export function SimWagers() {
 
   return <div className="mb-4 overflow-hidden rounded-2xl border border-line bg-panel">
     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
-      <div><p className="text-sm font-semibold">Your bets <span className="ml-1 rounded bg-amber-400/10 px-1.5 py-0.5 text-[9px] font-bold tracking-wider text-amber-300">PRACTICE FUNDS</span></p><p className="mt-1 text-[11px] text-muted">Placed from the bet slip, staked from your Research Bankroll and graded automatically from final scores.</p></div>
+      <div><p className="text-sm font-semibold">Your bets <span className="ml-1 rounded bg-amber-400/10 px-1.5 py-0.5 text-[9px] font-bold tracking-wider text-amber-300">RESEARCH BANKROLL</span></p><p className="mt-1 text-[11px] text-muted">Placed from the bet slip, staked from your Research Bankroll and graded automatically from final scores.</p></div>
       <div className="flex items-center gap-2">
         <div className="flex rounded-lg border border-line p-0.5 text-[11px]">{(["open", "settled"] as const).map((value) => <button key={value} type="button" onClick={() => setTab(value)} aria-pressed={tab === value} className={`rounded-md px-3 py-1.5 capitalize ${tab === value ? "bg-[#202b24] font-semibold text-lime" : "text-muted hover:text-white"}`}>{value === "open" ? `Pending (${openQuery.data?.wagers.length ?? 0})` : "Settled"}</button>)}</div>
         <button type="button" onClick={() => void grade()} disabled={busy === "grade"} className="flex items-center gap-1.5 rounded-lg border border-line px-3 py-2 text-[11px] hover:border-lime hover:text-lime disabled:opacity-50"><RefreshCw size={12} className={busy === "grade" ? "animate-spin" : ""} />Grade now</button>

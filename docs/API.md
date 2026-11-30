@@ -63,7 +63,7 @@ Daily research objectives (bonus once a day): the injury report (+$25), line mov
 |---|---|---|
 | GET | `/analytics/summary` | Daily/weekly/monthly P/L, ROI, win rate, units, settled and total bets, longest and current streak, biggest win and loss, best sport/market/sportsbook, research rewards earned, available bankroll, CLV. Cancelled wagers are excluded |
 | GET | `/analytics/performance` | Grouped league/sport/book/market performance and time series |
-| GET | `/bankroll` | Bankroll and simulated exposure |
+| GET | `/bankroll` | `{ bankroll, overview }`: stored bankroll and the live overview (available, exposure, risk %, open bets). `overview` was named `simulation` before 3.2.1 |
 | PUT | `/bankroll` | `{ "unit_size" }` only; the starting bankroll is fixed at $500 |
 | GET | `/odds/scan?sport=basketball_nba&includeProps=true` | Market Lab: provider market prices, no-vig multi-book consensus, EV and arbitrage |
 | GET | `/odds/snapshots` | Market Lab: per-user historical price snapshots |

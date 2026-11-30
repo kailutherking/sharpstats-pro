@@ -27,7 +27,7 @@ SharpStats Pro's gamification exists to build a research habit. The message to t
 | **Duolingo** | Streaks with a visible week row; a clear daily goal; streak milestones. | Research streak with a 7-day row; milestone credits at 3/7/14/30/60/100 days; six daily objectives with a progress bar. |
 | **Strava** | Rewards real effort, logged as a record of work; personal bests. | Research log with dated actions ("Line movement analysis · NBA · 7:04 PM"); best streak. |
 | **Chess.com** | Ratings and titles that mean skill; puzzles as daily training. | Research level and rank titles (Scout → Master Analyst); objectives framed as daily training for bets. |
-| **Robinhood / Coinbase Learn & Earn** | Credits for learning, tied to the product's core value; money never trivialized. | Research credits fund a practice bankroll used to test reads; "practice funds, no real money" stated everywhere money appears. |
+| **Robinhood / Coinbase Learn & Earn** | Credits for learning, tied to the product's core value; money never trivialized. | Research credits fund the Research Bankroll, where users track how their reads perform; "no real money" stated everywhere money appears. |
 | **DraftKings Dynasty** | Tiers that unlock status over time. | Rank thresholds at levels 5/10/15/25 with "next rank" shown. |
 | **Yahoo Fantasy / PrizePicks** | Social proof and records that people care about. | Badges and levels shown on Community profiles; picks graded from final scores only. |
 
@@ -35,7 +35,7 @@ SharpStats Pro's gamification exists to build a research habit. The message to t
 
 | Before | After | Notes |
 |---|---|---|
-| Simulated bankroll | **Research Bankroll** | Always paired with "practice funds" or "no real money". |
+| Simulated bankroll | **Research Bankroll** | Positioned as decision tracking; "no real money" stated where money moves (slip, footer, Help). The word "practice" is not used (3.2.1). |
 | Research reward | **Research credit** | Unit of value earned by research. |
 | Rewards earned | **Research credits** / **Research progress** | |
 | Daily missions | **Daily research objectives** | |
@@ -46,7 +46,7 @@ SharpStats Pro's gamification exists to build a research habit. The message to t
 | Daily visit | **Daily check-in** | Not research; doesn't build the streak. |
 | Achievements | **Research level & badges** | |
 | Rookie / Contender / Pro / Sharp / Legend | **Scout / Analyst / Strategist / Sharp / Master Analyst** | Levels 1 / 5 / 10 / 15 / 25. |
-| Simulated wager / bet | **Practice bet** | Slip header "PRACTICE BET · NO REAL MONEY". |
+| Simulated wager / bet | **Bet** | Slip header "RESEARCH BANKROLL · NO REAL MONEY". |
 | "Stats page viewed", "Odds screen used"… | "League stats review", "Odds board check", "Line movement analysis", "Sportsbook price comparison", "Team trend review"… | Labels name the research action. |
 
 ## 4. Research credits (what earns what)
@@ -82,7 +82,7 @@ All six: **Research session complete** (+$100). Progress counts distinct games, 
 
 ## 7. Progression system (research level)
 
-One level for everything: research, practice bets and community. XP: research action 2, objective 10, full session 25, research day 5, plus the existing betting and community XP and badge XP. Level n needs 50·n·(n−1) XP. Rank titles: Scout (1), Analyst (5), Strategist (10), Sharp (15), Master Analyst (25). The level card shows XP to the next level and the next rank.
+One level for everything: research, bets and community. XP: research action 2, objective 10, full session 25, research day 5, plus the existing betting and community XP and badge XP. Level n needs 50·n·(n−1) XP. Rank titles: Scout (1), Analyst (5), Strategist (10), Sharp (15), Master Analyst (25). The level card shows XP to the next level and the next rank.
 
 ## 8. Achievement system (research badges)
 
@@ -104,10 +104,10 @@ Betting and community badges (First Pick, Hot Streak, ROI King, Sharp Bettor…)
 
 ## 9. UX principles
 
-- **Explain the why next to every number:** credits fund practice bets; objectives are a pre-game workflow.
+- **Explain the why next to every number:** credits fund the Research Bankroll that tracks your bets; objectives are a pre-game workflow.
 - **Show progress, not only totals:** objective bars, XP to next level, days to next streak milestone, badge progress.
 - **Make it a record:** the research log reads like a work journal, with time and league.
-- **Never trivialize money:** "practice funds, no real money" wherever the bankroll appears; results only from final scores.
+- **Never trivialize money:** "no real money" wherever money moves (slip, footer, Help center); results only from final scores.
 - **Quiet celebration:** toasts say what happened ("Research logged", "Objective complete", "Streak milestone") and what it earned.
 
 ## 10. Code map

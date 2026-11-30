@@ -5,7 +5,7 @@ import { addFeedEvent } from "./feed.service";
 export interface BadgeDef { key: string; name: string; description: string; icon: string; xp: number }
 export interface BadgeProgress extends BadgeDef { earned: boolean; earnedAt: string | null; progress: number; target: number; detail: string }
 
-/** Research ranks: the title tells the user how far their research practice has come. */
+/** Research ranks: the title tells the user how far their research has come. */
 export const RANKS = [
   { min: 1, name: "Scout" }, { min: 5, name: "Analyst" }, { min: 10, name: "Strategist" }, { min: 15, name: "Sharp" }, { min: 25, name: "Master Analyst" },
 ] as const;

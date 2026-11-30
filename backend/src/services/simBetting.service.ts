@@ -340,7 +340,7 @@ export async function quoteSlip(userId: number, input: SlipInput, db: Queryable 
     if (wager.payout > MAX_PAYOUT) problems.push(`Payouts are capped at $${MAX_PAYOUT.toLocaleString()} per wager. Lower the stake.`);
   }
   const totalStake = round2(wagers.reduce((total, wager) => total + wager.stake, 0));
-  if (totalStake > bankroll.available + 0.001) problems.push(`The slip stakes $${totalStake.toFixed(2)} but only $${bankroll.available.toFixed(2)} of the simulated bankroll is available.`);
+  if (totalStake > bankroll.available + 0.001) problems.push(`The slip stakes $${totalStake.toFixed(2)} but only $${bankroll.available.toFixed(2)} of your Research Bankroll is available.`);
   const oddsChanged = legs.some((leg) => leg.changed);
   if (legs.some((leg) => leg.live)) notes.push("One or more games are in progress: the slip uses the current live price.");
   return {
@@ -390,7 +390,7 @@ export async function placeSlip(userId: number, input: SlipInput): Promise<Place
           (single ? single.event : `${wager.legs.length}-leg ${wager.betType === "sgp" ? "same game parlay" : "parlay"}`).slice(0, 180),
           BET_TYPE_LABEL[wager.betType], (single ? single.participant || single.selection : "").slice(0, 120), Math.round(wager.decimal * 1000) / 1000, wager.stake, wager.bookName,
           single ? single.marketKey : wager.betType, wager.description.slice(0, 180), single?.point ?? null, single && single.marketType !== "future" ? single.gameId : null,
-          "Simulated wager · graded automatically"],
+          "Graded automatically from final scores"],
       );
       const betId = bet.rows[0]!.id;
       const sim = await client.query<{ id: string }>(
@@ -528,7 +528,7 @@ async function applySettlement(client: PoolClient, wager: WagerRow, legs: LegRow
   const paidOdds = settlement.status === "won" ? Math.max(1.001, Math.round(settlement.decimal * 1000) / 1000) : null;
   await client.query(
     `UPDATE bets SET result=$1, profit_loss=$2, odds=COALESCE($3, odds), closing_odds=$4, graded_at=NOW(), notes=$5 WHERE id=$6`,
-    [result, settlement.profitLoss, paidOdds, closing && closing > 1 ? Math.round(closing * 1000) / 1000 : null, `Simulated wager · ${note}`.slice(0, 2000), wager.bet_id],
+    [result, settlement.profitLoss, paidOdds, closing && closing > 1 ? Math.round(closing * 1000) / 1000 : null, `Graded · ${note}`.slice(0, 2000), wager.bet_id],
   );
   await syncBankroll(client, wager.user_id);
   if (settlement.status === "won") await recordTransaction(client, wager.user_id, "payout", settlement.payout, wager.id, `Won: ${wager.description}`);
@@ -569,7 +569,7 @@ export async function voidWager(userId: number, wagerId: string): Promise<Bankro
 export async function settleWagerManually(userId: number, wagerId: string, result: "won" | "lost" | "push"): Promise<BankrollOverview> {
   // Bankroll is a game currency: wins and losses only come from final scores, never from the player.
   // Wagers the grader can't resolve (futures, unmatched games) can only be refunded.
-  if (result !== "push") throw new SlipError("Simulated wagers are graded from final scores. A wager the grader can't resolve can only be refunded.", 403);
+  if (result !== "push") throw new SlipError("Bets are graded from final scores. A bet the grader can't resolve can only be refunded.", 403);
   const betId = await withWager(userId, wagerId, async (client, wager, legs) => {
     if (!wagerView(wager, legs).canSettle) throw new SlipError("This wager is graded automatically once its games finish.", 409);
     const status: LegStatus = result === "push" ? "void" : result;
