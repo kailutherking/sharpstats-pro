@@ -2,6 +2,14 @@
 
 One entry per completed task, newest first. Commit hashes refer to the feature branch commit; see `git log` for merges.
 
+## 2026-11-29 — Research progression: premium gamification (3.2.0)
+
+- **Feature:** Gamification reworked into a research progression system (kept, not removed)
+- **Description:** Audited every gamification surface (docs/GAMIFICATION.md, with benchmarks against Duolingo, Strava, Chess.com, Robinhood/Coinbase, DraftKings Dynasty, Yahoo Fantasy, PrizePicks). Unified the research economy with Community XP: research actions, objectives, sessions and research days earn XP; ranks renamed Scout → Master Analyst; ten research badges (migration 008). Six daily research objectives plus session bonus; new credited actions line_movement, book_compare, team_research hooked to the Odds and Stats routes; the streak now counts research days (`recordResearchDay`, called inside the credit transaction) with milestone credits and notifications, and no longer moves on app opens. Renamed vocabulary across the app (Research Bankroll, research credits, objectives, research log, practice bets). New dashboard progress column and Research hub (level, streak week row, session, badges with progress, credit schedule, log); richer toasts. Verified live on a fresh profile (4 actions → 3 objectives, $150 credits, 68 XP = 8+30+5+25, First Session badge, streak 1) and in headless Chrome (copy, toasts, hub, bankroll, slip, mobile).
+- **Files changed:** New: `docs/GAMIFICATION.md`, `backend/src/db/migrations/008_research_progression.sql`. Modified: `services/rewards.service.ts`, `services/social/gamification.service.ts`, `services/social/profile.service.ts`, `routes/social.routes.ts`, `routes/odds.routes.ts`, `routes/stats.routes.ts`, `routes/injury.routes.ts`, tests (`rewards.test.ts`, `social.test.ts`, `BetSlip.test.tsx`); frontend `components/economy/Economy.tsx`, `pages/ResearchPage.tsx`, `App.tsx`, `lib/rewardTypes.ts`, `components/social/` (socialUi, AchievementsPanel, NotificationCenter, SocialSettings), `components/sim/` (BetSlip, SimWagers, SimAnalytics), `pages/MakeABetPage.tsx`, `pages/LiveGamesPage.tsx`; README, API docs, CHANGELOG, RELEASE_NOTES, package files.
+- **Commit hash:** bc73568
+- **Version:** 3.2.0
+
 ## 2026-11-27 — Frontend image build fix (3.1.2)
 
 - **Feature:** Release pipeline fix
