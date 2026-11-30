@@ -7,7 +7,7 @@ import { inputClass } from "../stats/StatsUi";
 
 const NOTIFICATION_LABELS: Array<[NotificationType, string, string]> = [
   ["prop_hit", "Player prop hits", "A tracked prop cashes, live or at the final"],
-  ["bet_result", "Bet results", "Your practice bets are graded"],
+  ["bet_result", "Bet results", "Your bets are graded"],
   ["injury", "Injury updates", "Players and teams you follow; injury alert rules"],
   ["line_move", "Line movement", "Matches for your line-move, steam and sharp rules"],
   ["odds_change", "Odds changes", "Best-price and CLV rule matches"],

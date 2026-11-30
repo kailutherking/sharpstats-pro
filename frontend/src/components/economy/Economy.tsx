@@ -5,7 +5,7 @@ import { api } from "../../lib/api";
 import type { RewardEvent, RewardKind, RewardsSummary } from "../../lib/rewardTypes";
 
 /**
- * Research progression UI. Vocabulary: research credits (fund the Research Bankroll, practice funds),
+ * Research progression UI. Vocabulary: research credits (fund the Research Bankroll, a virtual balance),
  * daily research objectives, research streak, research level and rank, research log.
  */
 

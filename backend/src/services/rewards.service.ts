@@ -10,8 +10,8 @@ import { publishToUser } from "./social/realtime.service";
 
 /**
  * Research progression. Research actions (reviewing a live game, the injury report, line movement,
- * sportsbook prices, team trends, props...) earn research credits for the Research Bankroll: practice
- * funds, never real money, never withdrawable. They also count toward daily research objectives, the
+ * sportsbook prices, team trends, props...) earn research credits for the Research Bankroll: a virtual
+ * balance, never real money, never withdrawable. They also count toward daily research objectives, the
  * research streak, research XP and badges (see social/gamification.service.ts).
  *
  * Credits are granted on the server when the user's profile actually loads the real data, so they

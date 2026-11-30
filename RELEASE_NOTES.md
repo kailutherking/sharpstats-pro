@@ -1,5 +1,28 @@
 # Release notes
 
+## SharpStats Pro 3.2.1
+
+**Version:** 3.2.1
+**Release date:** 2026-11-29
+
+### Features added
+- None.
+
+### Bug fixes
+- None.
+
+### Changed
+- SharpStats now reads as a sports research and analytics platform: "practice" and "simulated" wording is gone from every screen. Your bets are just bets, tracked in your Research Bankroll, with the same bankroll tracking, analytics and research progression as before.
+
+### Performance improvements
+- None.
+
+### Breaking changes
+- `GET /api/bankroll` renames the `simulation` field to `overview` (the SharpStats frontend didn't use it).
+
+### Known issues
+- The NFL injury "practice participation" report keeps the word "practice": it refers to team practices.
+
 ## SharpStats Pro 3.2.0
 
 **Version:** 3.2.0
