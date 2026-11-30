@@ -2,6 +2,14 @@
 
 One entry per completed task, newest first. Commit hashes refer to the feature branch commit; see `git log` for merges.
 
+## 2026-11-29 — Remove "practice" positioning (3.2.1)
+
+- **Feature:** Copy and positioning: research and analytics platform, not "practice betting"
+- **Description:** Removed all user-facing "practice" wording (dashboard, sidebar, Make A Bet, Research hub, Bankroll, Analytics, bet slip, wagers panel, settings, reset dialogs, Help center, footer) and the related "simulated"/"simulation" labels (analytics eyebrow and loading text, live-game bets panel, market board tooltip, Games of the Day note), backend messages (insufficient-bankroll problem, settle error, graded-bet notes) and current docs (README, API, GAMIFICATION). Renamed the `/api/bankroll` `simulation` field to `overview` (unused by the frontend). Kept NFL injury practice-participation data and internal identifiers. Verified by scanning the rendered text of all 15 pages, the bet slip and the Help center in headless Chrome: no matches, no errors.
+- **Files changed:** frontend `App.tsx`, `pages/{MakeABetPage,ResearchPage,GamesOfDayPage}.tsx`, `components/sim/{BetSlip,BetSlip.test,SimWagers,SimAnalytics}.tsx`, `components/economy/Economy.tsx`, `components/social/SocialSettings.tsx`, `components/live/LiveGameChat.tsx`, `components/odds/MarketBoard.tsx`; backend `services/simBetting.service.ts`, `routes/bankroll.ts`, `services/rewards.service.ts`, `services/social/gamification.service.ts`; README, `docs/API.md`, `docs/GAMIFICATION.md`, CHANGELOG, RELEASE_NOTES, package files.
+- **Commit hash:** 020368a
+- **Version:** 3.2.1
+
 ## 2026-11-29 — Research progression: premium gamification (3.2.0)
 
 - **Feature:** Gamification reworked into a research progression system (kept, not removed)
