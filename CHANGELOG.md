@@ -6,6 +6,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [3.2.3] - 2026-12-05
+
+### Security
+- `cross-spawn` 7.0.6 → 7.1.2 (critical: GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f, command/argument injection on Windows). Transitive dev-tool dependency of eslint, jest (execa), concurrently and prisma (foreground-child). Lockfile-only patch update.
+- `ws` 8.22.1 → 8.23.1 (high: GHSA-37g9-w4hg-h9qr, memory exhaustion from unbounded automatic pong responses). Transitive dev dependency of the frontend tests (`jest-environment-jsdom` → `jsdom@20`, which accepts `ws@^8.11.0`). Added root `overrides.ws: "^8.23.1"` so a later lockfile regeneration can't drop back to a vulnerable version.
+- CI's `npm audit --audit-level=high` passes again (0 high, 0 critical). The 25 remaining moderate advisories come from `minimatch`/`glob` inside jest 29 and typescript-eslint; fixing them needs a jest major upgrade, so they're tracked separately.
+
+## [3.2.2] - 2026-12-05
+
+### Fixed
+- CORS: Vercel deployments got CORS errors because each deployment has its own URL (`https://sharpstats-<hash>-sharpstats.vercel.app`) and the API allowed only the fixed origins in `CLIENT_ORIGIN`. The API now allows this project's Vercel deployment and branch URLs (`https://sharpstats.vercel.app`, `https://sharpstats-*-sharpstats.vercel.app`), scoped by the new `CORS_VERCEL_PROJECT` / `CORS_VERCEL_TEAM` settings (`sharpstats` by default; `CORS_VERCEL_PROJECT=off` turns it off). Other `*.vercel.app` sites stay blocked.
+- CORS: disallowed browser origins now get `403 {"error":"Origin not allowed"}`. Previously the response came back without CORS headers.
+
+### Changed
+- CORS logic moved to `backend/src/middleware/cors.ts`. `CLIENT_ORIGIN` entries match regardless of case and trailing slash. `http://localhost`, `127.0.0.1` and `[::1]` are allowed on any port (previously only 5173/5175/5177). Preflight responses are cached for 10 minutes (`Access-Control-Max-Age: 600`).
+
 ## [3.2.1] - 2026-11-29
 
 ### Changed

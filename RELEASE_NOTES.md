@@ -1,5 +1,45 @@
 # Release notes
 
+## SharpStats Pro 3.2.3
+
+**Version:** 3.2.3
+**Release date:** 2026-12-05
+
+### Features added
+- None.
+
+### Bug fixes
+- Security: patched two vulnerable build and test dependencies (`cross-spawn`, critical; `ws`, high). This fixes the CI dependency-audit failure that blocked deployments. Neither package ships in the production API or frontend bundle.
+
+### Performance improvements
+- None.
+
+### Breaking changes
+- None. Both are patch or minor updates within the ranges their parent packages already declare.
+
+### Known issues
+- `npm audit` still lists 25 moderate advisories (`minimatch`/`glob` inside jest 29 and typescript-eslint). They don't fail CI (`--audit-level=high`). Fixing them requires upgrading jest to a new major version.
+
+## SharpStats Pro 3.2.2
+
+**Version:** 3.2.2
+**Release date:** 2026-12-05
+
+### Features added
+- None.
+
+### Bug fixes
+- Vercel preview deployments now load data. Each new Vercel deployment has its own URL, and the API used to block every one except the production URL with a CORS error. The API now accepts this project's Vercel URLs and still blocks other sites.
+
+### Performance improvements
+- Browsers cache the CORS preflight for 10 minutes, so most API calls skip an extra OPTIONS request.
+
+### Breaking changes
+- None. Websites outside the allowlist now get a `403` response instead of a response without CORS headers. Browsers blocked those responses before as well.
+
+### Known issues
+- Vercel previews call the production API and use its database. Set `CORS_VERCEL_PROJECT=off` on the production API if previews should use a separate backend.
+
 ## SharpStats Pro 3.2.1
 
 **Version:** 3.2.1

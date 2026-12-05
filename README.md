@@ -89,7 +89,9 @@ Copy `.env.example` to `.env`. Secrets stay in `.env`, which git ignores; never 
 | --- | --- | --- |
 | `DATABASE_URL` | local Postgres | PostgreSQL connection string |
 | `TRUST_PROXY` | `1` (`false` in docker-compose) | Proxy hops in front of the API, so rate limits use the real client IP: `1` for Railway, Render or one Nginx; `2` for a Vercel rewrite in front of Railway; `false` when the API is exposed directly. `true` is not accepted |
-| `PORT` / `CLIENT_ORIGIN` | `4000` / `http://localhost:5173` | API port (hosts such as Railway set `PORT` automatically) and allowed browser origin |
+| `PORT` | `4000` | API port (hosts such as Railway set `PORT` automatically) |
+| `CLIENT_ORIGIN` | `http://localhost:5173` | Production browser origins, comma-separated and exact (e.g. `https://sharpstats.app,https://www.sharpstats.app`). `http://localhost` and `127.0.0.1` on any port are always allowed |
+| `CORS_VERCEL_PROJECT` / `CORS_VERCEL_TEAM` | `sharpstats` / `sharpstats` | Also allow this Vercel project's deployment URLs (`https://<project>.vercel.app`, `https://<project>-*-<team>.vercel.app`) so preview deployments work. `CORS_VERCEL_PROJECT=off` disables this |
 | `API_RATE_LIMIT` | `1200` | Requests per minute per client IP across `/api` (the API is public) |
 | `ODDS_PROVIDER` | `auto` (`.env.example`: `theoddsapi`) | `theoddsapi` (primary), `espn` (keyless DraftKings only) or `auto` (The Odds API when a key is set). `theoddsapi` without a key falls back to ESPN and shows a warning |
 | `ODDS_API_KEY` | empty | The Odds API key; enables every sportsbook, period/alternate markets, props, EV and arbitrage |

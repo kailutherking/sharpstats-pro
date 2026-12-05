@@ -14,7 +14,7 @@ There's no sign-in: the app opens on the dashboard, and each browser gets an ano
 
 ## Access from a phone on the LAN
 
-Leave `VITE_API_URL` unset for local and LAN development. The frontend then calls the API on the same host it was opened from (`http://<that host>:4000/api`), so it works on `localhost` and on whatever LAN IP the router assigns. Pinning an IP in `frontend/.env.local` breaks sign-in as soon as the address changes. Start Vite with `npm run dev --workspace frontend -- --host 0.0.0.0 --port 5175` and open `http://<computer-LAN-IP>:5175` on the phone. The API's development CORS allowlist includes the localhost and LAN origins on ports 5173, 5175 and 5177; add other origins to `CLIENT_ORIGIN` (comma-separated). Set `VITE_API_URL` only when the API is on a different host, as in production.
+Leave `VITE_API_URL` unset for local and LAN development. The frontend then calls the API on the same host it was opened from (`http://<that host>:4000/api`), so it works on `localhost` and on whatever LAN IP the router assigns. Pinning an IP in `frontend/.env.local` breaks sign-in as soon as the address changes. Start Vite with `npm run dev --workspace frontend -- --host 0.0.0.0 --port 5175` and open `http://<computer-LAN-IP>:5175` on the phone. The API's CORS allowlist ([`backend/src/middleware/cors.ts`](../backend/src/middleware/cors.ts)) accepts `http://localhost` and `http://127.0.0.1` on any port and the LAN origins on ports 5173, 5175 and 5177; add other origins to `CLIENT_ORIGIN` (comma-separated). Set `VITE_API_URL` only when the API is on a different host, as in production.
 
 ## Architecture
 
