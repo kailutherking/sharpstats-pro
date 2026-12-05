@@ -2,6 +2,22 @@
 
 One entry per completed task, newest first. Commit hashes refer to the feature branch commit; see `git log` for merges.
 
+## 2026-12-05 — Dependency audit fix (3.2.3)
+
+- **Feature:** Clear the high/critical `npm audit` findings blocking CI
+- **Description:** `cross-spawn` 7.0.6 → 7.1.2 (critical, Windows command injection; via eslint, jest/execa, concurrently, prisma) and `ws` 8.22.1 → 8.23.1 (high, pong-flood DoS; via jest-environment-jsdom → jsdom@20). Both are dev and test tools that don't ship in production. `npm update` and `npm audit fix` wouldn't move `ws` (npm treated jsdom's locked edge as satisfied, and `audit fix` also pulled in unrelated typescript-eslint bumps), so the `ws` lock entry was set to 8.23.1 with the registry integrity hash and pinned with root `overrides.ws`. Verified with `npm ci`, `npm ls`, `npm audit --audit-level=high` (0 high/critical), lint, typecheck, backend 200/200 and frontend 17/17 tests, and both builds. 25 moderate advisories (minimatch/glob in jest 29) remain and need a jest major.
+- **Files changed:** `package.json` (overrides), `package-lock.json`, `backend/package.json`, `frontend/package.json`, CHANGELOG, RELEASE_NOTES.
+- **Commit hash:** 621b537
+- **Version:** 3.2.3
+
+## 2026-12-05 — CORS for Vercel preview deployments (3.2.2)
+
+- **Feature:** Dynamic CORS allowlist (production, localhost, Vercel previews)
+- **Description:** Vercel deployments failed CORS because every deployment has a new URL and the API allowed only the fixed origins in `CLIENT_ORIGIN`. Moved CORS to `middleware/cors.ts` with `isAllowedOrigin()`: no Origin header → allow; `CLIENT_ORIGIN` entries (comma-separated, case and trailing-slash insensitive); `http://localhost`, `127.0.0.1` and `[::1]` on any port; the LAN dev origins; and this project's Vercel URLs (`https://sharpstats.vercel.app`, `https://sharpstats-*-sharpstats.vercel.app`), scoped by `CORS_VERCEL_PROJECT` / `CORS_VERCEL_TEAM` rather than a bare `.vercel.app` suffix, so other Vercel sites stay blocked. Disallowed origins get a 403. Preflights are cached for 10 minutes. Added 44 tests covering origin matching and the response headers.
+- **Files changed:** New: `backend/src/middleware/cors.ts`, `backend/src/middleware/cors.test.ts`. Modified: `backend/src/app.ts`, `backend/src/middleware/errors.ts`, `.env.example`, README, `docs/DEPLOYMENT.md`, `docs/DEVELOPMENT.md`, CHANGELOG, RELEASE_NOTES, package files.
+- **Commit hash:** cd80a8b
+- **Version:** 3.2.2
+
 ## 2026-11-29 — Remove "practice" positioning (3.2.1)
 
 - **Feature:** Copy and positioning: research and analytics platform, not "practice betting"

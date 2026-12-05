@@ -1,7 +1,7 @@
 {
   "name": "sharpstats-pro",
   "private": true,
-  "version": "3.2.1",
+  "version": "3.2.3",
   "scripts": {
     "dev": "concurrently -k -n api,web -c yellow,cyan \"npm run dev --workspace backend\" \"npm run dev --workspace frontend\"",
     "build": "npm run build --workspace backend && npm run build --workspace frontend",
@@ -22,6 +22,7 @@
     "typescript-eslint": "^8.72.1"
   },
   "overrides": {
-    "effect": "3.22.5"
+    "effect": "3.22.5",
+    "ws": "^8.23.1"
   }
 }
