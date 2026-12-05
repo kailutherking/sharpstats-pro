@@ -1,5 +1,25 @@
 # Release notes
 
+## SharpStats Pro 3.2.3
+
+**Version:** 3.2.3
+**Release date:** 2026-12-05
+
+### Features added
+- None.
+
+### Bug fixes
+- Security: patched two vulnerable build and test dependencies (`cross-spawn`, critical; `ws`, high). This fixes the CI dependency-audit failure that blocked deployments. Neither package ships in the production API or frontend bundle.
+
+### Performance improvements
+- None.
+
+### Breaking changes
+- None. Both are patch or minor updates within the ranges their parent packages already declare.
+
+### Known issues
+- `npm audit` still lists 25 moderate advisories (`minimatch`/`glob` inside jest 29 and typescript-eslint). They don't fail CI (`--audit-level=high`). Fixing them requires upgrading jest to a new major version.
+
 ## SharpStats Pro 3.2.2
 
 **Version:** 3.2.2
