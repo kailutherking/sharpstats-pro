@@ -2,6 +2,14 @@
 
 One entry per completed task, newest first. Commit hashes refer to the feature branch commit; see `git log` for merges.
 
+## 2026-12-05 — Dependency audit fix (3.2.3)
+
+- **Feature:** Clear the high/critical `npm audit` findings blocking CI
+- **Description:** `cross-spawn` 7.0.6 → 7.1.2 (critical, Windows command injection; via eslint, jest/execa, concurrently, prisma) and `ws` 8.22.1 → 8.23.1 (high, pong-flood DoS; via jest-environment-jsdom → jsdom@20). Both are dev and test tools that don't ship in production. `npm update` and `npm audit fix` wouldn't move `ws` (npm treated jsdom's locked edge as satisfied, and `audit fix` also pulled in unrelated typescript-eslint bumps), so the `ws` lock entry was set to 8.23.1 with the registry integrity hash and pinned with root `overrides.ws`. Verified with `npm ci`, `npm ls`, `npm audit --audit-level=high` (0 high/critical), lint, typecheck, backend 200/200 and frontend 17/17 tests, and both builds. 25 moderate advisories (minimatch/glob in jest 29) remain and need a jest major.
+- **Files changed:** `package.json` (overrides), `package-lock.json`, `backend/package.json`, `frontend/package.json`, CHANGELOG, RELEASE_NOTES.
+- **Commit hash:** 621b537
+- **Version:** 3.2.3
+
 ## 2026-12-05 — CORS for Vercel preview deployments (3.2.2)
 
 - **Feature:** Dynamic CORS allowlist (production, localhost, Vercel previews)
