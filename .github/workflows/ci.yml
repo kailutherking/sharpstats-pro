@@ -58,8 +58,24 @@ jobs:
         run: npm run typecheck
       - name: Build backend
         run: npm run build --workspace backend
+      - name: Verify documentation
+        env:
+          ODDS_AUTO_REFRESH: "false"
+          STATS_AUTO_REFRESH: "false"
+          SIM_AUTO_GRADING: "false"
+        run: |
+          (cd backend && exec node dist/server.js) > "$RUNNER_TEMP/docs-api.log" 2>&1 &
+          api_pid=$!
+          trap 'kill "$api_pid" 2>/dev/null || true' EXIT
+          if ! curl --fail --silent --output /dev/null --retry 15 --retry-connrefused --retry-delay 1 --max-time 5 http://localhost:4000/api/health; then
+            cat "$RUNNER_TEMP/docs-api.log"
+            exit 1
+          fi
+          python3 scripts/check-docs.py --smoke
       - name: Build frontend
         run: npm run build --workspace frontend
+      - name: Build documentation site
+        run: npm run build:docs --workspace frontend
       - name: Dependency audit
         run: npm audit --audit-level=high
 

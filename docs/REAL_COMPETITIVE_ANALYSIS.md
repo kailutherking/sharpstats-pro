@@ -225,27 +225,7 @@ Not created yet: `communities` and `community_posts` (groups are medium priority
 
 ## 9. API changes
 
-| Method | Path | Purpose |
-|---|---|---|
-| GET / PUT | `/api/social/me` | Your profile, onboarding and unread count (GET also records the daily visit) / update profile |
-| GET | `/api/social/achievements` | XP, level, streak, badge progress |
-| GET | `/api/social/profiles/search?q=` | Find bettors |
-| GET | `/api/social/profiles/:handle` | Public profile |
-| GET | `/api/social/profiles/:handle/followers`, `/following` | Follow lists |
-| PUT | `/api/social/follows/:handle` | `{ following: boolean }` |
-| GET | `/api/social/feed?scope=all\|following&filter=all\|picks\|wins\|injuries\|market\|news` | Activity feed |
-| GET | `/api/social/picks?sort=popular\|tailed\|props\|sharp\|winners\|recent` | Pick lists |
-| GET | `/api/social/picks/shared-bets` | Which of your bets are shared |
-| POST | `/api/social/picks` | Share a pending bet `{ betId, body, visibility }` |
-| POST / GET / DELETE | `/api/social/posts[/:id]` | Text posts; one post; delete your own |
-| PUT | `/api/social/posts/:id/reactions` | `{ reaction, enabled }` |
-| GET / POST | `/api/social/posts/:id/comments`; DELETE `/api/social/comments/:id` | Comments |
-| GET | `/api/social/leaderboards?metric=roi\|winrate\|units\|props&period=7d\|30d\|all&scope=global\|following` | Leaderboards |
-| GET | `/api/social/leaderboards/sportsbooks?period=` | Sportsbook leaderboard |
-| GET | `/api/notifications`; POST `/api/notifications/read`; GET / PUT `/api/notifications/preferences` | Notification center |
-| GET | `/api/realtime/stream[?topic=game:nba:<id>]` | Server-Sent Events |
-| GET / POST | `/api/live-games/:id/chat`; POST `/api/live-games/:id/reactions`; DELETE `/api/live-games/chat/:messageId` | Live chat and reactions |
-| GET | `/api/live-games/:id/my-bets?league=` | Your bets on a game, tracked live |
+See [Community, notifications and realtime](./API.md#community-notifications-and-realtime) for the current public endpoints.
 
 ## 10. Code changes
 
