@@ -21,6 +21,7 @@ export function SharePickModal({ bet, profilePublic, checkingProfile, onRetryPro
     event.preventDefault();
     if (busy) { return; }
     setError("");
+    setVisibility(audience);
     setPendingAudience(audience);
     try {
       const { post } = await api.sharePick(bet.id, body.trim(), audience);
@@ -40,7 +41,10 @@ export function SharePickModal({ bet, profilePublic, checkingProfile, onRetryPro
           <ModalCloseButton onClose={close} disabled={busy} />
         </div>
         <label className="mt-4 block text-xs text-muted">Why you like it (optional)
-          <textarea ref={composer} readOnly={busy} value={body} onChange={(event) => setBody(event.target.value)} maxLength={500} rows={3} className={`${inputClass} mt-1.5 w-full resize-none`} placeholder="Matchup edge, injury angle, line value…" />
+          <textarea ref={composer} readOnly={busy} value={body} onChange={(event) => {
+            if (privateOnly) { setVisibility("private"); }
+            setBody(event.target.value);
+          }} maxLength={500} rows={3} className={`${inputClass} mt-1.5 w-full resize-none`} placeholder="Matchup edge, injury angle, line value…" />
         </label>
         <label className="mt-3 block text-xs text-muted">Who can see it
           <select disabled={busy || privateOnly} value={audience} onChange={(event) => setVisibility(event.target.value as Visibility)} className={`${inputClass} mt-1.5 w-full`}>

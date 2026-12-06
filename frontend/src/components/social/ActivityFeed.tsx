@@ -83,6 +83,7 @@ export function ActivityFeed({ compact = false, onProfile, onTail, onMore }: { c
     event.preventDefault();
     if (!draft.trim() || posting) { return; }
     setError("");
+    setVisibility(audience);
     setPostingAudience(audience);
     setPosted("");
     try {
@@ -112,7 +113,10 @@ export function ActivityFeed({ compact = false, onProfile, onTail, onMore }: { c
       </div>
       <form onSubmit={(event) => void post(event)} className="rounded-2xl border border-line bg-panel p-3">
         <label className="block text-xs font-semibold">New post
-          <textarea ref={composer} value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={500} rows={2} className={`${inputClass} mt-2 w-full resize-none`} />
+          <textarea ref={composer} value={draft} onChange={(event) => {
+            if (privateOnly) { setVisibility("private"); }
+            setDraft(event.target.value);
+          }} maxLength={500} rows={2} className={`${inputClass} mt-2 w-full resize-none`} />
         </label>
         <p className="mt-1 text-xs text-muted">To share a pending bet as a pick, open <button type="button" onClick={() => go("Make A Bet")} className="font-semibold text-accent underline">Make A Bet</button>.</p>
         <div className="mt-2 flex items-center justify-between gap-2">
