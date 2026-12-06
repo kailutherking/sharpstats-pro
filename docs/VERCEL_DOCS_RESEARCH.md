@@ -14,3 +14,7 @@
 ## Production verification
 
 Vercel's GitHub integration deploys pushes and merges to the configured production branch. After the push, check the Vercel result for the new commit, then verify that `/docs` serves the documentation index, a linked article loads, an unknown docs path returns 404, and `/overview` still serves the app shell. [Vercel for GitHub](https://vercel.com/docs/git/vercel-for-github), [production branch behavior](https://vercel.com/docs/git#production-branch)
+
+Vercel classifies changes outside the workspace definitions as global changes when it checks for unaffected projects. SharpStats keeps its published Markdown outside the `backend` and `frontend` workspaces, so Markdown-only edits qualify for a new deployment. [Vercel workspace change detection](https://vercel.com/docs/monorepos#skipping-unaffected-projects), [SharpStats workspace definitions](../package.json)
+
+Production deployment of `543431a` served all 13 new documentation pages. The public responses matched the local documentation build, and a missing documentation path returned 404. All 17 existing dashboard files, including the JavaScript bundle, matched the previous production deployment byte-for-byte. [Production deployment](https://vercel.com/sharpstats/sharpstats-pro/H67D2jsC69fuAjb2joZLkC7uFNbF)
