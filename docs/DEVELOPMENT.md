@@ -21,7 +21,7 @@ Open that origin on a phone connected to the same network. The phone must be abl
 
 | Area | Source |
 | --- | --- |
-| Frontend navigation and URLs | [App.tsx](../frontend/src/App.tsx). React Query caches remote data. Zustand holds the bet slip and cross-page navigation targets. |
+| Frontend navigation and URLs | [appRoutes.ts](../frontend/src/lib/appRoutes.ts) defines canonical paths and legacy aliases. [App.tsx](../frontend/src/App.tsx) renders the selected page and handles browser navigation. React Query caches remote data. Zustand holds the bet slip and cross-page navigation targets. |
 | API routing and request errors | [app.ts](../backend/src/app.ts) mounts the routers. [errors.ts](../backend/src/middleware/errors.ts) handles validation and unexpected errors. |
 | Anonymous profiles | [device.ts](../frontend/src/lib/device.ts) retains the browser ID. [profile.ts](../backend/src/middleware/profile.ts) resolves it to a database profile. |
 | Research credits and bankroll | [rewards.service.ts](../backend/src/services/rewards.service.ts) defines the reward rules and daily objectives. [bets.ts](../backend/src/services/bets.ts) synchronizes the bankroll. |
@@ -45,7 +45,18 @@ npm run build
 npm audit --audit-level=high
 ```
 
-Run `python3 scripts/check-docs.py` to check documentation links, published anchors, configuration and endpoint coverage, and shell example syntax. Use `--update-urls` to record new pages or headings. Retain an anchor or add an alias when moving a section. CI also runs the [HTTP API quick start](./API.md#quick-start) against the built API.
+### Documentation
+
+Edit [Learn](./LEARN.md) for concepts, guides for tasks, and the [HTTP API](./API.md) or [configuration](./CONFIGURATION.md) reference for individual entries. Run these commands from the project root.
+
+```sh
+npm run build:docs --workspace frontend
+python3 scripts/check-docs.py --site
+```
+
+The checker validates Markdown links, route and configuration coverage, links between Learn and Reference, shell examples, and links and anchors in the generated HTML. Use `--update-urls` to record new pages or headings in [the URL list](./urls.txt). When renaming a heading, put an alias with its old ID on the line before the new heading, such as `<a name="old-heading"></a>`.
+
+CI also runs the [HTTP API quick start](./API.md#quick-start) against the built API and a disposable PostgreSQL database.
 
 ### Lint
 

@@ -16,6 +16,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Changed
 - Frontend build splits React, Recharts and TanStack Query into their own long-lived chunks. The app chunk drops from 874 kB to 211 kB and the Vite size warning is gone; later deploys only invalidate the app chunk.
 
+### Documentation
+- Updated the [documentation](README.md#start-in-the-browser) for the current browser workflows. Added individual API entries and navigation for the [published docs](https://sharpstats-pro.vercel.app/docs).
+
 ### Infrastructure
 - Vercel: `VITE_API_URL` was set for Production only, so every preview deployment called `http://<preview-host>:4000/api` and failed. Added it for Preview (same public Railway host). The backend's CORS already allows this project's preview URLs.
 

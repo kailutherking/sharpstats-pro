@@ -12,7 +12,7 @@ For a public deployment, route the frontend and API through HTTPS and keep Postg
 
 ## Railway
 
-Configure [`DATABASE_URL`](./CONFIGURATION.md#database_url) and [`CLIENT_ORIGIN`](./CONFIGURATION.md#client_origin) on the backend service. Let Railway assign [`PORT`](./CONFIGURATION.md#port) and set the health-check path to [`/health`](./API.md#health). Allow time for the database initialization described in [Deployments](./LEARN.md#deployments) before the service passes its first health check. For a direct Railway API URL, use the default [`TRUST_PROXY`](./CONFIGURATION.md#trust_proxy) of one hop.
+Configure [`DATABASE_URL`](./CONFIGURATION.md#database_url) and [`CLIENT_ORIGIN`](./CONFIGURATION.md#client_origin) on the backend service. Let Railway assign [`PORT`](./CONFIGURATION.md#port) and set the health-check path to [`GET /health`](./API.md#get-health). Allow time for the database initialization described in [Deployments](./LEARN.md#deployments) before the service passes its first health check. For a direct Railway API URL, use the default [`TRUST_PROXY`](./CONFIGURATION.md#trust_proxy) of one hop.
 
 ## Vercel
 
@@ -22,7 +22,7 @@ Set [`VITE_API_URL`](./CONFIGURATION.md#vite_api_url) in Vercel for Production a
 
 ### Documentation site
 
-Vercel serves [the documentation](https://sharpstats-pro.vercel.app/docs) as static HTML under `/docs`. The [Vercel build configuration](../frontend/vercel.json) generates it after the dashboard build on each production deployment from `main`. Publish changes by editing the Markdown files and pushing or merging them to `main`.
+Vercel serves [the documentation](https://sharpstats-pro.vercel.app/docs) as static HTML under `/docs`. The [Vercel build configuration](../frontend/vercel.json) builds it from the Markdown sources after building the dashboard. Run the [documentation checks](./DEVELOPMENT.md#documentation) before pushing or merging docs changes to `main`. After Vercel deploys that commit, verify a changed page, a heading deep link, and the **Dashboard** link back to the app.
 
 **Odds feed.** Set these on the Railway API service (Variables tab), not in Vercel. The key is read server-side only:
 
@@ -31,7 +31,7 @@ ODDS_PROVIDER=theoddsapi
 ODDS_API_KEY=<your key from https://the-odds-api.com/account/>
 ```
 
-Railway redeploys the service when variables change. Without a key, the API serves DraftKings lines from ESPN's public scoreboard and shows a warning. To check the feed after a deploy, open Odds screen → Diagnostics, or call `GET https://<railway-host>/api/odds/diagnostics` with any `X-SharpStats-Device` header (22–64 letters, digits, `_` or `-`). Look for `provider.apiKeyPresent: true`, `provider.mode: "the-odds-api"`, `cache.status: "healthy"`, and per-league `games` / `markets` / `sportsbooks` above zero with `lastError: null`. A `lastError` such as `ESPN odds feed is unreachable` or `The Odds API rejected ODDS_API_KEY (401)` names the failing source.
+Railway redeploys the service when variables change. Without a key, the API serves DraftKings lines from ESPN's public scoreboard and shows a warning. To check the feed after a deploy, open Odds screen → Diagnostics, or call `GET https://<railway-host>/api/odds/diagnostics` with any [`X-SharpStats-Device`](./API.md#x-sharpstats-device) header (22–64 letters, digits, `_` or `-`). Look for `provider.apiKeyPresent: true`, `provider.mode: "the-odds-api"`, `cache.status: "healthy"`, and per-league `games` / `markets` / `sportsbooks` above zero with `lastError: null`. A `lastError` such as `ESPN odds feed is unreachable` or `The Odds API rejected ODDS_API_KEY (401)` names the failing source. `ESPN scoreboard request failed (403)` means ESPN is refusing requests from the server's network; only [`ODDS_API_KEY`](./CONFIGURATION.md#odds_api_key) restores odds then.
 
 ## CI/CD
 

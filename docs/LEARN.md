@@ -1,22 +1,22 @@
 # Learn SharpStats Pro
 
-Use SharpStats to research a game, compare sportsbook lines, and track how your decisions perform with a virtual balance.
+Comparing sportsbook prices takes more than finding a line. You also need to know what changed, which players are available, and how your earlier decisions turned out. SharpStats brings that research together and lets you track the results with a virtual balance.
 
 ## Anonymous profiles
 
-The app keeps your activity together across visits to the same browser. The browser saves a randomly generated device ID in local storage and sends it using the [`X-SharpStats-Device` header](./API.md#profiles-no-accounts). The API creates a profile the first time it sees that ID and stores its hash. Treat the ID like a session credential. Clearing site data causes the browser to start a different profile. Use Reset Application Data in Settings to delete the current profile's server-side data.
+To return to your activity without signing in, use the same browser and origin. The browser saves a random device ID in local storage. It sends the ID in the [`X-SharpStats-Device` header](./API.md#x-sharpstats-device), and the server uses its hash to find your anonymous profile. Treat the ID like a session credential. Another browser or cleared site data starts a new profile. See [Manage your browser profile](./MANAGE_PROFILE.md) to change your settings or delete your data.
 
 ## Research tools
 
-A single game can have different prices at different books. The Odds screen and Market lab let you compare prices and inspect how they moved. Stats, Injury report, and Live games provide the context for that comparison. Games of the Day ranks games and selections and shows the inputs behind each recommendation. See the [odds](./API.md#odds-intelligence-platform) and [Games of the Day](./API.md#games-of-the-day) entries for coverage and refresh behavior.
+A single game can have different prices at different books. On [Odds screen](https://sharpstats-pro.vercel.app/odds), select a league and open a game to compare prices for the same selection. Market lab measures prices against a multi-book consensus when the provider supplies those lines. Stats, Injury report, and Live games give you context for the comparison. Games of the Day ranks games and selections and reports which inputs it used. See the [odds](./API.md#odds-intelligence-platform) and [Games of the Day](./API.md#games-of-the-day) reference for coverage and refresh behavior.
 
 ## Sports data providers
 
-The API fetches and caches scores, statistics, injuries, and prices. ESPN feeds supply much of the sports data, and league feeds supplement them. The multi-book board requires a supported provider plan. With the default [`ODDS_PROVIDER`](./CONFIGURATION.md#odds_provider) setting and an empty [`ODDS_API_KEY`](./CONFIGURATION.md#odds_api_key), the board uses the DraftKings lines available from ESPN. Provider keys belong on the API server.
+When a price or market is missing, check the data source. ESPN and league feeds supply scores, statistics, and injuries. The multi-book board requires a provider plan with the relevant books and markets. The [`ODDS_PROVIDER`](./CONFIGURATION.md#odds_provider) and [`ODDS_API_KEY`](./CONFIGURATION.md#odds_api_key) entries describe provider selection and fallback. The [odds status endpoint](./API.md#get-apioddsstatus) reports the active source, last refresh, and configuration warnings.
 
 ## Research Bankroll
 
-A new profile starts with a virtual $500. Pick a line and add it to the bet slip to see the current price and potential payout. Confirming the slip reserves the stake. The grader uses published game results to settle eligible wagers, and Analytics summarizes the graded history. The Research Bankroll cannot be purchased or withdrawn. See [simulated betting](./API.md#simulated-betting) for placement, grading, cancellations, and refunds.
+The Research Bankroll tracks what happens after you select a line. A fresh profile starts with a virtual $500. In **Make A Bet**, select a price, open the bet slip, and enter a stake to see the current quote. Confirm the slip to reserve the stake. The grader settles eligible bets from published results. **Bankroll** shows your available balance, open exposure, and transaction history. Set **Unit size** there to choose the amount that counts as one unit. **Analytics** summarizes the graded history. See [Simulated betting](./API.md#simulated-betting) for placement, grading, cancellations, and refunds.
 
 ## Research credits
 
@@ -24,7 +24,11 @@ Research credits add to the Research Bankroll when qualifying research data load
 
 ## Shared picks
 
-Community lets you share a pending bet as a pick. Its public record is based on the shared price and stake in units. A pick shared before the game can be verified after the grader resolves it. See [Community, notifications and realtime](./API.md#community-notifications-and-realtime).
+Use a pick to discuss a pending bet while keeping your dollar stake private. Community stores the price, line, and size in units when you share. A pick shared before its known start time becomes verified when the grader settles it from the final score. See [Share a pending bet as a pick](./SHARE_A_PICK.md) and the [pick creation entry](./API.md#post-apisocialpicks).
+
+## Community audience
+
+The audience controls who can see an individual post or pick. With a public Community profile, **Public** lets anyone in Community see it, **Followers** limits it to your followers, and **Only me** saves it for you. Public picks can qualify for the [leaderboards](./API.md#get-apisocialleaderboards). A private Community profile hides earlier posts and picks from other people and saves new ones privately. To see the choices on a text post, open **Community**, select **Feed**, and check **Visibility** beneath the draft. See the [post and pick visibility rules](./API.md#post-and-pick-visibility) for what happens when you change profile visibility.
 
 ## Deployments
 

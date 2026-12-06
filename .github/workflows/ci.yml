@@ -75,7 +75,9 @@ jobs:
       - name: Build frontend
         run: npm run build --workspace frontend
       - name: Build documentation site
-        run: npm run build:docs --workspace frontend
+        run: |
+          npm run build:docs --workspace frontend
+          python3 scripts/check-docs.py --site
       - name: Dependency audit
         run: npm audit --audit-level=high
 

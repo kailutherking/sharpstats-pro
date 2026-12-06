@@ -2,7 +2,13 @@
 
 **[Read the documentation](https://sharpstats-pro.vercel.app/docs)**
 
-SharpStats Pro brings scores, stats, injuries, and sportsbook prices into one research workspace. The [hosted dashboard](https://sharpstats-pro.vercel.app/overview) opens directly in your browser.
+SharpStats Pro is a sports research and analytics app. Use the hosted app, run your own instance, or call its HTTP API.
+
+## Start in the browser
+
+1. Open [Overview](https://sharpstats-pro.vercel.app/overview). SharpStats creates an [anonymous profile](./docs/LEARN.md#anonymous-profiles) for this browser.
+2. Open [Bankroll](https://sharpstats-pro.vercel.app/bankroll). A fresh profile shows a $500 starting [Research Bankroll](./docs/LEARN.md#research-bankroll).
+3. Open [Odds screen](https://sharpstats-pro.vercel.app/odds) and choose a league to see [available prices](./docs/LEARN.md#research-tools).
 
 ## Requirements
 
@@ -19,7 +25,7 @@ test -e .env || cp .env.example .env
 TRUST_PROXY=false docker compose up --build
 ```
 
-Check [API health](./docs/API.md#health), then use the [deployment guide](./docs/DEPLOYMENT.md#docker-compose) for persistent hosting or database backups.
+Check [API health](./docs/API.md#get-apihealth), then use the [deployment guide](./docs/DEPLOYMENT.md#docker-compose) for persistent hosting or database backups.
 
 ## Start without Docker
 
@@ -49,6 +55,8 @@ Start with [how SharpStats works](./docs/LEARN.md), from browser profiles and sp
 
 ## Guides
 
+- [Share a pending bet as a pick](./docs/SHARE_A_PICK.md)
+- [Manage your browser profile](./docs/MANAGE_PROFILE.md)
 - [Develop and verify changes](./docs/DEVELOPMENT.md)
 - [Deploy and verify production](./docs/DEPLOYMENT.md)
 - [Access the app from a phone on the LAN](./docs/DEVELOPMENT.md#access-from-a-phone-on-the-lan)
