@@ -65,8 +65,10 @@ describe("simulated wager grading", () => {
     expect(canonicalTeam("Florida St Seminoles")).toBe(canonicalTeam("Florida State Seminoles"));
     expect(canonicalTeam("St. John's Red Storm")).toBe(canonicalTeam("Saint John's Red Storm"));
     expect(canonicalTeam("Miami (OH) RedHawks")).toBe("miamiredhawks");
+    expect(teamSimilarity("Los Angeles Clippers", "LA Clippers")).toBe(1);
     expect(teamSimilarity("Texas A&M-CC Islanders", "Texas A&M-Corpus Christi Islanders")).toBeGreaterThan(0.5);
     const start = Date.parse("2026-11-09T23:00:00Z");
+    expect(gameMatchScore({ home: "Golden State Warriors", away: "Los Angeles Clippers", start }, { home: "Golden State Warriors", away: "LA Clippers", start })).toBe(3);
     expect(gameMatchScore({ home: "Ohio St Buckeyes", away: "Marshall Thundering Herd", start }, { home: "Ohio State Buckeyes", away: "Marshall Thundering Herd", start })).toBe(3);
     expect(gameMatchScore({ home: "Texas A&M-CC Islanders", away: "Rice Owls", start }, { home: "Texas A&M-Corpus Christi Islanders", away: "Rice Owls", start: start + 60_000 })).toBe(2);
     expect(gameMatchScore({ home: "Duke Blue Devils", away: "Rice Owls", start }, { home: "Kansas Jayhawks", away: "Iowa Hawkeyes", start })).toBe(0);

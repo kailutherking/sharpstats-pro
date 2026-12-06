@@ -405,6 +405,12 @@ export interface ProviderStatus {
   pacing: { intervalSeconds: number | null; resetAt: string } | null;
 }
 
+/**
+ * ESPN answers 403 to some hosting networks (seen from Railway) while the same request works elsewhere,
+ * so a 403 means "this server is blocked", not "no games". Only a licensed feed fixes that.
+ */
+export const ESPN_BLOCKED_NOTE = "ESPN is refusing requests from this server's network (HTTP 403), so the keyless feed has no lines. Set ODDS_API_KEY to use The Odds API instead.";
+
 export function providerStatus(sport: OddsSport): ProviderStatus {
   const st = state(sport);
   const mode = providerMode();
@@ -415,6 +421,7 @@ export function providerStatus(sport: OddsSport): ProviderStatus {
   const warning = st.fallback ?? providerWarning();
   if (warning) { notes.push(warning); }
   if (mode === "espn" && providerSetting() !== "espn") { notes.push("Keyless mode: DraftKings lines via ESPN. Add ODDS_API_KEY for every sportsbook, period markets, player props, no-vig EV and arbitrage."); }
+  if (mode === "espn" && st.lastError?.includes("(403)")) { notes.push(ESPN_BLOCKED_NOTE); }
   const pacingActive = mode === "the-odds-api" && paced.intervalMs > REFRESH_MS;
   if (pacingActive) {
     const remaining = oddsApiUsage().remaining ?? 0;

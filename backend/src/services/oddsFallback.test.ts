@@ -1,6 +1,6 @@
 jest.mock("../db/pool", () => ({ pool: { query: jest.fn().mockResolvedValue({ rows: [] }) } }));
 
-import { forceRefresh, getBoard, getDiagnostics, providerStatus } from "./odds.service";
+import { ESPN_BLOCKED_NOTE, forceRefresh, getBoard, getDiagnostics, providerStatus } from "./odds.service";
 
 const espnScoreboard = {
   events: [{
@@ -52,6 +52,19 @@ describe("odds feed fallback", () => {
     expect(diagnostics.cache.status).toBe("healthy");
     expect(diagnostics.sports.find((row) => row.sport === "nfl")).toMatchObject({ source: "espn", games: 1, gamesWithLines: 1, markets: 3, sportsbooks: 1 });
     expect(JSON.stringify(diagnostics)).not.toContain("bad-key");
+  });
+
+  it("explains an ESPN 403 as a blocked server instead of an empty slate", async () => {
+    process.env.ODDS_PROVIDER = "theoddsapi";
+    delete process.env.ODDS_API_KEY;
+    jest.spyOn(console, "error").mockImplementation(() => undefined);
+    jest.spyOn(console, "warn").mockImplementation(() => undefined);
+    jest.spyOn(global, "fetch").mockImplementation(async () => new Response("Forbidden", { status: 403 }));
+
+    await forceRefresh("nba");
+    const status = providerStatus("nba");
+    expect(status.lastError).toMatch(/403/);
+    expect(status.notes).toContain(ESPN_BLOCKED_NOTE);
   });
 
   it("keeps the configuration warning when no key is set", () => {

@@ -19,6 +19,13 @@ describe("feedState", () => {
     expect(state.detail).toContain("503");
   });
 
+  it("does not promise recovery when the provider blocks the server (403)", () => {
+    const state = feedState({ ...base, lastSuccessAt: null, lastError: "ESPN scoreboard request failed (403)" }, "NBA", 0, 0);
+    expect(state.kind).toBe("unavailable");
+    expect(state.detail).toMatch(/refusing requests/);
+    expect(state.detail).not.toMatch(/recovers/);
+  });
+
   it("separates never-connected, first load, unpriced and empty leagues", () => {
     expect(feedState(undefined, "NBA", 0, 0).title).toBe("Odds provider unavailable.");
     expect(feedState({ ...base, lastSuccessAt: null }, "NBA", 0, 0).kind).toBe("connecting");

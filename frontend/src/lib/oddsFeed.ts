@@ -14,6 +14,13 @@ export interface FeedState {
  */
 export function feedState(status: ProviderStatus | undefined, league: string, games: number, gamesWithLines: number): FeedState {
   if (gamesWithLines > 0) {return { kind: "ok", title: "", detail: "" };}
+  if (status?.lastError?.includes("(403)")) {
+    return {
+      kind: "unavailable",
+      title: "Live odds data is currently unavailable.",
+      detail: "The odds provider is refusing requests from our servers. Lines will return once the full sportsbook feed is connected.",
+    };
+  }
   if (status?.lastError) {
     return {
       kind: "unavailable",

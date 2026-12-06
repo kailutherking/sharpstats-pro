@@ -2,6 +2,14 @@
 
 One entry per completed task, newest first. Commit hashes refer to the feature branch commit; see `git log` for merges.
 
+## 2026-12-06 — Production audit (3.3.1)
+
+- **Feature:** Production audit of Railway, Vercel, CI and the odds pipeline
+- **Description:** Lint, typecheck, 235 tests, build and `npm audit` (0 vulnerabilities) pass; develop CI and CodeQL are green. Probed every production API route with a device header: core routes return 200, but `/api/live-games` and `/api/injuries` return 502 and the NBA odds board is empty. Railway logs show every ESPN call (odds, live, injuries, stats) failing with 403 since at least 2026-12-02. The same requests and headers return 200 from a dev machine, so ESPN is blocking Railway's network. `ODDS_API_KEY` is not set on Railway, so there's no fallback. Added a 403 note to the odds status and a matching Make A Bet message. Added `VITE_API_URL` for Vercel Preview (previews were calling `:4000` on their own host). Included the LA/Los Angeles team-matching fix for grading. Split vendor chunks (app chunk 874 kB → 211 kB). Production main still runs pre-3.3.0 code: `/api/odds/diagnostics` returns 404 there.
+- **Files changed:** `backend/src/services/odds.service.ts`, `backend/src/services/oddsFallback.test.ts`, `backend/src/services/simGrading.ts`, `backend/src/services/simGrading.test.ts`, `frontend/src/lib/oddsFeed.ts`, `frontend/src/lib/oddsFeed.test.tsx`, `frontend/vite.config.ts`, CHANGELOG, RELEASE_NOTES, DEVLOG, package files.
+- **Commit hash:** see the `fix(audit)` commit on `fix/production-audit-3.3.1`
+- **Version:** 3.3.1
+
 ## 2026-12-06 — Odds feed visibility, Odds API fallback and diagnostics (3.3.0)
 
 - **Feature:** Make A Bet empty states, ESPN fallback on Odds API failure, odds feed diagnostics
