@@ -14,6 +14,7 @@ export function SharePickModal({ bet, profilePublic, checkingProfile, onRetryPro
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const privateOnly = profilePublic !== true;
+  const audience = privateOnly ? "private" : visibility;
   const close = () => { if (!busy) { onClose(); } };
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -21,7 +22,7 @@ export function SharePickModal({ bet, profilePublic, checkingProfile, onRetryPro
     setError("");
     setBusy(true);
     try {
-      const { post } = await api.sharePick(bet.id, body.trim(), privateOnly ? "private" : visibility);
+      const { post } = await api.sharePick(bet.id, body.trim(), audience);
       onShared(post.id, post.visibility);
       onClose();
     } catch (error_) {
@@ -41,7 +42,7 @@ export function SharePickModal({ bet, profilePublic, checkingProfile, onRetryPro
           <textarea ref={composer} readOnly={busy} value={body} onChange={(event) => setBody(event.target.value)} maxLength={500} rows={3} className={`${inputClass} mt-1.5 w-full resize-none`} placeholder="Matchup edge, injury angle, line value…" />
         </label>
         <label className="mt-3 block text-xs text-muted">Who can see it
-          <select disabled={busy || privateOnly} value={privateOnly ? "private" : visibility} onChange={(event) => setVisibility(event.target.value as Visibility)} className={`${inputClass} mt-1.5 w-full`}>
+          <select disabled={busy || privateOnly} value={audience} onChange={(event) => setVisibility(event.target.value as Visibility)} className={`${inputClass} mt-1.5 w-full`}>
             <option value="public">Public: feed, profile and leaderboards</option>
             <option value="followers">Followers only</option>
             <option value="private">Only me</option>
@@ -54,7 +55,7 @@ export function SharePickModal({ bet, profilePublic, checkingProfile, onRetryPro
         {profilePublic === undefined && !checkingProfile && <button type="button" disabled={busy} onClick={() => { composer.current?.focus(); onRetryProfile(); }} className="mt-1 rounded-sm text-xs font-semibold text-accent underline">Retry profile check</button>}
         <p className="mt-3 text-[10px] leading-relaxed text-muted">Picks show size in units, never dollars. A pick shared before the game starts is marked locked; it becomes verified when the result is graded from the final score. Only public picks count toward leaderboards.</p>
         <p role="alert" className="text-[11px] text-danger">{error}</p>
-        <button type="submit" aria-busy={busy} aria-disabled={busy} className="mt-4 w-full rounded-xl bg-accent-solid py-3 text-sm font-bold text-on-accent aria-disabled:opacity-60">{busy ? "Sharing…" : "Share pick"}</button>
+        <button type="submit" aria-busy={busy} aria-disabled={busy} className="mt-4 w-full rounded-xl bg-accent-solid py-3 text-sm font-bold text-on-accent aria-disabled:opacity-60">{audience === "private" ? (busy ? "Saving…" : "Save privately") : busy ? "Sharing…" : "Share pick"}</button>
       </form>
     </Modal>
   );
