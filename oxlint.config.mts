@@ -22,7 +22,6 @@ export default defineConfig({
     "no-console": "off",
     "no-promise-executor-return": "off",
     "oxc/no-accumulating-spread": "off",
-    "preserve-caught-error": "off",
     "quality/no-array-filter-map": "off",
     "quality/no-conditional-empty-object-spread": "off",
     "quality/no-known-value-widening": "off",

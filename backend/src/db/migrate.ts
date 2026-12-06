@@ -60,7 +60,7 @@ export async function runMigrations(pool: Pool, dir = MIGRATIONS_DIR): Promise<s
         applied.push(migration.version);
       } catch (error) {
         await client.query("ROLLBACK");
-        throw new Error(`Migration ${migration.version}_${migration.name} failed: ${error instanceof Error ? error.message : String(error)}`);
+        throw new Error(`Migration ${migration.version}_${migration.name} failed: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
       }
     }
   } finally {
