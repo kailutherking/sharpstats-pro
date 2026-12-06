@@ -1,7 +1,8 @@
 import { Router } from "express";
 import { pool } from "../db/pool";
 import { requireProfile } from "../middleware/profile";
-import { bestGroup, currentStreak, longestWinStreak, type GroupRow, type SettledResult } from "../services/analyticsMetrics";
+import { bestGroup, currentStreak, longestWinStreak } from '../services/analyticsMetrics';
+import type { GroupRow, SettledResult } from '../services/analyticsMetrics';
 import { bankrollOverview } from "../services/simBetting.service";
 import type { ProfileRequest } from "../types";
 

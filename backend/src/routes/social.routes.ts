@@ -1,10 +1,12 @@
-import { Router, type NextFunction, type Response } from "express";
+import { Router } from 'express';
+import type { NextFunction, Response } from 'express';
 import rateLimit from "express-rate-limit";
 import { z } from "zod";
 import { pool } from "../db/pool";
 import { requireProfile } from "../middleware/profile";
 import type { ProfileRequest } from "../types";
-import { LEAGUES, type League } from "../providers/espnStats";
+import { LEAGUES } from '../providers/espnStats';
+import type { League } from '../providers/espnStats';
 import { NotFoundError } from "../services/stats.service";
 import { follow, followList, getMe, getProfile, HandleTakenError, searchProfiles, updateProfile } from "../services/social/profile.service";
 import { addComment, AlreadySharedError, createPost, deleteComment, deletePost, getPost, listComments, listPosts, react, REACTIONS, sharePick } from "../services/social/pick.service";

@@ -1,11 +1,11 @@
 import type { NextFunction, Response } from "express";
 import { track } from "../services/rewards.service";
 import { z } from "zod";
-import { LEAGUES, StatsProviderError, type League } from "../providers/espnStats";
+import { LEAGUES, StatsProviderError } from '../providers/espnStats';
+import type { League } from '../providers/espnStats';
 import type { ProfileRequest } from "../types";
-import {
-  getLeagueStats, getPlayerProfile, getTeamProfile, listFavorites, NotFoundError, setFavorite, STATS_WINDOWS, type StatsWindow,
-} from "../services/stats.service";
+import { getLeagueStats, getPlayerProfile, getTeamProfile, listFavorites, NotFoundError, setFavorite, STATS_WINDOWS } from '../services/stats.service';
+import type { StatsWindow } from '../services/stats.service';
 
 const leagueSchema = z.enum(LEAGUES as [League, ...Array<League>]);
 const windowSchema = z.enum(STATS_WINDOWS as [StatsWindow, ...Array<StatsWindow>]).default("season");

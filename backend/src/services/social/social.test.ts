@@ -1,4 +1,5 @@
-import { badgeProgress, levelFor, nextRankFor, NO_RESEARCH, researchBadgeProgress, winStreaks, xpFrom, type BettingFacts } from "./gamification.service";
+import { badgeProgress, levelFor, nextRankFor, NO_RESEARCH, researchBadgeProgress, winStreaks, xpFrom } from './gamification.service';
+import type { BettingFacts } from './gamification.service';
 import { pickRecord, resultUnits } from "./pick.service";
 import { slugify } from "./profile.service";
 import { DEFAULT_PREFERENCES } from "./notification.service";

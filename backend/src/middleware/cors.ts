@@ -1,4 +1,5 @@
-import cors, { type CorsOptions } from "cors";
+import cors from 'cors';
+import type { CorsOptions } from 'cors';
 
 /**
  * CORS allowlist for the SharpStats API.

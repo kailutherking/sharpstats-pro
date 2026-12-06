@@ -6,7 +6,8 @@
  * DraftKings opening/closing lines for the NBA, NFL, MLB and NHL. The NHL's official API
  * (api-web.nhle.com) supplies power-play strength, which ESPN does not publish. Neither needs a key.
  */
-import { leaguePath, NCAAB_SCOREBOARD_PARAMS, toNumber, StatsProviderError, type League } from "./espnStats";
+import { leaguePath, NCAAB_SCOREBOARD_PARAMS, toNumber, StatsProviderError } from './espnStats';
+import type { League } from './espnStats';
 
 const SITE_API = (process.env.ESPN_SITE_API_URL ?? "https://site.api.espn.com").replace(/\/+$/, "");
 const NHL_API = (process.env.NHL_API_URL ?? "https://api-web.nhle.com").replace(/\/+$/, "");

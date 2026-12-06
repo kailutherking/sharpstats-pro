@@ -1,4 +1,5 @@
-import { bookByOddsApiKey, getBooks, SPORT_CONFIG, type OddsSport } from "../services/oddsCatalog";
+import { bookByOddsApiKey, getBooks, SPORT_CONFIG } from '../services/oddsCatalog';
+import type { OddsSport } from '../services/oddsCatalog';
 import { americanToDecimal } from "../services/evCalculator.service";
 import type { GameStatus, OddsGame, ProviderBoard, ProviderUsage, RawQuote } from "../services/oddsTypes";
 

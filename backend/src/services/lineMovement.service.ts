@@ -1,7 +1,9 @@
 import { pool } from "../db/pool";
 import { americanToDecimal } from "./evCalculator.service";
-import { lineId, lineIdentity, type LineState, type Selection, type SideSignals } from "./oddsAggregator.service";
-import { marketDef, type OddsSport } from "./oddsCatalog";
+import { lineId, lineIdentity } from './oddsAggregator.service';
+import type { LineState, Selection, SideSignals } from './oddsAggregator.service';
+import { marketDef } from './oddsCatalog';
+import type { OddsSport } from './oddsCatalog';
 import type { RawQuote } from "./oddsTypes";
 
 /**

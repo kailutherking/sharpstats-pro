@@ -17,7 +17,6 @@ export default defineConfig({
   rules: {
     "@nkzw/no-instanceof": "off",
     "eqeqeq": "off",
-    "import/consistent-type-specifier-style": "off",
     "no-console": "off",
     "no-promise-executor-return": "off",
     "oxc/no-accumulating-spread": "off",

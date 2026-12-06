@@ -1,6 +1,7 @@
 import { fetchScoreboardForDate } from "../providers/espnLive";
 import type { League } from "../providers/espnStats";
-import { qualifies, rateBet, type BetCandidate, type BetRating, type CandidateKind } from "./betRankingEngine";
+import { qualifies, rateBet } from './betRankingEngine';
+import type { BetCandidate, BetRating, CandidateKind } from './betRankingEngine';
 import { getInjuryReport } from "./injury.service";
 import { teamNameMatches } from "./injuryImpact.service";
 import { teamRanks } from "./ncaa.service";
@@ -8,11 +9,13 @@ import { bookByKey, getBooks } from "./oddsCatalog";
 import type { Selection } from "./oddsAggregator.service";
 import { getBoard, getPlayerProps, oddsSnapshot, providerMode } from "./odds.service";
 import type { OddsGame } from "./oddsTypes";
-import { blendProbability, calibrated, calibrateToMarket, coverProbability, INJURY_PRICED_IN, LEAGUE_PARAMS, overProbability, parseRecord, projectGame, projectProp, type GameProjection, type MarketCalibration, type TeamInput } from "./projectionEngine";
+import { blendProbability, calibrated, calibrateToMarket, coverProbability, INJURY_PRICED_IN, LEAGUE_PARAMS, overProbability, parseRecord, projectGame, projectProp } from './projectionEngine';
+import type { GameProjection, MarketCalibration, TeamInput } from './projectionEngine';
 import { attachResearch, buildPropRows } from "./propResearch.service";
 import { rewardDay } from "./rewards.service";
 import { cached } from "./statsCache";
-import { getLeagueStats, type TeamRow } from "./stats.service";
+import { getLeagueStats } from './stats.service';
+import type { TeamRow } from './stats.service';
 
 /**
  * Games of the Day: for each league, the most compelling game on the next slate and the best bets

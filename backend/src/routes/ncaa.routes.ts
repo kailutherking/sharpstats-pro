@@ -1,10 +1,12 @@
-import { Router, type NextFunction, type Response } from "express";
+import { Router } from 'express';
+import type { NextFunction, Response } from 'express';
 import { z } from "zod";
 import { requireProfile } from "../middleware/profile";
 import { StatsProviderError } from "../providers/espnStats";
 import { listLiveGames } from "../services/liveGame.service";
 import { getConferenceStandings, getFutures, getNcaaPlayers, getNcaaStats, getNcaaTeams, getRankings } from "../services/ncaa.service";
-import { STATS_WINDOWS, type StatsWindow } from "../services/stats.service";
+import { STATS_WINDOWS } from '../services/stats.service';
+import type { StatsWindow } from '../services/stats.service';
 import type { ProfileRequest } from "../types";
 
 /** NCAA Division I men's basketball. Team and player profiles use /api/stats/{team,player}/:id?league=ncaab. */

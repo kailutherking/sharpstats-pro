@@ -1,4 +1,5 @@
-import { confidenceScore, qualifies, rateBet, type BetCandidate } from "./betRankingEngine";
+import { confidenceScore, qualifies, rateBet } from './betRankingEngine';
+import type { BetCandidate } from './betRankingEngine';
 
 const candidate = (over: Partial<BetCandidate> = {}): BetCandidate => ({
   kind: "spread", probability: 0.545, modelProbability: 0.6, marketProbability: 0.52, decimal: 1.909, books: 6, sampleGames: 20,
