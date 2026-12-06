@@ -104,13 +104,13 @@ export function PickCard({ post, onProfile, onTail, onChanged }: { post: PostVie
           const Icon = item.icon;
           return (
             <button key={item.key} type="button" onClick={() => void toggle(item.key)} aria-pressed={active} title={item.key === "tail" ? "Tail: bet the same side (opens the bet slip)" : item.key === "fade" ? "Fade: bet against it" : item.label}
-              className={`flex min-h-[32px] items-center gap-1 rounded-lg px-2.5 text-[11px] transition hover:bg-white/[0.04] ${active ? item.active : "text-muted"}`}>
+              className={`flex min-h-[32px] items-center gap-1 rounded-lg px-2.5 text-[11px] transition hover:bg-white/4 ${active ? item.active : "text-muted"}`}>
               <Icon size={13} className={active && item.key !== "tail" && item.key !== "fade" ? "fill-current" : ""} />{item.label}{current.reactions[item.key] ? <span className="tabular-nums">{current.reactions[item.key]}</span> : null}
             </button>
           );
         })}
-        <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex min-h-[32px] items-center gap-1 rounded-lg px-2.5 text-[11px] text-muted hover:bg-white/[0.04]"><MessageCircle size={13} />{current.comments || ""} Comment</button>
-        <button type="button" onClick={() => void share()} className="ml-auto flex min-h-[32px] items-center gap-1 rounded-lg px-2.5 text-[11px] text-muted hover:bg-white/[0.04]"><Share2 size={13} />Share</button>
+        <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex min-h-[32px] items-center gap-1 rounded-lg px-2.5 text-[11px] text-muted hover:bg-white/4"><MessageCircle size={13} />{current.comments || ""} Comment</button>
+        <button type="button" onClick={() => void share()} className="ml-auto flex min-h-[32px] items-center gap-1 rounded-lg px-2.5 text-[11px] text-muted hover:bg-white/4"><Share2 size={13} />Share</button>
       </div>
       {note && <p className="mt-1 text-[10px] text-muted">{note}</p>}
       {open && <Comments postId={current.id} />}

@@ -22,7 +22,7 @@ export function LeagueLeaders({ boards, groupLabels, filter, onPlayer, showSampl
                 <p className="text-[10px] font-bold tracking-[0.14em] text-lime">{board.short}</p>
                 <p className="mt-1 text-xs font-semibold text-white">{board.label}</p>
               </div>
-              {Object.keys(groupLabels).length > 1 && <span className="rounded bg-[#20292e] px-1.5 py-0.5 text-[9px] text-muted">{groupLabels[board.group]}</span>}
+              {Object.keys(groupLabels).length > 1 && <span className="rounded-sm bg-[#20292e] px-1.5 py-0.5 text-[9px] text-muted">{groupLabels[board.group]}</span>}
             </div>
             {top ? (
               <>
@@ -37,7 +37,7 @@ export function LeagueLeaders({ boards, groupLabels, filter, onPlayer, showSampl
                 <ol className="mt-2 space-y-0.5">
                   {rest.map((entry, index) => (
                     <li key={entry.id}>
-                      <button type="button" onClick={() => onPlayer(entry.id)} className="flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-xs hover:bg-white/[0.04]">
+                      <button type="button" onClick={() => onPlayer(entry.id)} className="flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-xs hover:bg-white/4">
                         <span className="w-4 text-[10px] text-muted">{index + 2}</span>
                         <Avatar src={entry.headshot} name={entry.name} size={22} />
                         <span className="min-w-0 flex-1 truncate text-[#d9e0dc]">{entry.shortName}<span className="ml-1.5 text-[10px] text-muted">{entry.teamAbbr}</span></span>

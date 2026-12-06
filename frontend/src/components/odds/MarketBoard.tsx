@@ -101,7 +101,7 @@ export function MarketBoard({ selections, games, books, sizing, bookFilter, onHi
                 const kellyShare = price.kelly && sizing ? Math.min(sizing.maxStakeFraction, price.kelly * sizing.kellyMultiplier) : null;
                 const stake = recommendedStake(price.kelly, sizing);
                 return (
-                  <tr key={`${selection.id}|${price.book}`} className="border-t border-line text-xs hover:bg-white/[0.015]">
+                  <tr key={`${selection.id}|${price.book}`} className="border-t border-line text-xs hover:bg-white/1.5">
                     <td className="px-4 py-3 align-middle">
                       <button type="button" onClick={() => onGame(selection.gameId)} className="block max-w-[200px] truncate text-left font-medium text-white hover:text-lime" title={game?.label}>{game?.label ?? selection.gameId}</button>
                       <span className="mt-1 flex items-center gap-1.5"><LiveDot live={game?.status === "live"} /></span>

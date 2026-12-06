@@ -69,9 +69,9 @@ export function StatsSearch({ value, onChange, players, teams, onPlayer, onTeam 
         role="combobox"
         aria-expanded={open && results.length > 0}
         aria-controls="stats-search-results"
-        className="w-full rounded-lg border border-line bg-[#0c1114] py-2 pl-9 pr-8 text-xs text-white outline-none focus:border-lime"
+        className="w-full rounded-lg border border-line bg-[#0c1114] py-2 pl-9 pr-8 text-xs text-white outline-hidden focus:border-lime"
       />
-      {value && <button type="button" onClick={() => onChange("")} aria-label="Clear search" className="absolute right-2 top-2 rounded p-0.5 text-muted hover:text-white"><X size={14} /></button>}
+      {value && <button type="button" onClick={() => onChange("")} aria-label="Clear search" className="absolute right-2 top-2 rounded-sm p-0.5 text-muted hover:text-white"><X size={14} /></button>}
       {open && results.length > 0 && (
         <ul id="stats-search-results" role="listbox" className="absolute left-0 right-0 top-11 z-30 max-h-80 overflow-y-auto rounded-xl border border-line bg-panel p-1.5 shadow-2xl">
           {results.map((result, index) => (
@@ -87,7 +87,7 @@ export function StatsSearch({ value, onChange, players, teams, onPlayer, onTeam 
                   <span className="block truncate text-xs font-medium text-white">{result.title}</span>
                   <span className="block truncate text-[10px] text-muted">{result.sub}</span>
                 </span>
-                <span className="rounded bg-[#20292e] px-1.5 py-0.5 text-[9px] uppercase text-muted">{result.kind}</span>
+                <span className="rounded-sm bg-[#20292e] px-1.5 py-0.5 text-[9px] uppercase text-muted">{result.kind}</span>
               </button>
             </li>
           ))}

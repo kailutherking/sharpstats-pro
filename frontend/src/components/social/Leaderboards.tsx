@@ -45,7 +45,7 @@ export function Leaderboards({ onProfile }: { onProfile: (handle: string) => voi
                   {leaders.data.rows.map((row) => {
                     const move = row.previousRank === null ? null : row.previousRank - row.rank;
                     return (
-                      <tr key={row.userId} className={`border-b border-line/60 last:border-0 ${leaders.data.me?.userId === row.userId ? "bg-lime/[0.04]" : ""}`}>
+                      <tr key={row.userId} className={`border-b border-line/60 last:border-0 ${leaders.data.me?.userId === row.userId ? "bg-lime/4" : ""}`}>
                         <td className="px-4 py-2.5"><span className={`font-display text-sm font-extrabold ${row.rank <= 3 ? "text-lime" : "text-white"}`}>{row.rank}</span>{move ? <span className={`ml-1 inline-flex items-center text-[9px] ${move > 0 ? "text-lime" : "text-rose-400"}`}>{move > 0 ? <ArrowUp size={9} /> : <ArrowDown size={9} />}{Math.abs(move)}</span> : null}</td>
                         <td className="px-3 py-2.5"><button type="button" onClick={() => onProfile(row.handle)} className="flex items-center gap-2 text-left hover:text-lime"><Avatar src={row.avatarUrl} name={row.name} size={26} /><span><span className="block font-semibold text-white">{row.name}</span><span className="block text-[10px] text-muted">@{row.handle} · LV {row.level}</span></span></button></td>
                         <td className="px-3 py-2.5 text-right">{row.picks}</td>
