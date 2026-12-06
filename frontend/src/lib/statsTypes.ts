@@ -1,3 +1,5 @@
+import type { TeamTrends } from "./simTypes";
+
 export type League = "nba" | "nfl" | "mlb" | "nhl" | "ncaab";
 export const LEAGUE_VALUES: Array<League> = ["nba", "nfl", "mlb", "nhl", "ncaab"];
 export const isLeague = (value: unknown): value is League => LEAGUE_VALUES.includes(value as League);
@@ -229,7 +231,7 @@ export interface TeamGame {
 
 export interface TeamProfile {
   /** NCAA only: ATS and over/under records, recent form and strength of schedule. */
-  trends?: import("./simTypes").TeamTrends;
+  trends?: TeamTrends;
   league: League;
   season: SeasonInfo;
   fetchedAt: string;
