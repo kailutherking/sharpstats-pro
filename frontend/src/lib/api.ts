@@ -51,16 +51,16 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (!(init.body instanceof FormData)) { headers.set("Content-Type", "application/json"); }
   const response = await fetchApi(path, { ...init, headers });
   if (!response.ok) {
-    const body = await response.json().catch(() => null) as { error?: string } | null;
     if (response.status === 429) { throw new Error("Too many requests. Wait a moment and try again."); }
     if (response.status >= 500) { throw new Error("SharpStats is temporarily unavailable. Try again."); }
-    if (body?.error === "Invalid request") { throw new Error("Check the information you entered and try again."); }
-    throw new Error(body?.error ?? "Couldn’t complete the request. Try again.");
+    const body: unknown = await response.json().catch(() => null);
+    const message = body && typeof body === "object" && "error" in body && typeof body.error === "string" ? body.error : undefined;
+    if (message === "Invalid request") { throw new Error("Check the information you entered and try again."); }
+    throw new Error(message ?? "Couldn’t complete the request. Try again.");
   }
   if (response.status === 204) { return undefined as T; }
   return response.json() as Promise<T>;
 }
-
 
 /** Opens a streaming response (Server-Sent Events over fetch, so the device header can be sent). */
 async function stream(path: string, signal: AbortSignal): Promise<ReadableStream<Uint8Array>> {

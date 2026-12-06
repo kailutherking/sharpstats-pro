@@ -1,7 +1,7 @@
-import { postVisibleTo } from "./postVisibility";
 import { pool } from "../../db/pool";
 import { NotFoundError } from "../stats.service";
 import { evaluateUser } from "./gamification.service";
+import { postVisibleTo } from "./postVisibility";
 import { addFeedEvent } from "./feed.service";
 import { notify } from "./notification.service";
 import { publishToUser } from "./realtime.service";
@@ -173,10 +173,11 @@ export async function sharePick(userId: number, betId: number, input: { body: st
     [userId, input.body, input.visibility, betId, row.sport, row.league, row.event, row.event_id, row.market_key, row.bet_type, row.selection || row.team_player, row.line_value, row.odds, units,
       row.sportsbook, start, locked, row.result, settledUnits, false, row.result === "pending" ? null : new Date()],
   );
-  const postId = Number(inserted.rows[0].id);
-  if (inserted.rows[0].visibility !== "private") {
-    const author = await authorName(userId);
-    const followers = await followersOf(userId);
+  const [post] = inserted.rows;
+  if (!post) { throw new NotFoundError("Profile not found"); }
+  const postId = Number(post.id);
+  if (post.visibility !== "private") {
+    const [author, followers] = await Promise.all([authorName(userId), followersOf(userId)]);
     await notify(followers.map((follower) => ({ userId: follower, type: "following_pick" as const, title: `${author.name} shared a pick`, body: `${row.selection || row.team_player || row.event} @ ${Number(row.odds).toFixed(2)} · ${units}u`, link: { page: "Community", postId }, dedupeKey: `pick:${postId}` })));
   }
   void evaluateUser(userId);
@@ -191,7 +192,9 @@ export async function createPost(userId: number, input: { body: string; visibili
      SELECT $1,'post',$2,CASE WHEN pr.is_public THEN $3 ELSE 'private' END
      FROM user_profiles pr WHERE pr.user_id=$1 RETURNING id`, [userId, input.body, input.visibility],
   );
-  return getPost(userId, Number(inserted.rows[0].id));
+  const [post] = inserted.rows;
+  if (!post) { throw new NotFoundError("Profile not found"); }
+  return getPost(userId, Number(post.id));
 }
 
 export async function deletePost(userId: number, postId: number): Promise<boolean> {
