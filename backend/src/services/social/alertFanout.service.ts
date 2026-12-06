@@ -10,7 +10,7 @@ const TYPE_FOR: Record<AlertType, NotificationType> = {
   positive_ev: "positive_ev", arbitrage: "arbitrage",
   injury_out: "injury", injury_upgrade: "injury", injury_downgrade: "injury", injury_return: "injury", injury_line: "injury",
 };
-const MARKET_FEED: Array<AlertType> = ["steam", "sharp", "reverse_move", "arbitrage", "injury_line"];
+const MARKET_FEED = new Set<AlertType>(["steam", "sharp", "reverse_move", "arbitrage", "injury_line"]);
 
 /**
  * Turns freshly stored odds and injury alerts into feed events and personal notifications:
@@ -22,7 +22,7 @@ export async function onAlertsStored(alerts: Array<OddsAlert>): Promise<void> {
     for (const alert of alerts) {
       if (alert.type.startsWith("injury") && alert.type !== "injury_line") {
         await addFeedEvent({ type: "injury", league: alert.sport, title: alert.title, body: alert.message, ref: { athleteId: alert.sideId, teamId: alert.gameId.startsWith("team:") ? alert.gameId.slice(5) : null, alertType: alert.type }, dedupeKey: `alert:${alert.id}` });
-      } else if (MARKET_FEED.includes(alert.type) && alert.severity !== "info") {
+      } else if (MARKET_FEED.has(alert.type) && alert.severity !== "info") {
         await addFeedEvent({ type: "market", league: alert.sport, title: alert.title, body: alert.message, ref: { gameId: alert.gameId, sideId: alert.sideId, alertType: alert.type }, dedupeKey: `alert:${alert.id}` });
       }
     }

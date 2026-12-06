@@ -14,7 +14,7 @@ import { broadcast } from "./oddsStream";
 export const INJURY_REFRESH_MINUTES = Math.max(2, Number(process.env.INJURY_REFRESH_MINUTES ?? 5) || 5);
 const REFRESH_MS = INJURY_REFRESH_MINUTES * 60_000;
 export const INJURY_SOURCE = "ESPN injury reports (team reports, Rotowire notes) · SharpStats impact model";
-const UNAVAILABLE: Array<InjuryStatus> = ["Out", "Injured Reserve", "Suspended", "Inactive", "Doubtful"];
+const UNAVAILABLE = new Set<InjuryStatus>(["Out", "Injured Reserve", "Suspended", "Inactive", "Doubtful"]);
 
 export interface InjuryRow extends ProviderInjury {
   injury: string;
@@ -211,7 +211,7 @@ async function buildLeague(league: League): Promise<LeagueInjuries> {
   const byTeam = new Map<string, Array<PlayerRow>>();
   for (const row of players) {byTeam.set(row.teamId, [...(byTeam.get(row.teamId) ?? []), row]);}
   const fantasyPool = players.map((row) => fantasyPerGame(league, row, row.position)).filter((value): value is number => value !== null && value > 0);
-  const unavailable = new Set(raw.filter((injury) => UNAVAILABLE.includes(injury.status)).map((injury) => injury.athleteId));
+  const unavailable = new Set(raw.filter((injury) => UNAVAILABLE.has(injury.status)).map((injury) => injury.athleteId));
   const injuries: Array<InjuryRow> = raw.map((injury) => ({
     ...injury,
     injury: injuryLabel(injury),
@@ -235,7 +235,7 @@ function teamHealth(injuries: Array<InjuryRow>): Array<TeamHealth> {
       questionable: rows.filter((row) => ["Questionable", "Doubtful", "Game Time Decision", "Day-to-Day"].includes(row.status)).length,
       returning: rows.filter((row) => row.status === "Active" || row.status === "Probable" || (row.returnDate !== null && Date.parse(row.returnDate) - Date.now() < 3 * 86_400_000 && row.status !== "Injured Reserve")).length,
       suspended: rows.filter((row) => row.status === "Suspended").length,
-      keyOut: rows.filter((row) => UNAVAILABLE.includes(row.status) && row.impact.importance >= 30).sort((a, b) => b.impact.importance - a.impact.importance).slice(0, 3).map((row) => row.name),
+      keyOut: rows.filter((row) => UNAVAILABLE.has(row.status) && row.impact.importance >= 30).sort((a, b) => b.impact.importance - a.impact.importance).slice(0, 3).map((row) => row.name),
     };
   }).sort((a, b) => a.score - b.score);
 }
@@ -368,7 +368,7 @@ export async function getTeamInjuries(league: League, teamId: string) {
     if (!team) {throw new NotFoundError("Team not found");}
     return { league, team: { teamId, teamName: team.teamName, teamAbbr: team.teamAbbr, logo: null, score: 100, label: "Healthy" as const, active: 0, out: 0, questionable: 0, returning: 0, suspended: 0, keyOut: [] }, injuries: [], line: null, trend: [], fetchedAt: data.fetchedAt.toISOString() };
   }
-  const key = injuries.filter((row) => UNAVAILABLE.includes(row.status)).sort((a, b) => b.impact.importance - a.impact.importance)[0];
+  const key = injuries.filter((row) => UNAVAILABLE.has(row.status)).sort((a, b) => b.impact.importance - a.impact.importance)[0];
   const line = key ? await lineImpact(league, { name: key.teamName, nickname: key.teamNickname }, key.reportedAt).catch(() => null) : null;
   const trend = await pool.query<{ health_score: number; recorded_at: Date }>(
     "SELECT health_score, recorded_at FROM team_health WHERE league=$1 AND team_id=$2 ORDER BY recorded_at DESC LIMIT 30", [league, teamId],
