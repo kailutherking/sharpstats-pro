@@ -194,7 +194,7 @@ function MovementTable({ movements, onRefresh }: { movements: Array<OddsMovement
 }
 
 function marketLabel(market: string): string {
-  if (market.startsWith("player_")) {return market.replace("player_", "").replace(/_/g, " ");}
+  if (market.startsWith("player_")) {return market.replace("player_", "").replaceAll('_', " ");}
   if (market === "h2h") {return "Moneyline";}
   if (market === "spreads") {return "Spread";}
   if (market === "totals") {return "Total";}

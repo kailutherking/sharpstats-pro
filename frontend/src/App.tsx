@@ -63,7 +63,7 @@ const PAGE_PATHS: Record<Page, string> = {
 /** Old names: 1.8/2.0 hash links (#make-a-bet), stored notification links and aliases. */
 const LEGACY_PAGES: Record<string, Page> = {
   "Bet tracker": "Make A Bet", "bet-tracker": "Make A Bet", "make-a-bet": "Make A Bet", "/make-a-bet": "Make A Bet", "/dashboard": "Overview",
-  ...Object.fromEntries(navigation.map((item) => [item.name.toLowerCase().replace(/\s+/g, "-"), item.name])),
+  ...Object.fromEntries(navigation.map((item) => [item.name.toLowerCase().replaceAll(/\s+/g, "-"), item.name])),
 };
 function pageFromLocation(): Page {
   const hash = decodeURIComponent(window.location.hash.slice(1));

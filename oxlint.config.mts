@@ -44,11 +44,6 @@ export default defineConfig({
   },
   overrides: [
     {
-      files: ["frontend/**/*.{ts,tsx}"],
-      // The browser build targets ES2020, which does not include String.prototype.replaceAll.
-      rules: { "unicorn/prefer-string-replace-all": "off" },
-    },
-    {
       files: ["backend/src/server.ts", "backend/src/db/migrate.cli.ts"],
       // These CommonJS entry points cannot use top-level await.
       rules: { "unicorn/prefer-top-level-await": "off" },

@@ -39,7 +39,7 @@ function csvCell(value: unknown): string {
   const text = value === null || value === undefined ? "" : String(value);
   // Leading formula characters are escaped so spreadsheets do not evaluate them.
   const safe = /^[=+\-@]/.test(text) && !/^[+-]?\d/.test(text) ? `'${text}` : text;
-  return /[",\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+  return /[",\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
 }
 
 export function toCsv(headers: Array<string>, rows: Array<Array<unknown>>): string {
