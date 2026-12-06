@@ -102,7 +102,7 @@ export function MarketLab() {
           <select aria-label="Select sport" value={sport} onChange={(event) => setSport(event.target.value)} className="rounded-xl border border-line bg-panel px-3 py-2.5 text-xs">
             {sports.map((item) => <option key={item.key} value={item.key}>{item.label}</option>)}
           </select>
-          <button onClick={() => void refresh()} disabled={busy} className="flex items-center gap-2 rounded-xl bg-lime px-4 py-2.5 text-xs font-bold text-[#11170c] disabled:opacity-60">
+          <button type="button" onClick={() => void refresh()} disabled={busy} className="flex items-center gap-2 rounded-xl bg-lime px-4 py-2.5 text-xs font-bold text-[#11170c] disabled:opacity-60">
             <RefreshCw size={14} className={busy ? "animate-spin" : ""} />{busy ? "Scanning..." : "Refresh markets"}
           </button>
         </div>
@@ -125,12 +125,12 @@ export function MarketLab() {
           <div><p className="text-[10px] text-muted">PORTFOLIO RISK BUDGET</p><p className="mt-1 font-display text-xl font-bold">{money(risk?.availableRiskBudget ?? 0)}</p><p className="mt-1 text-[10px] text-muted">5% cap less open exposure</p></div>
         </div>
       </div>
-      {error && <div className="mb-4 rounded-xl border border-rose-900/60 bg-rose-950/30 px-4 py-3 text-sm text-rose-300">{error}<button onClick={() => void refresh()} className="ml-3 underline">Retry</button></div>}
+      {error && <div className="mb-4 rounded-xl border border-rose-900/60 bg-rose-950/30 px-4 py-3 text-sm text-rose-300">{error}<button type="button" onClick={() => void refresh()} className="ml-3 underline">Retry</button></div>}
 
       <div className="overflow-hidden rounded-2xl border border-line bg-panel">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line p-4">
           <div className="flex flex-wrap gap-1">
-            {views.map((item) => <button key={item} onClick={() => setView(item)} className={`rounded-lg px-3 py-2 text-[10px] font-semibold transition ${view === item ? "bg-[#27312a] text-lime" : "text-muted hover:text-white"}`}>{item}{item === "Positive EV" && positiveEv.length > 0 && <span className="ml-1.5 rounded bg-lime/10 px-1 text-lime">{positiveEv.length}</span>}</button>)}
+            {views.map((item) => <button type="button" key={item} onClick={() => setView(item)} className={`rounded-lg px-3 py-2 text-[10px] font-semibold transition ${view === item ? "bg-[#27312a] text-lime" : "text-muted hover:text-white"}`}>{item}{item === "Positive EV" && positiveEv.length > 0 && <span className="ml-1.5 rounded bg-lime/10 px-1 text-lime">{positiveEv.length}</span>}</button>)}
           </div>
           <span className="text-[10px] text-muted">{loadedAt ? `Updated ${loadedAt.toLocaleTimeString()}` : "Awaiting market scan"}</span>
         </div>
@@ -189,7 +189,7 @@ function ArbitrageTable({ opportunities }: { opportunities: ResearchData["arbitr
 }
 
 function MovementTable({ movements, onRefresh }: { movements: Array<OddsMovement>; onRefresh: () => void }) {
-  if (!movements.length) {return <div className="p-8 text-center"><Clock3 size={22} className="mx-auto text-muted" /><p className="mt-3 text-sm font-semibold">Building your line history</p><p className="mx-auto mt-1 max-w-md text-xs text-muted">Refresh live markets at different times to compare observed prices. Historical snapshots begin after the first scan.</p><button onClick={onRefresh} className="mt-4 flex items-center gap-2 rounded-lg border border-line px-3 py-2 text-xs text-lime mx-auto"><RefreshCw size={13} />Take a snapshot</button></div>;}
+  if (!movements.length) {return <div className="p-8 text-center"><Clock3 size={22} className="mx-auto text-muted" /><p className="mt-3 text-sm font-semibold">Building your line history</p><p className="mx-auto mt-1 max-w-md text-xs text-muted">Refresh live markets at different times to compare observed prices. Historical snapshots begin after the first scan.</p><button type="button" onClick={onRefresh} className="mt-4 flex items-center gap-2 rounded-lg border border-line px-3 py-2 text-xs text-lime mx-auto"><RefreshCw size={13} />Take a snapshot</button></div>;}
   return <div className="overflow-x-auto"><table className="w-full min-w-[760px] text-left"><thead><tr className="text-[9px] tracking-wider text-muted"><th className="px-5 py-3">MARKET / PICK</th><th className="px-3 py-3">BOOK</th><th className="px-3 py-3">OPEN</th><th className="px-3 py-3">HIGH</th><th className="px-3 py-3">LATEST</th><th className="px-3 py-3">MOVE</th><th className="px-5 py-3">SAMPLES</th></tr></thead><tbody>{movements.map((item) => { const change = Number(item.latest_odds) - Number(item.opening_odds); return <tr key={`${item.event_id}-${item.market}-${item.point}-${item.outcome}-${item.sportsbook}`} className="border-t border-line text-xs"><td className="px-5 py-3.5"><p>{item.event}</p><p className="mt-1 text-[10px] text-muted">{marketLabel(item.market)} · {item.outcome}</p></td><td className="px-3 py-3.5">{item.sportsbook}</td><td className="px-3 py-3.5">{Number(item.opening_odds).toFixed(2)}</td><td className="px-3 py-3.5">{Number(item.high_odds).toFixed(2)}</td><td className="px-3 py-3.5 font-semibold">{Number(item.latest_odds).toFixed(2)}</td><td className={change >= 0 ? "px-3 py-3.5 text-lime" : "px-3 py-3.5 text-rose-400"}>{change >= 0 ? "+" : ""}{change.toFixed(2)}</td><td className="px-5 py-3.5 text-muted">{item.observations}</td></tr>; })}</tbody></table></div>;
 }
 
