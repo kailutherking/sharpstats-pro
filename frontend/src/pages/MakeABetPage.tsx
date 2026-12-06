@@ -76,7 +76,7 @@ function GameMarkets({ game, selections, sport, books }: { game: OddsGame; selec
   </li>;
 }
 
-export function MakeABetPage({ bets, profilePublic, betsStatus, onRetryBets, search, setSearch }: { bets: Array<Bet>; profilePublic?: boolean; betsStatus: QueryStatus; onRetryBets: () => void; search: string; setSearch: (value: string) => void }) {
+export function MakeABetPage({ bets, profilePublic, checkingProfile, onRetryProfile, betsStatus, onRetryBets, search, setSearch }: { bets: Array<Bet>; profilePublic?: boolean; checkingProfile: boolean; onRetryProfile: () => void; betsStatus: QueryStatus; onRetryBets: () => void; search: string; setSearch: (value: string) => void }) {
   const queryClient = useQueryClient();
   const historyHeading = useRef<HTMLHeadingElement>(null);
   const [sport, setSport] = useState<OddsSport>("nba");
@@ -99,7 +99,7 @@ export function MakeABetPage({ bets, profilePublic, betsStatus, onRetryBets, sea
   const visible = bets.filter((bet) => filter === "all" || (bet.result === filter && !bet.cancelled));
 
   return <section>
-    {sharing && <SharePickModal bet={sharing} profilePublic={profilePublic} onClose={() => setSharing(null)} onShared={(postId, visibility) => {
+    {sharing && <SharePickModal bet={sharing} profilePublic={profilePublic} checkingProfile={checkingProfile} onRetryProfile={onRetryProfile} onClose={() => setSharing(null)} onShared={(postId, visibility) => {
       queryClient.setQueryData<typeof sharedQuery.data>(["shared-bets"], (current) => ({
         shared: { ...current?.shared, [sharing.id]: postId },
       }));

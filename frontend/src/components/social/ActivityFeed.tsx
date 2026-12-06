@@ -72,7 +72,8 @@ export function ActivityFeed({ compact = false, onProfile, onTail, onMore }: { c
   const [posting, setPosting] = useState(false);
   const [posted, setPosted] = useState("");
   const profile = useQuery({ queryKey: ["social-me"], queryFn: api.socialMe, enabled: !compact });
-  const privateProfile = profile.data?.isPublic === false;
+  const profilePublic = profile.data?.isPublic;
+  const privateOnly = profilePublic !== true;
   const feed = useQuery({ queryKey: ["feed", scope, filter], queryFn: () => api.feed(scope, filter), refetchInterval: useRefreshInterval(60_000) });
   const items = feed.data?.items ?? [];
   async function post(event: FormEvent) {
@@ -82,7 +83,7 @@ export function ActivityFeed({ compact = false, onProfile, onTail, onMore }: { c
     setPosting(true);
     setPosted("");
     try {
-      const { post: result } = await api.createPost(draft.trim(), privateProfile ? "private" : visibility);
+      const { post: result } = await api.createPost(draft.trim(), privateOnly ? "private" : visibility);
       setDraft((current) => current === draft ? "" : current);
       setPosted(result.visibility === "private" ? "Post saved. Only you can see it." : "Post published.");
       await queryClient.invalidateQueries({ queryKey: ["feed"] });
@@ -112,10 +113,14 @@ export function ActivityFeed({ compact = false, onProfile, onTail, onMore }: { c
         </label>
         <p className="mt-1 text-xs text-muted">To share a pending bet as a pick, open <button type="button" onClick={() => go("Make A Bet")} className="font-semibold text-accent underline">Make A Bet</button>.</p>
         <div className="mt-2 flex items-center justify-between gap-2">
-          <select aria-label="Visibility" disabled={privateProfile} value={privateProfile ? "private" : visibility} onChange={(event) => setVisibility(event.target.value as Visibility)} className={inputClass}><option value="public">Public</option><option value="followers">Followers</option><option value="private">Only me</option></select>
+          <select aria-label="Visibility" disabled={privateOnly} value={privateOnly ? "private" : visibility} onChange={(event) => setVisibility(event.target.value as Visibility)} className={inputClass}><option value="public">Public</option><option value="followers">Followers</option><option value="private">Only me</option></select>
           <button type="submit" aria-busy={posting} aria-disabled={posting || !draft.trim()} className="rounded-lg bg-accent-solid px-4 py-2 text-xs font-bold text-on-accent aria-disabled:opacity-50">{posting ? "Posting…" : "Publish post"}</button>
         </div>
-        {privateProfile && <p className="mt-2 text-xs text-muted">Your profile is private. Only you can see posts you publish.</p>}
+        <div role="status">
+          {profilePublic === false && <p className="mt-2 text-xs text-muted">Your profile is private. Only you can see posts you publish.</p>}
+          {profilePublic === undefined && <p className="mt-2 text-xs text-muted">{profile.isFetching ? "Checking profile visibility. You can save this post for yourself." : "Couldn’t load profile visibility. You can save this post for yourself."}</p>}
+        </div>
+        {profilePublic === undefined && !profile.isFetching && <button type="button" onClick={() => void profile.refetch()} className="mt-1 rounded-sm text-xs font-semibold text-accent underline">Retry profile check</button>}
         <div role="status">{posted && <p className="mt-1 text-xs text-muted">{posted}</p>}</div>
         {error && <p role="alert" className="mt-1 text-xs text-danger">{error}</p>}
       </form>

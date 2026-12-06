@@ -271,7 +271,7 @@ function App() {
       {relevantError && <div className="mx-4 mt-4 sm:mx-8"><QueryError message="Some workspace data couldn’t be loaded." onRetry={() => void refresh()} /></div>}
       <div id="main-content" ref={routeRef} data-route-focus tabIndex={-1} role="region" aria-label={page} className="route-content mx-auto max-w-[1500px] px-4 pt-6 sm:px-7 sm:pt-8 lg:px-9 lg:pb-8">
         {page === "Overview" && <Overview name={displayName} summary={summary} bets={bets} betsStatus={betsQuery.status} onRetryBets={() => void betsQuery.refetch()} rewards={rewards.data} rewardsFailed={rewards.isError} growth={growth} onGo={open} onTail={tail} onProfile={(handle) => go("Community", { community: { handle } })} onProfileBadges={() => go("Community", { community: { tab: "profile" } })} />}
-        {page === "Make A Bet" && <MakeABetPage bets={bets} profilePublic={meQuery.data?.isPublic} betsStatus={betsQuery.status} onRetryBets={() => void betsQuery.refetch()} search={search} setSearch={setSearch} />}
+        {page === "Make A Bet" && <MakeABetPage bets={bets} profilePublic={meQuery.data?.isPublic} checkingProfile={meQuery.isFetching} onRetryProfile={() => void meQuery.refetch()} betsStatus={betsQuery.status} onRetryBets={() => void betsQuery.refetch()} search={search} setSearch={setSearch} />}
         {page === "Analytics" && <Analytics performance={performance} summary={summary} loading={summaryQuery.isPending} performanceLoading={performanceQuery.isPending} onRetryPerformance={() => void performanceQuery.refetch()} onGo={open} />}
         {page === "Community" && <Suspense fallback={lazyFallback}><CommunityPage myHandle={meQuery.data?.handle ?? null} onTail={tail} /></Suspense>}
         {page === "Research" && <ResearchPage onGo={open} />}
