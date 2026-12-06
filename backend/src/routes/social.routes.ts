@@ -91,7 +91,7 @@ router.post("/posts", writeLimit, wrap(async (req, res) => {
 }));
 router.get("/posts/:id", wrap(async (req, res) => { res.json({ post: await getPost(req.user!.id, idParam.parse(req.params.id)) }); }));
 router.delete("/posts/:id", writeLimit, wrap(async (req, res) => {
-  if (!await deletePost(req.user!.id, idParam.parse(req.params.id))) throw new NotFoundError("Post not found");
+  if (!await deletePost(req.user!.id, idParam.parse(req.params.id))) {throw new NotFoundError("Post not found");}
   res.status(204).end();
 }));
 router.put("/posts/:id/reactions", writeLimit, wrap(async (req, res) => {
@@ -104,7 +104,7 @@ router.post("/posts/:id/comments", writeLimit, wrap(async (req, res) => {
   res.status(201).json({ comment: await addComment(req.user!.id, idParam.parse(req.params.id), body.body) });
 }));
 router.delete("/comments/:id", writeLimit, wrap(async (req, res) => {
-  if (!await deleteComment(req.user!.id, idParam.parse(req.params.id))) throw new NotFoundError("Comment not found");
+  if (!await deleteComment(req.user!.id, idParam.parse(req.params.id))) {throw new NotFoundError("Comment not found");}
   res.status(204).end();
 }));
 

@@ -37,24 +37,24 @@ export function useOddsStream(sport: OddsSport, handlers: { onUpdate: (update: S
         setState("live");
         for (;;) {
           const { value, done } = await reader.read();
-          if (done) break;
+          if (done) {break;}
           buffer += decoder.decode(value, { stream: true });
           const parsed = parseSse(buffer);
           buffer = parsed.rest;
           for (const frame of parsed.events) {
             setLastEventAt(new Date().toISOString());
             try {
-              if (frame.event === "update") handlersRef.current.onUpdate(JSON.parse(frame.data) as StreamUpdate);
-              else if (frame.event === "alerts") handlersRef.current.onAlerts?.(JSON.parse(frame.data) as OddsAlert[]);
+              if (frame.event === "update") {handlersRef.current.onUpdate(JSON.parse(frame.data) as StreamUpdate);}
+              else if (frame.event === "alerts") {handlersRef.current.onAlerts?.(JSON.parse(frame.data) as OddsAlert[]);}
             } catch {
               // Ignore malformed frames; the next poll still refreshes the data.
             }
           }
         }
       } catch {
-        if (controller.signal.aborted) return;
+        if (controller.signal.aborted) {return;}
       }
-      if (controller.signal.aborted) return;
+      if (controller.signal.aborted) {return;}
       attempt += 1;
       setState(attempt > 5 ? "offline" : "reconnecting");
       timer = setTimeout(() => void connect(), Math.min(30_000, 2000 * 2 ** Math.min(attempt, 4)));
@@ -63,7 +63,7 @@ export function useOddsStream(sport: OddsSport, handlers: { onUpdate: (update: S
     void connect();
     return () => {
       controller.abort();
-      if (timer) clearTimeout(timer);
+      if (timer) {clearTimeout(timer);}
     };
   }, [sport]);
 

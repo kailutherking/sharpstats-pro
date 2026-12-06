@@ -25,8 +25,8 @@ export function SimAnalytics() {
   const analytics = useQuery({ queryKey: ["sim-analytics"], queryFn: api.simAnalytics });
   const history = useQuery({ queryKey: ["bankroll-history"], queryFn: api.bankrollHistory });
   const data = analytics.data;
-  if (analytics.error instanceof Error) return <p className="mt-6 rounded-xl border border-rose-900/60 bg-rose-950/30 px-4 py-3 text-sm text-rose-300">{analytics.error.message}</p>;
-  if (!data) return <p className="mt-6 text-sm text-muted">Loading betting analytics…</p>;
+  if (analytics.error instanceof Error) {return <p className="mt-6 rounded-xl border border-rose-900/60 bg-rose-950/30 px-4 py-3 text-sm text-rose-300">{analytics.error.message}</p>;}
+  if (!data) {return <p className="mt-6 text-sm text-muted">Loading betting analytics…</p>;}
   const totals = data.totals;
   const tiles: Array<[string, string]> = [
     ["Betting P/L", `${totals.profitLoss > 0 ? "+" : ""}${usd(totals.profitLoss)}`], ["ROI", signedPct(totals.roi)], ["Units", `${totals.units >= 0 ? "+" : ""}${totals.units.toFixed(2)}u`],
@@ -56,7 +56,7 @@ export function SimAnalytics() {
 export function BankrollLedger() {
   const history = useQuery({ queryKey: ["bankroll-history"], queryFn: api.bankrollHistory });
   const data = history.data;
-  if (!data) return null;
+  if (!data) {return null;}
   const bankroll = data.bankroll;
   return <div className="mt-4">
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">

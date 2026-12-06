@@ -20,7 +20,7 @@ export function BookTag({ book, books, compact = false }: { book: string; books?
 /** Direction of a market move from this side's perspective (positive = the market likes the side more). */
 export function MoveIndicator({ value, points }: { value: number | null; points?: number | null }) {
   if (value === null || Math.abs(value) < 0.0025) {
-    if (points) return <span className="inline-flex items-center gap-0.5 text-[10px] text-amber-300">{points > 0 ? "+" : ""}{points} pts</span>;
+    if (points) {return <span className="inline-flex items-center gap-0.5 text-[10px] text-amber-300">{points > 0 ? "+" : ""}{points} pts</span>;}
     return <Minus size={11} className="text-[#4d595e]" aria-label="No movement" />;
   }
   const up = value > 0;
@@ -32,7 +32,7 @@ export function MoveIndicator({ value, points }: { value: number | null; points?
 }
 
 export function SignalBadges({ signals }: { signals: SideSignals }) {
-  if (!signals.steam && !signals.sharp && !signals.reverse) return null;
+  if (!signals.steam && !signals.sharp && !signals.reverse) {return null;}
   return (
     <span className="inline-flex items-center gap-1">
       {signals.steam && <span title="Steam move: several books moved this side within minutes" className="inline-flex items-center gap-0.5 rounded-md bg-orange-400/10 px-1.5 py-0.5 text-[9px] font-bold text-orange-300"><Flame size={10} />STEAM</span>}
@@ -49,18 +49,18 @@ const TIER_STYLE: Record<EvTier, string> = {
 };
 
 export function TierBadge({ tier }: { tier: EvTier | null }) {
-  if (!tier) return null;
+  if (!tier) {return null;}
   return <span className={`whitespace-nowrap rounded-md px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide ${TIER_STYLE[tier]}`}>{TIER_LABELS[tier]}</span>;
 }
 
 export function RiskBadge({ risk }: { risk: RiskRating | null }) {
-  if (!risk) return <span className="text-muted">—</span>;
+  if (!risk) {return <span className="text-muted">—</span>;}
   const style = risk === "low" ? "text-lime" : risk === "medium" ? "text-amber-300" : "text-rose-400";
   return <span className={`text-[10px] font-semibold uppercase ${style}`}>{risk}</span>;
 }
 
 export function ConfidenceBadge({ confidence }: { confidence: Confidence | null | undefined }) {
-  if (!confidence) return <span className="text-muted">—</span>;
+  if (!confidence) {return <span className="text-muted">—</span>;}
   const style = confidence.label === "high" ? "text-lime" : confidence.label === "medium" ? "text-amber-300" : "text-rose-400";
   return (
     <span title={confidence.reasons.join(" · ")} className="inline-flex items-center gap-1.5 whitespace-nowrap">
@@ -71,7 +71,7 @@ export function ConfidenceBadge({ confidence }: { confidence: Confidence | null 
 }
 
 export function LiveDot({ live }: { live: boolean }) {
-  if (!live) return null;
+  if (!live) {return null;}
   return <span className="inline-flex items-center gap-1 rounded-md bg-rose-500/15 px-1.5 py-0.5 text-[9px] font-bold text-rose-300"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-rose-400" />LIVE</span>;
 }
 

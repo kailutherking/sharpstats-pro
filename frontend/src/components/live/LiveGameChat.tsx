@@ -63,7 +63,7 @@ export function LiveGameChat({ league, gameId, live }: { league: League; gameId:
   useEffect(() => { listRef.current?.scrollTo({ top: listRef.current.scrollHeight }); }, [chat.data?.messages.length]);
   async function send(event: FormEvent) {
     event.preventDefault();
-    if (!draft.trim()) return;
+    if (!draft.trim()) {return;}
     try {
       const { message } = await api.sendChat(league, gameId, draft.trim());
       setDraft("");
@@ -76,7 +76,7 @@ export function LiveGameChat({ league, gameId, live }: { league: League; gameId:
   async function react(reaction: LiveReaction) {
     try {
       const result = await api.reactLive(league, gameId, reaction);
-      if (result.added) update((current) => ({ ...current, mine: [...current.mine, { playId: null, reaction }] }));
+      if (result.added) {update((current) => ({ ...current, mine: [...current.mine, { playId: null, reaction }] }));}
     } catch (error_) {
       setError(error_ instanceof Error ? error_.message : "Could not react");
     }

@@ -9,9 +9,9 @@ const toneStyles: Record<Insight["tone"], { box: string; icon: string }> = {
 };
 
 function InsightIcon({ insight }: { insight: Insight }) {
-  if (insight.id.endsWith("-streak") || insight.id === "team-streak") return <Flame size={15} />;
-  if (insight.tone === "positive") return <TrendingUp size={15} />;
-  if (insight.tone === "negative") return <TrendingDown size={15} />;
+  if (insight.id.endsWith("-streak") || insight.id === "team-streak") {return <Flame size={15} />;}
+  if (insight.tone === "positive") {return <TrendingUp size={15} />;}
+  if (insight.tone === "negative") {return <TrendingDown size={15} />;}
   return <Minus size={15} />;
 }
 

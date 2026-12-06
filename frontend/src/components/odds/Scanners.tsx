@@ -6,7 +6,7 @@ import { EmptyState, inputClass, LoadingBlock, Panel, Segmented, thClass } from 
 import { BookTag, ConfidenceBadge, LiveDot, Notice, RiskBadge, SignalBadges, TierBadge } from "./OddsUi";
 
 function KeyNotice({ keyless }: { keyless: boolean }) {
-  if (!keyless) return null;
+  if (!keyless) {return null;}
   return <Notice tone="warn">EV and arbitrage need prices from several sportsbooks. Add <code className="text-white">ODDS_API_KEY</code> (The Odds API) to the server environment to scan DraftKings, FanDuel, BetMGM, Caesars, ESPN BET, Fanatics, BetRivers and Pinnacle.</Notice>;
 }
 
@@ -14,7 +14,7 @@ export function EvScanner({ data, books, loading, keyless, onOpen }: { data: EvD
   const [tier, setTier] = useState<EvTier | "all">("all");
   const [minEv, setMinEv] = useState("0.5");
   const rows = useMemo(() => (data?.rows ?? []).filter((row) => (tier === "all" || row.tier === tier) && row.ev * 100 >= (Number(minEv) || 0)), [data, minEv, tier]);
-  if (loading && !data) return <LoadingBlock label="Scanning for positive expected value…" />;
+  if (loading && !data) {return <LoadingBlock label="Scanning for positive expected value…" />;}
   const counts = { positive: 0, strong: 0, elite: 0, ...Object.fromEntries(Object.entries((data?.rows ?? []).reduce<Record<string, number>>((acc, row) => ({ ...acc, [row.tier]: (acc[row.tier] ?? 0) + 1 }), {}))) } as Record<EvTier, number>;
   return (
     <div className="space-y-4">
@@ -92,8 +92,8 @@ export function EvScanner({ data, books, loading, keyless, onOpen }: { data: EvD
 }
 
 function duration(seconds: number): string {
-  if (seconds < 60) return `${seconds}s`;
-  if (seconds < 3600) return `${Math.round(seconds / 60)}m`;
+  if (seconds < 60) {return `${seconds}s`;}
+  if (seconds < 3600) {return `${Math.round(seconds / 60)}m`;}
   return `${(seconds / 3600).toFixed(1)}h`;
 }
 
@@ -101,7 +101,7 @@ const RATING_STYLE = { strong: "bg-lime text-[#11170c]", solid: "bg-lime/15 text
 
 export function ArbitrageScanner({ data, books, loading, keyless, total, onTotal, onOpen }: { data: ArbitrageData | undefined; books: BookInfo[]; loading: boolean; keyless: boolean; total: number; onTotal: (value: number) => void; onOpen: (selectionId: string) => void }) {
   const [view, setView] = useState<"open" | "closed">("open");
-  if (loading && !data) return <LoadingBlock label="Scanning every sportsbook for arbitrage…" />;
+  if (loading && !data) {return <LoadingBlock label="Scanning every sportsbook for arbitrage…" />;}
   const opportunities = data?.opportunities ?? [];
   return (
     <div className="space-y-4">

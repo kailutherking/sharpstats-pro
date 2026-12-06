@@ -16,7 +16,7 @@ export interface Migration { version: string; name: string; sql: string; checksu
 
 export function parseMigrationFile(file: string, sql: string): Migration | null {
   const match = /^(\d{3,})_([a-z0-9_]+)\.sql$/i.exec(file);
-  if (!match) return null;
+  if (!match) {return null;}
   return { version: match[1], name: match[2], sql, checksum: createHash("sha256").update(sql).digest("hex") };
 }
 
@@ -25,8 +25,8 @@ export async function loadMigrations(dir = MIGRATIONS_DIR): Promise<Migration[]>
   const migrations: Migration[] = [];
   for (const file of files) {
     const migration = parseMigrationFile(file, await readFile(path.join(dir, file), "utf8"));
-    if (!migration) throw new Error(`Migration file "${file}" must be named NNN_description.sql`);
-    if (migrations.some((item) => item.version === migration.version)) throw new Error(`Duplicate migration version ${migration.version}`);
+    if (!migration) {throw new Error(`Migration file "${file}" must be named NNN_description.sql`);}
+    if (migrations.some((item) => item.version === migration.version)) {throw new Error(`Duplicate migration version ${migration.version}`);}
     migrations.push(migration);
   }
   return migrations;
@@ -49,7 +49,7 @@ export async function runMigrations(pool: Pool, dir = MIGRATIONS_DIR): Promise<s
     for (const migration of migrations) {
       const checksum = done.get(migration.version);
       if (checksum) {
-        if (checksum !== migration.checksum) throw new Error(`Migration ${migration.version}_${migration.name} changed after it was applied; add a new migration instead`);
+        if (checksum !== migration.checksum) {throw new Error(`Migration ${migration.version}_${migration.name} changed after it was applied; add a new migration instead`);}
         continue;
       }
       await client.query("BEGIN");

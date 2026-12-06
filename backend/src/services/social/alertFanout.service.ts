@@ -15,7 +15,7 @@ const MARKET_FEED: AlertType[] = ["steam", "sharp", "reverse_move", "arbitrage",
  * custom alert rule matches, plus injury news for players and teams the user follows.
  */
 export async function onAlertsStored(alerts: OddsAlert[]): Promise<void> {
-  if (!alerts.length) return;
+  if (!alerts.length) {return;}
   try {
     for (const alert of alerts) {
       if (alert.type.startsWith("injury") && alert.type !== "injury_line") {
@@ -30,7 +30,7 @@ export async function onAlertsStored(alerts: OddsAlert[]): Promise<void> {
     for (const row of rules.rows) {
       const rule: AlertRule = { id: row.id, name: row.name, type: row.alert_type, sport: row.sport, market: row.market_key, book: row.book_key, query: row.query, minValue: row.min_value === null ? null : Number(row.min_value), active: true, createdAt: "" };
       for (const alert of alerts) {
-        if (ruleMatches(rule, alert)) drafts.push({ userId: row.user_id, type: TYPE_FOR[alert.type], title: alert.title, body: `${alert.message} (rule: ${rule.name})`, link: { page: "Odds screen", league: alert.sport, gameId: alert.gameId }, dedupeKey: `alert:${alert.id}` });
+        if (ruleMatches(rule, alert)) {drafts.push({ userId: row.user_id, type: TYPE_FOR[alert.type], title: alert.title, body: `${alert.message} (rule: ${rule.name})`, link: { page: "Odds screen", league: alert.sport, gameId: alert.gameId }, dedupeKey: `alert:${alert.id}` });}
       }
     }
     const injuries = alerts.filter((alert) => alert.type.startsWith("injury") && alert.sideId);

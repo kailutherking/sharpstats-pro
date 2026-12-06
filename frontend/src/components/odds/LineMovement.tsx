@@ -23,7 +23,7 @@ function impliedFromAmerican(value: number): number {
 export function LineHistoryDrawer({ sport, selection, books, onClose }: { sport: OddsSport; selection: Selection; books: BookInfo[]; onClose: () => void }) {
   const history = useQuery({ queryKey: ["odds-history", sport, selection.id], queryFn: () => api.oddsHistory(sport, selection.id), refetchInterval: 30_000 });
   useEffect(() => {
-    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") onClose(); };
+    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") {onClose();} };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
@@ -41,7 +41,7 @@ export function LineHistoryDrawer({ sport, selection, books, onClose }: { sport:
       bestLabel: `${american(point.bestAmerican)} ${bookShort(point.bestBook)}`,
       worstLabel: point.worstAmerican === null ? "—" : `${american(point.worstAmerican)} ${point.worstBook ? bookShort(point.worstBook) : ""}`,
     }));
-    if (rows.length) rows.push({ ...rows[rows.length - 1], at: new Date().toISOString(), label: "Now" });
+    if (rows.length) {rows.push({ ...rows[rows.length - 1], at: new Date().toISOString(), label: "Now" });}
     return rows;
   }, [history.data]);
   const chart = useMemo(() => {
@@ -50,11 +50,11 @@ export function LineHistoryDrawer({ sport, selection, books, onClose }: { sport:
     const times = [...new Set(points.map((point) => point.at))].sort();
     const last = new Map<string, number>();
     const rows = times.map((at) => {
-      for (const point of points.filter((item) => item.at === at)) last.set(point.book, Math.round(impliedFromAmerican(point.american) * 1000) / 10);
+      for (const point of points.filter((item) => item.at === at)) {last.set(point.book, Math.round(impliedFromAmerican(point.american) * 1000) / 10);}
       return { at, label: new Date(at).toLocaleString(undefined, { month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" }), ...Object.fromEntries([...last.entries()]) };
     });
     const now = new Date().toISOString();
-    if (rows.length) rows.push({ ...rows[rows.length - 1], at: now, label: "Now" });
+    if (rows.length) {rows.push({ ...rows[rows.length - 1], at: now, label: "Now" });}
     return { rows, bookKeys };
   }, [history.data]);
 
@@ -157,8 +157,8 @@ function Tile({ label, value, sub }: { label: string; value: string; sub?: strin
 
 /** Movement tab: biggest movers since open, steam and sharp flags, and the live movement feed. */
 export function MovementView({ data, books, onOpen, loading }: { data: MovementData | undefined; books: BookInfo[]; onOpen: (selectionId: string) => void; loading: boolean }) {
-  if (loading && !data) return <LoadingBlock label="Loading line movement…" />;
-  if (!data) return <Panel><EmptyState>Line movement is unavailable right now.</EmptyState></Panel>;
+  if (loading && !data) {return <LoadingBlock label="Loading line movement…" />;}
+  if (!data) {return <Panel><EmptyState>Line movement is unavailable right now.</EmptyState></Panel>;}
   return (
     <div className="space-y-4">
       <div className="grid gap-4 xl:grid-cols-3">
@@ -219,7 +219,7 @@ export function MovementView({ data, books, onOpen, loading }: { data: MovementD
 }
 
 function SignalList({ rows, icon, empty, onOpen }: { rows: MovementData["steam"]; icon: ReactNode; empty: string; onOpen: (id: string) => void }) {
-  if (!rows.length) return <p className="py-4 text-xs text-muted">{empty}</p>;
+  if (!rows.length) {return <p className="py-4 text-xs text-muted">{empty}</p>;}
   return (
     <ul className="space-y-2">
       {rows.slice(0, 12).map((row) => (

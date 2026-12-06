@@ -12,10 +12,10 @@ import { EmptyState, inputClass, LoadingBlock, Panel, Segmented, StatTile, thCla
 const HISTORY_PREFERENCE = ["avgPoints", "passingYards", "rushingYards", "receivingYards", "totalTackles", "homeRuns", "OPS", "ERA", "strikeouts", "points", "savePct"];
 
 function guessFormat(key: string, values: number[]): StatFormat {
-  if (/^(ERA|WHIP|avgGoalsAgainst)$/.test(key)) return "dec2";
-  if (key === "innings") return "innings";
-  if (/(Pct|^avg$|^OPS$|onBase|slug)/i.test(key) && values.every((value) => value <= 1.5)) return "rate3";
-  if (/Pct/i.test(key)) return "pct1";
+  if (/^(ERA|WHIP|avgGoalsAgainst)$/.test(key)) {return "dec2";}
+  if (key === "innings") {return "innings";}
+  if (/(Pct|^avg$|^OPS$|onBase|slug)/i.test(key) && values.every((value) => value <= 1.5)) {return "rate3";}
+  if (/Pct/i.test(key)) {return "pct1";}
   return values.some((value) => !Number.isInteger(value)) ? "dec1" : "int";
 }
 
@@ -25,7 +25,7 @@ function rate(values: Array<number | null>, line: number, direction: "over" | "u
 }
 
 function HitCell({ hits, games }: { hits: number; games: number }) {
-  if (!games) return <td className="px-3 py-2.5 text-right text-muted">—</td>;
+  if (!games) {return <td className="px-3 py-2.5 text-right text-muted">—</td>;}
   const share = hits / games;
   const color = share >= 0.7 ? "text-lime" : share <= 0.3 ? "text-rose-400" : "text-[#d9e0dc]";
   return (
@@ -38,7 +38,7 @@ function HitCell({ hits, games }: { hits: number; games: number }) {
 
 /** Prop research table. Lines start at the milestone nearest the recent median and can be edited. */
 function PropResearch({ metrics, unit, lines, setLine }: { metrics: PropMetric[]; unit: string; lines: Record<string, number>; setLine: (key: string, value: number) => void }) {
-  if (!metrics.length) return <EmptyState>No prop-relevant stats are logged for this player yet.</EmptyState>;
+  if (!metrics.length) {return <EmptyState>No prop-relevant stats are logged for this player yet.</EmptyState>;}
   return (
     <div className="overflow-x-auto">
       <table className="w-full min-w-[900px] text-left">
@@ -100,7 +100,7 @@ function PropResearch({ metrics, unit, lines, setLine }: { metrics: PropMetric[]
 }
 
 function SplitTable({ rows, metrics, firstLabel }: { rows: PlayerProfile["splits"]["homeAway"]; metrics: PropMetric[]; firstLabel: string }) {
-  if (!rows.length) return <EmptyState>No games in this window.</EmptyState>;
+  if (!rows.length) {return <EmptyState>No games in this window.</EmptyState>;}
   return (
     <div className="overflow-x-auto">
       <table className="w-full min-w-[420px] text-left">
@@ -159,7 +159,7 @@ export function PlayerProfileView({ league, playerId, window, onWindow, isFavori
   const windowGames = useMemo(() => (profile?.gameLog.games ?? []).filter((game) => windowIds.has(game.eventId)), [profile, windowIds]);
 
   const trendPoints = useMemo(() => {
-    if (!profile || !trendMetric) return [];
+    if (!profile || !trendMetric) {return [];}
     const games = profile.gameLog.games.map((game, index) => ({ game, value: trendMetric.values[index] ?? null }))
       .filter((item) => windowIds.has(item.game.eventId))
       .reverse();
@@ -176,11 +176,11 @@ export function PlayerProfileView({ league, playerId, window, onWindow, isFavori
 
   const history = useMemo(() => {
     const career = profile?.career;
-    if (!career?.seasons.length) return null;
+    if (!career?.seasons.length) {return null;}
     const usable = career.columns.filter((column) => career.seasons.some((season) => season.values[column.key] !== null && season.values[column.key] !== undefined) && column.key !== "gamesPlayed" && column.key !== "games");
     const fallback = HISTORY_PREFERENCE.map((key) => usable.find((column) => column.key === key)).find(Boolean) ?? usable[0];
     const column = usable.find((item) => item.key === historyKey) ?? fallback;
-    if (!column) return null;
+    if (!column) {return null;}
     const values = career.seasons.map((season) => season.values[column.key]).filter((value): value is number => typeof value === "number");
     return {
       columns: usable,
@@ -205,7 +205,7 @@ export function PlayerProfileView({ league, playerId, window, onWindow, isFavori
 
 
   const back = <button type="button" onClick={onBack} className="mb-4 flex items-center gap-1.5 text-xs text-muted hover:text-white"><ArrowLeft size={14} />Back to stats</button>;
-  if (query.isLoading) return <div>{back}<LoadingBlock label="Loading player profile…" /></div>;
+  if (query.isLoading) {return <div>{back}<LoadingBlock label="Loading player profile…" /></div>;}
   if (query.error || !profile) {
     return (
       <div>

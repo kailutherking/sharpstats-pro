@@ -26,7 +26,7 @@ function remember(key: string, entry: Entry) {
   memory.set(key, entry);
   while (memory.size > MAX_MEMORY_ENTRIES) {
     const oldest = memory.keys().next().value;
-    if (oldest === undefined) break;
+    if (oldest === undefined) {break;}
     memory.delete(oldest);
   }
 }
@@ -68,12 +68,12 @@ export async function cached<T>(key: string, ttlMs: number, fetcher: () => Promi
   const now = Date.now();
   if (!options.force) {
     const hit = memory.get(key);
-    if (hit && hit.expiresAt > now) return { data: hit.data as T, fetchedAt: new Date(hit.fetchedAt), stale: false };
+    if (hit && hit.expiresAt > now) {return { data: hit.data as T, fetchedAt: new Date(hit.fetchedAt), stale: false };}
     if (options.persist && !hit) {
       const stored = await readPersisted(key);
       if (stored) {
         remember(key, stored);
-        if (stored.expiresAt > now) return { data: stored.data as T, fetchedAt: new Date(stored.fetchedAt), stale: false };
+        if (stored.expiresAt > now) {return { data: stored.data as T, fetchedAt: new Date(stored.fetchedAt), stale: false };}
       }
     }
   }
@@ -84,7 +84,7 @@ export async function cached<T>(key: string, ttlMs: number, fetcher: () => Promi
       const fetchedAt = Date.now();
       const entry: Entry = { data, fetchedAt, expiresAt: fetchedAt + ttlMs };
       remember(key, entry);
-      if (options.persist) await writePersisted(key, entry);
+      if (options.persist) {await writePersisted(key, entry);}
       return entry;
     })().finally(() => inflight.delete(key));
     inflight.set(key, pending);
@@ -104,7 +104,7 @@ export async function cached<T>(key: string, ttlMs: number, fetcher: () => Promi
 
 /** Removes cached entries whose key starts with the prefix (memory only). */
 export function invalidate(prefix: string): void {
-  for (const key of [...memory.keys()]) if (key.startsWith(prefix)) memory.delete(key);
+  for (const key of [...memory.keys()]) {if (key.startsWith(prefix)) { memory.delete(key); }}
 }
 
 export function clearStatsCache(): void {

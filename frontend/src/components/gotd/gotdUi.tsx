@@ -18,10 +18,10 @@ export function StarRating({ stars, label }: { stars: Stars; label: string }) {
 export function AddToSlip({ pick, compact = false }: { pick: BetPick; compact?: boolean }) {
   const add = useBetSlip((state) => state.add);
   const setMode = useBetSlip((state) => state.setMode);
-  if (!pick.legs.length) return null;
+  if (!pick.legs.length) {return null;}
   const onClick = () => {
-    for (const leg of pick.legs) add({ key: leg.selectionId, kind: "market", sport: leg.sport, gameId: leg.gameId, selectionId: leg.selectionId, book: leg.book, american: leg.american, label: leg.label, event: leg.event, bookName: leg.bookName });
-    if (pick.legs.length > 1) setMode("parlay");
+    for (const leg of pick.legs) {add({ key: leg.selectionId, kind: "market", sport: leg.sport, gameId: leg.gameId, selectionId: leg.selectionId, book: leg.book, american: leg.american, label: leg.label, event: leg.event, bookName: leg.bookName });}
+    if (pick.legs.length > 1) {setMode("parlay");}
   };
   return <button type="button" onClick={onClick} aria-label={`Add ${pick.label} to the bet slip`} className={`inline-flex items-center gap-1.5 rounded-lg bg-lime font-bold text-[#11170c] hover:bg-[#d4ff85] ${compact ? "px-2.5 py-1.5 text-[10px]" : "px-3 py-2 text-xs"}`}><Plus size={compact ? 12 : 14} />{pick.legs.length > 1 ? "Add parlay to slip" : "Add to slip"}</button>;
 }

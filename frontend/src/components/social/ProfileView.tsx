@@ -16,7 +16,7 @@ export function ProfileView({ handle, onBack, onProfile, onTail }: { handle: str
   const query = useQuery({ queryKey: ["profile", handle], queryFn: () => api.publicProfile(handle) });
   const profile = query.data;
   async function toggleFollow() {
-    if (!profile) return;
+    if (!profile) {return;}
     setBusy(true);
     try {
       await api.follow(profile.handle, !profile.isFollowing);
@@ -26,8 +26,8 @@ export function ProfileView({ handle, onBack, onProfile, onTail }: { handle: str
       setBusy(false);
     }
   }
-  if (query.isLoading) return <LoadingBlock label="Loading profile…" />;
-  if (query.error || !profile) return <Notice tone="error">{query.error instanceof Error ? query.error.message : "Profile not found."}</Notice>;
+  if (query.isLoading) {return <LoadingBlock label="Loading profile…" />;}
+  if (query.error || !profile) {return <Notice tone="error">{query.error instanceof Error ? query.error.message : "Profile not found."}</Notice>;}
   const r = profile.record;
   return (
     <div className="space-y-4">

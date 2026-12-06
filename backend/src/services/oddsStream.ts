@@ -49,7 +49,7 @@ export function openStream(res: Response, sport: OddsSport, userId: number, onCl
 }
 
 export function broadcast(sport: OddsSport, event: string, data: unknown): void {
-  for (const client of clients) if (client.sport === sport) write(client.res, event, data);
+  for (const client of clients) {if (client.sport === sport) { write(client.res, event, data); }}
 }
 
 export function streamClients(sport?: OddsSport): number {

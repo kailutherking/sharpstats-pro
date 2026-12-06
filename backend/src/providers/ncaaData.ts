@@ -31,7 +31,7 @@ async function fetchJson<T>(url: string, headers: Record<string, string> = {}): 
   } catch (error) {
     throw new StatsProviderError(`NCAA data provider unreachable: ${error instanceof Error ? error.message : "network error"}`);
   }
-  if (!response.ok) throw new StatsProviderError(`NCAA data provider request failed (${response.status})`, response.status);
+  if (!response.ok) {throw new StatsProviderError(`NCAA data provider request failed (${response.status})`, response.status);}
   return response.json() as Promise<T>;
 }
 
@@ -71,7 +71,7 @@ function espnRank(raw: unknown): RankedTeam | null {
   const node = obj(raw);
   const team = obj(node.team);
   const id = str(team.id);
-  if (!id) return null;
+  if (!id) {return null;}
   const current = toNumber(node.current) ?? 0;
   const previous = toNumber(node.previous);
   return {
@@ -94,7 +94,7 @@ export function normalizeEspnPolls(payload: unknown): Poll[] {
   for (const raw of arr(obj(payload).rankings).map(obj)) {
     const type = str(raw.type).toLowerCase();
     const key: PollKey | null = type === "ap" ? "ap" : type === "usa" ? "coaches" : null;
-    if (!key) continue;
+    if (!key) {continue;}
     const teams = arr(raw.ranks).map(espnRank).filter((team): team is RankedTeam => team !== null && team.rank > 0).sort((a, b) => a.rank - b.rank);
     const others = arr(raw.others).map(espnRank).filter((team): team is RankedTeam => team !== null)
       .sort((a, b) => (b.points ?? 0) - (a.points ?? 0));
@@ -121,7 +121,7 @@ export function normalizeNet(payload: unknown): Poll | null {
   const teams = arr(root.data).map(obj).map((row): RankedTeam | null => {
     const rank = toNumber(row.Rank);
     const school = str(row.School);
-    if (!rank || !school) return null;
+    if (!rank || !school) {return null;}
     return {
       rank,
       previousRank: toNumber(row.Prev),
@@ -139,7 +139,7 @@ export function normalizeNet(payload: unknown): Poll | null {
       },
     };
   }).filter((team): team is RankedTeam => team !== null);
-  if (!teams.length) return null;
+  if (!teams.length) {return null;}
   return { key: "net", name: "NET rankings", release: str(root.updated) || "Latest release", season: null, updatedAt: null, source: "NCAA.com NET rankings", teams, others: [] };
 }
 
@@ -154,7 +154,7 @@ function field(row: Json, ...names: string[]): unknown {
   const index = new Map(Object.keys(row).map((key) => [key.toLowerCase().replace(/_/g, ""), key]));
   for (const name of names) {
     const key = index.get(name.toLowerCase().replace(/_/g, ""));
-    if (key !== undefined && row[key] !== null && row[key] !== undefined && row[key] !== "") return row[key];
+    if (key !== undefined && row[key] !== null && row[key] !== undefined && row[key] !== "") {return row[key];}
   }
   return undefined;
 }
@@ -164,7 +164,7 @@ export function normalizeKenpom(payload: unknown, season: number): Poll | null {
   const teams = rows.map((row): RankedTeam | null => {
     const team = str(field(row, "TeamName", "Team"));
     const rank = toNumber(field(row, "RankAdjEM", "Rank", "Rk"));
-    if (!team || !rank) return null;
+    if (!team || !rank) {return null;}
     const wins = toNumber(field(row, "Wins", "W"));
     const losses = toNumber(field(row, "Losses", "L"));
     return {
@@ -186,14 +186,14 @@ export function normalizeKenpom(payload: unknown, season: number): Poll | null {
       },
     };
   }).filter((team): team is RankedTeam => team !== null).sort((a, b) => a.rank - b.rank);
-  if (!teams.length) return null;
+  if (!teams.length) {return null;}
   return { key: "kenpom", name: "KenPom ratings", release: `${season - 1}-${String(season).slice(2)} adjusted efficiency`, season, updatedAt: new Date().toISOString(), source: "KenPom API", teams, others: [] };
 }
 
 /** KenPom's API is a paid product; nothing is requested unless a key is configured. */
 export async function fetchKenpom(season: number): Promise<Poll | null> {
   const key = process.env.KENPOM_API_KEY?.trim();
-  if (!key) return null;
+  if (!key) {return null;}
   const url = new URL(KENPOM_API);
   url.searchParams.set("endpoint", "ratings");
   url.searchParams.set("y", String(season));
@@ -221,9 +221,9 @@ const refId = (value: unknown, kind: "teams" | "athletes") => new RegExp(`/${kin
 export function parseFutureName(name: string): { label: string; category: FutureCategory; conference: string | null } {
   const text = name.replace(/^NCAA\([A-Z]\)\s*-\s*/i, "").trim();
   const conference = /^(.+?)\s*-\s*Winner/i.exec(text)?.[1]?.trim() ?? null;
-  if (conference) return { label: `${conference} regular-season champion`, category: "conference", conference };
-  if (/^winner$/i.test(text)) return { label: "National champion", category: "championship", conference: null };
-  if (/final 4|final four|elite 8|sweet 16|tournament/i.test(text)) return { label: text, category: "tournament", conference: null };
+  if (conference) {return { label: `${conference} regular-season champion`, category: "conference", conference };}
+  if (/^winner$/i.test(text)) {return { label: "National champion", category: "championship", conference: null };}
+  if (/final 4|final four|elite 8|sweet 16|tournament/i.test(text)) {return { label: text, category: "tournament", conference: null };}
   return { label: text, category: "award", conference: null };
 }
 
@@ -240,10 +240,10 @@ export function normalizeFutures(payload: unknown, names: { team: (id: string) =
         const american = text === "EVEN" ? 100 : Number(text.replace(/^\+/, ""));
         const name = teamId ? names.team(teamId) : null;
         // Player awards need a name lookup per athlete; only team markets are offered for now.
-        if (!name || !Number.isFinite(american) || Math.abs(american) < 100) return null;
+        if (!name || !Number.isFinite(american) || Math.abs(american) < 100) {return null;}
         return { name, teamId, athleteId, american };
       }).filter((outcome): outcome is FutureOutcome => outcome !== null).sort((a, b) => a.american - b.american);
-      if (outcomes.length < 2 || !provider) continue;
+      if (outcomes.length < 2 || !provider) {continue;}
       markets.push({ id: str(item.id), name: parsed.label, category: parsed.category, conference: parsed.conference, book: provider.toLowerCase().replace(/[^a-z]/g, ""), bookName: provider, outcomes });
     }
   }
@@ -261,7 +261,7 @@ export interface ClosingLine { homeSpread: number | null; total: number | null; 
 
 export function normalizeClosingLine(payload: unknown): ClosingLine | null {
   const item = arr(obj(payload).items).map(obj).find((entry) => toNumber(entry.spread) !== null || toNumber(entry.overUnder) !== null);
-  if (!item) return null;
+  if (!item) {return null;}
   // ESPN's `spread` is the home team's line (negative when the home team is favored).
   const closeSpread = toNumber(obj(obj(obj(item.homeTeamOdds).close).pointSpread).american);
   return { homeSpread: closeSpread ?? toNumber(item.spread), total: toNumber(item.overUnder), provider: str(obj(item.provider).name) || "DraftKings" };

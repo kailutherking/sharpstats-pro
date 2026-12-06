@@ -30,7 +30,7 @@ export function SocialSettings() {
   const [form, setForm] = useState({ handle: "", bio: "", favoriteSports: [] as League[], isPublic: true });
   const [message, setMessage] = useState("");
   useEffect(() => {
-    if (me.data) setForm({ handle: me.data.handle, bio: me.data.bio, favoriteSports: me.data.favoriteSports, isPublic: me.data.isPublic });
+    if (me.data) {setForm({ handle: me.data.handle, bio: me.data.bio, favoriteSports: me.data.favoriteSports, isPublic: me.data.isPublic });}
   }, [me.data]);
   async function save() {
     try {

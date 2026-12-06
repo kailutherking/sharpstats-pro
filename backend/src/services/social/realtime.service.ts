@@ -40,21 +40,21 @@ export function openRealtime(res: Response, userId: number, topic: string | null
   client.heartbeat.unref?.();
   clients.add(client);
   write(res, "ready", { topic, at: new Date().toISOString() });
-  if (topic) publishToTopic(topic, "presence", { viewers: topicViewers(topic) });
+  if (topic) {publishToTopic(topic, "presence", { viewers: topicViewers(topic) });}
   res.on("close", () => {
     clearInterval(client.heartbeat);
     clients.delete(client);
-    if (topic) publishToTopic(topic, "presence", { viewers: topicViewers(topic) });
+    if (topic) {publishToTopic(topic, "presence", { viewers: topicViewers(topic) });}
   });
 }
 
 /** Personal events go to the user's topic-less streams. */
 export function publishToUser(userId: number, event: string, data: unknown): void {
-  for (const client of clients) if (client.userId === userId && client.topic === null) write(client.res, event, data);
+  for (const client of clients) {if (client.userId === userId && client.topic === null) { write(client.res, event, data); }}
 }
 
 export function publishToTopic(topic: string, event: string, data: unknown): void {
-  for (const client of clients) if (client.topic === topic) write(client.res, event, data);
+  for (const client of clients) {if (client.topic === topic) { write(client.res, event, data); }}
 }
 
 export function topicViewers(topic: string): number {

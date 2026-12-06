@@ -16,9 +16,9 @@ export function useGamesOfDay(preview = false) {
 }
 
 function emptyReason(data: LeagueGamesOfDay): string {
-  if (data.status === "unavailable") return "Data sources didn't respond. SharpStats will try again shortly.";
-  if (data.status === "no_games") return data.oddsSource ? "No games with posted odds in the next few days (off day or offseason)." : "Sportsbook odds for this league haven't loaded yet.";
-  if (data.gamesEvaluated === 0) return "Today's teams couldn't be matched to season statistics yet.";
+  if (data.status === "unavailable") {return "Data sources didn't respond. SharpStats will try again shortly.";}
+  if (data.status === "no_games") {return data.oddsSource ? "No games with posted odds in the next few days (off day or offseason)." : "Sportsbook odds for this league haven't loaded yet.";}
+  if (data.gamesEvaluated === 0) {return "Today's teams couldn't be matched to season statistics yet.";}
   return `${data.gamesEvaluated} game${data.gamesEvaluated === 1 ? "" : "s"} analyzed; no bet clears the model at current prices.`;
 }
 

@@ -24,7 +24,7 @@ async function start(): Promise<void> {
   const seedPath = path.join(process.cwd(), "src", "db", "seed.sql");
   await pool.query(await readFile(schemaPath, "utf8"));
   const migrated = await runMigrations(pool);
-  if (migrated.length) console.info(`Applied database migrations: ${migrated.join(", ")}`);
+  if (migrated.length) {console.info(`Applied database migrations: ${migrated.join(", ")}`);}
   await pool.query(await readFile(seedPath, "utf8"));
   await pool.query("SELECT 1");
   const server = app.listen(PORT, () => {

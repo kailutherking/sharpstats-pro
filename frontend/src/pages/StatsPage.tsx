@@ -142,7 +142,7 @@ export function StatsPage() {
   const groupLabels = useMemo(() => Object.fromEntries((data?.groups ?? []).map((item) => [item.key, item.label])), [data]);
   const onSortedPlayers = useCallback((rows: PlayerRow[]) => { sortedPlayers.current = rows; }, []);
   const onSortedTeams = useCallback((rows: TeamRow[]) => { sortedTeams.current = rows; }, []);
-  useEffect(() => { if (!message) return; const timer = setTimeout(() => setMessage(""), 5000); return () => clearTimeout(timer); }, [message]);
+  useEffect(() => { if (!message) {return;} const timer = setTimeout(() => setMessage(""), 5000); return () => clearTimeout(timer); }, [message]);
 
 
   const header = (

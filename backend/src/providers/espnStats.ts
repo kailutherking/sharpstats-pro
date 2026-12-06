@@ -44,18 +44,18 @@ async function fetchJson<T>(url: string): Promise<T> {
   } catch (error) {
     throw new StatsProviderError(`Stats provider unreachable: ${error instanceof Error ? error.message : "network error"}`);
   }
-  if (!response.ok) throw new StatsProviderError(`Stats provider request failed (${response.status})`, response.status);
+  if (!response.ok) {throw new StatsProviderError(`Stats provider request failed (${response.status})`, response.status);}
   return response.json() as Promise<T>;
 }
 
 /** Parses provider stat strings such as "2,246", "-", ".312" and "23:40" (returned as minutes). */
 export function toNumber(value: unknown): number | null {
-  if (typeof value === "number") return Number.isFinite(value) ? value : null;
-  if (typeof value !== "string") return null;
+  if (typeof value === "number") {return Number.isFinite(value) ? value : null;}
+  if (typeof value !== "string") {return null;}
   const text = value.trim().replace(/,/g, "").replace(/%$/, "");
-  if (!text || text === "-" || text === "--") return null;
+  if (!text || text === "-" || text === "--") {return null;}
   const clock = /^(\d+):(\d{1,2})$/.exec(text);
-  if (clock) return Number(clock[1]) + Number(clock[2]) / 60;
+  if (clock) {return Number(clock[1]) + Number(clock[2]) / 60;}
   const parsed = Number(text.startsWith("+") ? text.slice(1) : text);
   return Number.isFinite(parsed) ? parsed : null;
 }
@@ -63,7 +63,7 @@ export function toNumber(value: unknown): number | null {
 /** Baseball innings use ".1" and ".2" for thirds of an inning. */
 export function inningsToDecimal(value: unknown): number | null {
   const parsed = toNumber(value);
-  if (parsed === null) return null;
+  if (parsed === null) {return null;}
   const whole = Math.trunc(parsed);
   const outs = Math.round((parsed - whole) * 10);
   return whole + Math.min(outs, 2) / 3;
@@ -158,9 +158,9 @@ export function normalizeAthletes(payload: ByAthleteResponse, tag?: string): Pro
       const names = headers.get(category.name) ?? [];
       (category.values ?? []).forEach((value, index) => {
         const name = names[index];
-        if (!name) return;
+        if (!name) {return;}
         const key = `${category.name}.${name}`;
-        if (!(key in stats)) stats[key] = typeof value === "number" && Number.isFinite(value) ? value : null;
+        if (!(key in stats)) {stats[key] = typeof value === "number" && Number.isFinite(value) ? value : null;}
       });
     }
     const team = athlete.teams?.[0];
@@ -197,10 +197,10 @@ async function fetchByAthletePage(league: League, params: string): Promise<ByAth
 async function fetchByAthlete(league: League, params: string, maxPages = 1): Promise<ByAthleteResponse> {
   const first = await fetchByAthletePage(league, params);
   const pages = Math.min(maxPages, first.pagination?.pages ?? 1);
-  if (pages <= 1) return first;
+  if (pages <= 1) {return first;}
   // Later pages are best-effort: a failed page narrows the pool instead of failing the league.
   const rest = await Promise.allSettled(Array.from({ length: pages - 1 }, (_, index) => fetchByAthletePage(league, `${params}&page=${index + 2}`)));
-  for (const page of rest) if (page.status === "fulfilled") first.athletes.push(...page.value.athletes);
+  for (const page of rest) {if (page.status === "fulfilled") { first.athletes.push(...page.value.athletes); }}
   return first;
 }
 
@@ -224,19 +224,19 @@ export async function fetchAthletePool(league: League): Promise<{ season: Season
   const rest = await Promise.allSettled(queries.slice(1).map((query) => fetchByAthlete(league, `${query.params}${seasonParam}`, query.maxPages)));
   const merged = new Map<string, ProviderAthlete>();
   const payloads = [first, ...rest.map((result, index) => {
-    if (result.status === "fulfilled") return result.value;
+    if (result.status === "fulfilled") {return result.value;}
     console.warn(`Stats pool query skipped for ${league}: ${queries[index + 1].params}`, result.reason instanceof Error ? result.reason.message : result.reason);
     return null;
   })];
   payloads.forEach((payload, index) => {
-    if (!payload) return;
+    if (!payload) {return;}
     for (const athlete of normalizeAthletes(payload, queries[index].tag)) {
       const existing = merged.get(athlete.id);
-      if (existing) existing.tags = [...new Set([...existing.tags, ...athlete.tags])];
-      else merged.set(athlete.id, athlete);
+      if (existing) {existing.tags = [...new Set([...existing.tags, ...athlete.tags])];}
+      else {merged.set(athlete.id, athlete);}
     }
   });
-  if (!season) throw new StatsProviderError("Stats provider did not report a season");
+  if (!season) {throw new StatsProviderError("Stats provider did not report a season");}
   return { season, athletes: [...merged.values()] };
 }
 
@@ -274,7 +274,7 @@ export function normalizeStandings(root: StandingsNode): ProviderStanding[] {
       const stats: ProviderStanding["stats"] = {};
       for (const stat of entry.stats) {
         const key = stat.type ?? stat.name;
-        if (!key || key in stats) continue;
+        if (!key || key in stats) {continue;}
         stats[key] = { value: typeof stat.value === "number" ? stat.value : null, display: stat.displayValue ?? "" };
       }
       rows.push({
@@ -289,7 +289,7 @@ export function normalizeStandings(root: StandingsNode): ProviderStanding[] {
         stats,
       });
     }
-    for (const child of node.children ?? []) walk(child, nextConference);
+    for (const child of node.children ?? []) {walk(child, nextConference);}
   };
   walk(root, null);
   return rows;
@@ -325,7 +325,7 @@ export function normalizeTeamStats(payload: ByTeamResponse): Map<string, Provide
       const names = headers.get(category.name) ?? [];
       (category.values ?? []).forEach((value, index) => {
         const key = `${category.name}.${names[index]}`;
-        if (names[index] && !(key in target)) target[key] = typeof value === "number" && Number.isFinite(value) ? value : null;
+        if (names[index] && !(key in target)) {target[key] = typeof value === "number" && Number.isFinite(value) ? value : null;}
       });
     }
     result.set(team.id, entry);
@@ -340,7 +340,7 @@ export async function fetchTeamStats(league: League, season: number): Promise<Ma
   for (let page = 2; page <= pages; page += 1) {
     // The provider reports more pages than it fills (teams without games have no row), so a page may come back without `teams`.
     const next = await fetchJson<Partial<ByTeamResponse>>(url(page)).catch(() => null);
-    if (next?.teams?.length) payload.teams.push(...next.teams);
+    if (next?.teams?.length) {payload.teams.push(...next.teams);}
   }
   return normalizeTeamStats(payload);
 }
@@ -353,7 +353,7 @@ export async function fetchMlbBullpenEra(season: number): Promise<Map<string, nu
   const result = new Map<string, number>();
   for (const split of payload.stats[0]?.splits ?? []) {
     const era = toNumber(split.stat.era);
-    if (era !== null) result.set(split.team.name.toLowerCase(), era);
+    if (era !== null) {result.set(split.team.name.toLowerCase(), era);}
   }
   return result;
 }
@@ -402,10 +402,10 @@ export function normalizeGameLog(payload: GameLogResponse): ProviderGameLog {
     // instead ("2026-27 Season" → "Regular Season Stats").
     const regularType = /regular season/i.test(seasonType.displayName);
     for (const category of seasonType.categories ?? []) {
-      if (!regularType && !/regular season/i.test(category.displayName ?? "")) continue;
+      if (!regularType && !/regular season/i.test(category.displayName ?? "")) {continue;}
       for (const row of category.events ?? []) {
         const event = payload.events?.[row.eventId];
-        if (!event || seen.has(row.eventId)) continue;
+        if (!event || seen.has(row.eventId)) {continue;}
         seen.add(row.eventId);
         const values: Record<string, number | null> = {};
         const display: Record<string, string> = {};
@@ -516,18 +516,18 @@ export async function fetchCareer(league: League, athleteId: string, category?: 
     }>;
   }>(`${WEB_API}/apis/common/v3/sports/${LEAGUE_PATHS[league]}/athletes/${encodeURIComponent(athleteId)}/stats${category ? `?category=${category}` : ""}`);
   const primary = (payload.categories ?? []).find((item) => !item.name.startsWith("postseason") && !item.name.startsWith("opponent") && item.names?.length && item.statistics?.length);
-  if (!primary) return null;
+  if (!primary) {return null;}
   const names = primary.names!;
   const bySeason = new Map<number, ProviderCareer["seasons"][number]>();
   for (const row of primary.statistics ?? []) {
-    if (!row.season) continue;
+    if (!row.season) {continue;}
     const values: Record<string, number | null> = {};
     names.forEach((name, index) => {
       const raw = row.stats[index] ?? "";
       const parts = name.split("-");
       const rawParts = raw.split("-");
-      if (parts.length > 1 && rawParts.length === parts.length) parts.forEach((part, partIndex) => { values[part] = toNumber(rawParts[partIndex]); });
-      else values[name] = name === "innings" ? inningsToDecimal(raw) : toNumber(raw);
+      if (parts.length > 1 && rawParts.length === parts.length) {parts.forEach((part, partIndex) => { values[part] = toNumber(rawParts[partIndex]); });}
+      else {values[name] = name === "innings" ? inningsToDecimal(raw) : toNumber(raw);}
     });
     // Players traded mid-season appear once per team; keep the latest row per season.
     bySeason.set(row.season.year, { year: row.season.year, label: row.season.displayName, teamId: row.teamId ?? "", values });
@@ -569,12 +569,12 @@ export async function fetchTeamSchedule(league: League, teamId: string, season: 
   const games: ProviderTeamGame[] = [];
   for (const event of payload.events ?? []) {
     const competition = event.competitions[0];
-    if (!competition?.status?.type?.completed) continue;
+    if (!competition?.status?.type?.completed) {continue;}
     const us = competition.competitors.find((item) => item.team.id === teamId);
     const them = competition.competitors.find((item) => item.team.id !== teamId);
     const pointsFor = scoreOf(us?.score);
     const pointsAgainst = scoreOf(them?.score);
-    if (!us || !them || pointsFor === null || pointsAgainst === null) continue;
+    if (!us || !them || pointsFor === null || pointsAgainst === null) {continue;}
     games.push({
       eventId: event.id,
       date: event.date,

@@ -26,21 +26,21 @@ export interface NotificationDraft { userId: number; type: NotificationType; tit
 
 export async function preferencesFor(userIds: number[]): Promise<Map<number, Record<NotificationType, boolean>>> {
   const map = new Map<number, Record<NotificationType, boolean>>(userIds.map((id) => [id, { ...DEFAULT_PREFERENCES }]));
-  if (!userIds.length) return map;
+  if (!userIds.length) {return map;}
   const rows = await pool.query<{ user_id: number; notifications: Partial<Record<NotificationType, boolean>> }>(
     "SELECT user_id, notifications FROM user_preferences WHERE user_id = ANY($1::int[])", [userIds],
   );
-  for (const row of rows.rows) map.set(row.user_id, { ...DEFAULT_PREFERENCES, ...row.notifications });
+  for (const row of rows.rows) {map.set(row.user_id, { ...DEFAULT_PREFERENCES, ...row.notifications });}
   return map;
 }
 
 /** Creates notifications (respecting each user's switches and dedupe keys) and pushes them live. */
 export async function notify(drafts: NotificationDraft[]): Promise<Notification[]> {
-  if (!drafts.length) return [];
+  if (!drafts.length) {return [];}
   try {
     const prefs = await preferencesFor([...new Set(drafts.map((draft) => draft.userId))]);
     const allowed = drafts.filter((draft) => prefs.get(draft.userId)?.[draft.type] !== false).slice(0, 500);
-    if (!allowed.length) return [];
+    if (!allowed.length) {return [];}
     const result = await pool.query<{ id: string; user_id: number; type: NotificationType; title: string; body: string; link: NotificationLink; read_at: Date | null; created_at: Date }>(
       `INSERT INTO notifications(user_id, type, title, body, link, dedupe_key)
        SELECT * FROM unnest($1::int[], $2::text[], $3::text[], $4::text[], $5::jsonb[], $6::text[])
@@ -50,7 +50,7 @@ export async function notify(drafts: NotificationDraft[]): Promise<Notification[
         allowed.map((d) => JSON.stringify(d.link ?? {})), allowed.map((d) => d.dedupeKey ?? null)],
     );
     const created = result.rows.map((row) => ({ userId: row.user_id, notification: fromRow(row) }));
-    for (const { userId, notification } of created) publishToUser(userId, "notification", notification);
+    for (const { userId, notification } of created) {publishToUser(userId, "notification", notification);}
     return created.map((item) => item.notification);
   } catch (error) {
     console.warn("Notification write failed", error instanceof Error ? error.message : error);

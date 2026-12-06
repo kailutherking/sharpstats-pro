@@ -1,12 +1,12 @@
 /** Pricing math: odds conversion, no-vig fair probabilities, expected value and Kelly sizing. */
 
 export function americanToDecimal(american: number): number {
-  if (!Number.isFinite(american) || american === 0) return Number.NaN;
+  if (!Number.isFinite(american) || american === 0) {return Number.NaN;}
   return american > 0 ? 1 + american / 100 : 1 + 100 / Math.abs(american);
 }
 
 export function decimalToAmerican(decimal: number): number {
-  if (!Number.isFinite(decimal) || decimal <= 1) return Number.NaN;
+  if (!Number.isFinite(decimal) || decimal <= 1) {return Number.NaN;}
   return decimal >= 2 ? Math.round((decimal - 1) * 100) : Math.round(-100 / (decimal - 1));
 }
 
@@ -15,13 +15,13 @@ export function impliedProbability(decimal: number): number {
 }
 
 export function probabilityToAmerican(probability: number): number | null {
-  if (!(probability > 0 && probability < 1)) return null;
+  if (!(probability > 0 && probability < 1)) {return null;}
   return decimalToAmerican(1 / probability);
 }
 
 /** Multiplicative de-vig: scales each side's implied probability so the market sums to 100%. */
 export function removeVig(decimals: number[]): number[] | null {
-  if (decimals.length < 2 || decimals.some((value) => !(value > 1))) return null;
+  if (decimals.length < 2 || decimals.some((value) => !(value > 1))) {return null;}
   const implied = decimals.map((value) => 1 / value);
   const total = implied.reduce((sum, value) => sum + value, 0);
   return total > 0 ? implied.map((value) => value / total) : null;
@@ -29,7 +29,7 @@ export function removeVig(decimals: number[]): number[] | null {
 
 /** Bookmaker margin (overround) of a complete market, e.g. 0.045 for -110/-110. */
 export function overround(decimals: number[]): number | null {
-  if (decimals.length < 2 || decimals.some((value) => !(value > 1))) return null;
+  if (decimals.length < 2 || decimals.some((value) => !(value > 1))) {return null;}
   return decimals.reduce((sum, value) => sum + 1 / value, 0) - 1;
 }
 
@@ -40,7 +40,7 @@ export function expectedValue(fairProbability: number, decimal: number): number 
 /** Full Kelly fraction of bankroll; 0 when the bet has no edge. */
 export function kellyFraction(fairProbability: number, decimal: number): number {
   const b = decimal - 1;
-  if (!(b > 0) || !(fairProbability > 0)) return 0;
+  if (!(b > 0) || !(fairProbability > 0)) {return 0;}
   return Math.max(0, (b * fairProbability - (1 - fairProbability)) / b);
 }
 
@@ -49,7 +49,7 @@ export const KELLY_MULTIPLIER = Math.min(1, Math.max(0.05, Number(process.env.OD
 export const MAX_STAKE_FRACTION = 0.05;
 
 export function recommendedStake(bankroll: number, fullKelly: number): number {
-  if (!(bankroll > 0) || !(fullKelly > 0)) return 0;
+  if (!(bankroll > 0) || !(fullKelly > 0)) {return 0;}
   return Math.round(bankroll * Math.min(MAX_STAKE_FRACTION, fullKelly * KELLY_MULTIPLIER) * 100) / 100;
 }
 
@@ -57,9 +57,9 @@ export type EvTier = "positive" | "strong" | "elite";
 export const EV_TIERS = { positive: 0.005, strong: 0.03, elite: 0.06 } as const;
 
 export function evTier(ev: number | null): EvTier | null {
-  if (ev === null || !(ev >= EV_TIERS.positive)) return null;
-  if (ev >= EV_TIERS.elite) return "elite";
-  if (ev >= EV_TIERS.strong) return "strong";
+  if (ev === null || !(ev >= EV_TIERS.positive)) {return null;}
+  if (ev >= EV_TIERS.elite) {return "elite";}
+  if (ev >= EV_TIERS.strong) {return "strong";}
   return "positive";
 }
 
@@ -71,13 +71,13 @@ export type RiskRating = "low" | "medium" | "high";
  */
 export function riskRating(input: { ev: number; decimal: number; fairBooks: number; isProp: boolean; sharpReference: boolean }): RiskRating {
   let score = 0;
-  if (input.fairBooks < 3 && !input.sharpReference) score += 2;
-  else if (input.fairBooks < 5 && !input.sharpReference) score += 1;
-  if (input.decimal >= 4) score += 2;
-  else if (input.decimal >= 2.6) score += 1;
-  if (input.isProp) score += 1;
-  if (input.ev >= 0.15) score += 2;
-  else if (input.ev >= 0.08) score += 1;
+  if (input.fairBooks < 3 && !input.sharpReference) {score += 2;}
+  else if (input.fairBooks < 5 && !input.sharpReference) {score += 1;}
+  if (input.decimal >= 4) {score += 2;}
+  else if (input.decimal >= 2.6) {score += 1;}
+  if (input.isProp) {score += 1;}
+  if (input.ev >= 0.15) {score += 2;}
+  else if (input.ev >= 0.08) {score += 1;}
   return score >= 4 ? "high" : score >= 2 ? "medium" : "low";
 }
 
@@ -98,13 +98,13 @@ export function confidenceRating(input: {
   else if (input.fairBooks >= 5) { score += 20; reasons.push(`${input.fairBooks}-book consensus`); }
   else if (input.fairBooks >= 3) { score += 12; reasons.push(`${input.fairBooks}-book consensus`); }
   else { score += 2; reasons.push("Thin consensus"); }
-  if (input.booksAtLine >= 5) score += 10;
-  else if (input.booksAtLine >= 3) score += 5;
+  if (input.booksAtLine >= 5) {score += 10;}
+  else if (input.booksAtLine >= 3) {score += 5;}
   if (input.isProp) { score -= 10; reasons.push("Player prop"); }
   if (input.decimal >= 4) { score -= 15; reasons.push("Long odds"); }
-  else if (input.decimal >= 2.6) score -= 7;
+  else if (input.decimal >= 2.6) {score -= 7;}
   if (input.ev >= 0.15) { score -= 15; reasons.push("Edge unusually large; check for a stale line"); }
-  else if (input.ev >= 0.08) score -= 7;
+  else if (input.ev >= 0.08) {score -= 7;}
   if (input.priceAgeSeconds !== null && input.priceAgeSeconds > 3600) { score -= 20; reasons.push("Price not updated for over an hour"); }
   else if (input.priceAgeSeconds !== null && input.priceAgeSeconds > 900) { score -= 10; reasons.push("Price not updated for 15+ minutes"); }
   if (input.live) { score -= 30; reasons.push("In-play: books update at different speeds, so most live gaps are delayed prices"); }

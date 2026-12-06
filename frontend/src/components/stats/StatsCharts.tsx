@@ -20,7 +20,7 @@ export interface TrendPoint {
 
 /** Game-by-game bars coloured by whether they cleared the line, with a rolling 5-game average. */
 export function PropTrendChart({ points, line, direction, format, label }: { points: TrendPoint[]; line: number | null; direction: "over" | "under"; format: StatFormat; label: string }) {
-  if (!points.some((point) => point.value !== null)) return <EmptyState>No games logged in this window.</EmptyState>;
+  if (!points.some((point) => point.value !== null)) {return <EmptyState>No games logged in this window.</EmptyState>;}
   const hit = (value: number | null) => value !== null && line !== null && (direction === "over" ? value >= line : value <= line);
   return (
     <div className="h-[260px] w-full">
@@ -48,7 +48,7 @@ export function PropTrendChart({ points, line, direction, format, label }: { poi
 }
 
 export function HistoryChart({ data, format, label }: { data: Array<{ label: string; value: number | null }>; format: StatFormat; label: string }) {
-  if (!data.some((point) => point.value !== null)) return <EmptyState>No historical seasons available for this stat.</EmptyState>;
+  if (!data.some((point) => point.value !== null)) {return <EmptyState>No historical seasons available for this stat.</EmptyState>;}
   return (
     <div className="h-[240px] w-full">
       <ResponsiveContainer width="100%" height="100%">
@@ -67,7 +67,7 @@ export function HistoryChart({ data, format, label }: { data: Array<{ label: str
 }
 
 export function TeamScoringChart({ data, pointsLabel }: { data: Array<{ label: string; pointsFor: number; pointsAgainst: number; opponent: string }>; pointsLabel: string }) {
-  if (!data.length) return <EmptyState>No completed games yet this season.</EmptyState>;
+  if (!data.length) {return <EmptyState>No completed games yet this season.</EmptyState>;}
   return (
     <div className="h-[260px] w-full">
       <ResponsiveContainer width="100%" height="100%">
@@ -88,7 +88,7 @@ export function TeamScoringChart({ data, pointsLabel }: { data: Array<{ label: s
 /** One line per compared entity, game index on the x-axis (most recent on the right). */
 export function CompareTrendChart({ series, format, label }: { series: Array<{ name: string; values: Array<number | null> }>; format: StatFormat; label: string }) {
   const length = Math.max(0, ...series.map((item) => item.values.length));
-  if (!length) return <EmptyState>No recent games to chart.</EmptyState>;
+  if (!length) {return <EmptyState>No recent games to chart.</EmptyState>;}
   const data = Array.from({ length }, (_, index) => {
     const row: Record<string, number | string | null> = { label: index === length - 1 ? "Latest" : `G-${length - 1 - index}` };
     series.forEach((item) => { row[item.name] = item.values[item.values.length - length + index] ?? null; });
@@ -111,7 +111,7 @@ export function CompareTrendChart({ series, format, label }: { series: Array<{ n
 }
 
 export function CompareBarChart({ data, format, label }: { data: Array<{ name: string; value: number | null }>; format: StatFormat; label: string }) {
-  if (!data.some((item) => item.value !== null)) return <EmptyState>No values to compare for this stat.</EmptyState>;
+  if (!data.some((item) => item.value !== null)) {return <EmptyState>No values to compare for this stat.</EmptyState>;}
   return (
     <div className="h-[220px] w-full">
       <ResponsiveContainer width="100%" height="100%">

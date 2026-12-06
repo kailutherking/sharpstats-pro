@@ -9,7 +9,7 @@ export function LeagueLeaders({ boards, groupLabels, filter, onPlayer, showSampl
   onPlayer: (id: string) => void;
   showSample: boolean;
 }) {
-  if (!boards.length) return <EmptyState>No league leaders are available yet.</EmptyState>;
+  if (!boards.length) {return <EmptyState>No league leaders are available yet.</EmptyState>;}
   return (
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
       {boards.map((board) => {

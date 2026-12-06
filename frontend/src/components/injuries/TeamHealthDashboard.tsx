@@ -6,7 +6,7 @@ const text = (score: number) => (score >= 85 ? "text-lime" : score >= 70 ? "text
 
 /** Team health cards: health score, active/questionable/returning/suspended counts and key absences. */
 export function TeamHealthDashboard({ teams, selected, onSelect }: { teams: TeamHealth[]; selected: string; onSelect: (teamId: string) => void }) {
-  if (!teams.length) return <EmptyState>No team injury reports.</EmptyState>;
+  if (!teams.length) {return <EmptyState>No team injury reports.</EmptyState>;}
   return (
     <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
       {teams.map((team) => (

@@ -13,15 +13,15 @@ export function slugify(name: string): string {
 /** Every user gets a profile with a unique handle the first time it's needed. */
 export async function ensureProfile(userId: number): Promise<string> {
   const existing = await pool.query<{ handle: string }>("SELECT handle FROM user_profiles WHERE user_id=$1", [userId]);
-  if (existing.rows[0]) return existing.rows[0].handle;
+  if (existing.rows[0]) {return existing.rows[0].handle;}
   const user = await pool.query<{ username: string }>("SELECT username FROM users WHERE id=$1", [userId]);
-  if (!user.rows[0]) throw new NotFoundError("User not found");
+  if (!user.rows[0]) {throw new NotFoundError("User not found");}
   const base = slugify(user.rows[0].username);
   for (const candidate of [base, `${base}_${userId}`, `bettor_${userId}`]) {
     const inserted = await pool.query<{ handle: string }>("INSERT INTO user_profiles(user_id, handle) VALUES($1,$2) ON CONFLICT DO NOTHING RETURNING handle", [userId, candidate]);
-    if (inserted.rows[0]) return inserted.rows[0].handle;
+    if (inserted.rows[0]) {return inserted.rows[0].handle;}
     const mine = await pool.query<{ handle: string }>("SELECT handle FROM user_profiles WHERE user_id=$1", [userId]);
-    if (mine.rows[0]) return mine.rows[0].handle;
+    if (mine.rows[0]) {return mine.rows[0].handle;}
   }
   throw new Error("Could not create a profile handle");
 }
@@ -93,7 +93,7 @@ export interface PublicProfile extends ProfileSummary {
 export async function getProfile(viewerId: number, handle: string): Promise<PublicProfile> {
   await ensureProfile(viewerId);
   const row = await profileRow("p.handle=$1", handle.toLowerCase());
-  if (!row || (!row.is_public && row.user_id !== viewerId)) throw new NotFoundError("Profile not found");
+  if (!row || (!row.is_public && row.user_id !== viewerId)) {throw new NotFoundError("Profile not found");}
   const isMe = row.user_id === viewerId;
   const [counts, picks, badges, favorites, books, tailFade, recent] = await Promise.all([
     pool.query<{ followers: string; following: string; is_following: boolean }>(
@@ -184,7 +184,7 @@ export async function updateProfile(userId: number, changes: { handle?: string; 
   await ensureProfile(userId);
   if (changes.handle) {
     const taken = await pool.query("SELECT 1 FROM user_profiles WHERE handle=$1 AND user_id<>$2", [changes.handle.toLowerCase(), userId]);
-    if (taken.rowCount) throw new HandleTakenError("That handle is taken.");
+    if (taken.rowCount) {throw new HandleTakenError("That handle is taken.");}
   }
   await pool.query(
     `UPDATE user_profiles SET handle=COALESCE($2, handle), bio=COALESCE($3, bio), avatar_url=CASE WHEN $4::boolean THEN $5 ELSE avatar_url END,
@@ -200,8 +200,8 @@ export class HandleTakenError extends Error {}
 export async function follow(userId: number, handle: string, enabled: boolean): Promise<{ following: boolean }> {
   await ensureProfile(userId);
   const target = await profileRow("p.handle=$1", handle.toLowerCase());
-  if (!target || (!target.is_public && target.user_id !== userId)) throw new NotFoundError("Profile not found");
-  if (target.user_id === userId) return { following: false };
+  if (!target || (!target.is_public && target.user_id !== userId)) {throw new NotFoundError("Profile not found");}
+  if (target.user_id === userId) {return { following: false };}
   if (!enabled) {
     await pool.query("DELETE FROM follows WHERE follower_id=$1 AND following_id=$2", [userId, target.user_id]);
     return { following: false };
@@ -216,7 +216,7 @@ export async function follow(userId: number, handle: string, enabled: boolean): 
 
 export async function followList(viewerId: number, handle: string, direction: "followers" | "following"): Promise<ProfileSummary[]> {
   const target = await profileRow("p.handle=$1", handle.toLowerCase());
-  if (!target || (!target.is_public && target.user_id !== viewerId)) throw new NotFoundError("Profile not found");
+  if (!target || (!target.is_public && target.user_id !== viewerId)) {throw new NotFoundError("Profile not found");}
   const rows = await pool.query<ProfileRow>(
     direction === "followers"
       ? `SELECT p.user_id, p.handle, u.username, p.avatar_url, p.xp FROM follows f JOIN user_profiles p ON p.user_id=f.follower_id JOIN users u ON u.id=p.user_id WHERE f.following_id=$1 AND p.is_public ORDER BY f.created_at DESC LIMIT 200`

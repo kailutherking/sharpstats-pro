@@ -16,7 +16,7 @@ export function boardRows(selections: Selection[], games: Map<string, OddsGame>,
     const prices = book
       ? selection.books.filter((price) => price.book === book)
       : mode === "all" ? selection.books : [selection.books.find((price) => price.isBest) ?? selection.books[0]].filter((price): price is BookPrice => Boolean(price));
-    for (const price of prices) rows.push({ selection, price, game });
+    for (const price of prices) {rows.push({ selection, price, game });}
   }
   return rows;
 }

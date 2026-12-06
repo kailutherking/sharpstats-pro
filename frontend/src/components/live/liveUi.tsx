@@ -9,7 +9,7 @@ export function StatusBadge({ game }: { game: Pick<LiveGame, "status" | "statusL
     const start = new Date(game.startTime);
     return <span className="rounded-md bg-[#1b2428] px-2 py-0.5 text-[10px] font-semibold text-[#c9d2cf]">{start.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}</span>;
   }
-  if (game.status === "final" || game.status === "postponed") return <span className="rounded-md bg-[#1b2428] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#c9d2cf]">{game.statusLabel}</span>;
+  if (game.status === "final" || game.status === "postponed") {return <span className="rounded-md bg-[#1b2428] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#c9d2cf]">{game.statusLabel}</span>;}
   const breakTime = game.status === "halftime" || game.status === "end_period";
   return (
     <span className="inline-flex items-center gap-1.5">
@@ -23,7 +23,7 @@ export function StatusBadge({ game }: { game: Pick<LiveGame, "status" | "statusL
 
 /** Home/away win probability bar. */
 export function WinBar({ game }: { game: LiveGame }) {
-  if (!game.winProbability) return null;
+  if (!game.winProbability) {return null;}
   const away = Math.round(game.winProbability.away * 100);
   const home = 100 - away;
   return (

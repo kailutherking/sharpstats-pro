@@ -31,11 +31,11 @@ const TRADE_WORDS = /\b(trade[sd]?|acquire[sd]?|deal|sign(s|ed|ing)?|waive[sd]?|
 export async function leagueNews(league: League): Promise<NewsItem[]> {
   const result = await cached(`news:${league}`, 10 * 60_000, async () => {
     const response = await fetch(`${SITE_API}/apis/site/v2/sports/${PATHS[league]}/news?limit=25`, { headers: { Accept: "application/json", "User-Agent": "SharpStatsPro/1.6 (+news)" }, signal: AbortSignal.timeout(12_000) });
-    if (!response.ok) throw new Error(`News request failed (${response.status})`);
+    if (!response.ok) {throw new Error(`News request failed (${response.status})`);}
     const payload = await response.json() as { articles?: Array<Record<string, unknown>> };
     return (payload.articles ?? []).map((article): NewsItem | null => {
       const headline = typeof article.headline === "string" ? article.headline : null;
-      if (!headline) return null;
+      if (!headline) {return null;}
       const links = article.links as { web?: { href?: string } } | undefined;
       const images = article.images as Array<{ url?: string }> | undefined;
       const description = typeof article.description === "string" ? article.description : null;

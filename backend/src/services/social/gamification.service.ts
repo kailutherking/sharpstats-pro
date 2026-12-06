@@ -98,7 +98,7 @@ export function winStreaks(results: string[]): { longest: number; current: numbe
   let longest = 0;
   let run = 0;
   for (const result of results) {
-    if (result === "win") { run += 1; longest = Math.max(longest, run); } else if (result === "loss") run = 0;
+    if (result === "win") { run += 1; longest = Math.max(longest, run); } else if (result === "loss") {run = 0;}
   }
   return { longest, current: run };
 }
@@ -165,7 +165,7 @@ export async function bettingFacts(userId: number): Promise<BettingFacts> {
 
 let catalog: BadgeDef[] | null = null;
 export async function badgeCatalog(): Promise<BadgeDef[]> {
-  if (!catalog) catalog = (await pool.query<BadgeDef>("SELECT key, name, description, icon, xp FROM badges ORDER BY sort_order")).rows;
+  if (!catalog) {catalog = (await pool.query<BadgeDef>("SELECT key, name, description, icon, xp FROM badges ORDER BY sort_order")).rows;}
   return catalog;
 }
 
@@ -177,7 +177,7 @@ const inflight = new Map<number, Promise<void>>();
  */
 export function evaluateUser(userId: number): Promise<void> {
   const running = inflight.get(userId);
-  if (running) return running;
+  if (running) {return running;}
   const task = (async () => {
     const [facts, badges, earned] = await Promise.all([
       bettingFacts(userId), badgeCatalog(),
@@ -189,7 +189,7 @@ export function evaluateUser(userId: number): Promise<void> {
       await pool.query("INSERT INTO achievements(user_id, badge_key) SELECT $1, unnest($2::text[]) ON CONFLICT DO NOTHING", [userId, fresh.map((badge) => badge.key)]);
       const handle = await pool.query<{ handle: string }>("SELECT handle FROM user_profiles WHERE user_id=$1", [userId]);
       await notify(fresh.map((badge) => ({ userId, type: "achievement" as const, title: `Badge earned: ${badge.name}`, body: `${badge.description} +${badge.xp} XP`, link: { page: "Community", handle: handle.rows[0]?.handle }, dedupeKey: `badge:${badge.key}` })));
-      for (const badge of fresh) await addFeedEvent({ type: "achievement", actorUserId: userId, title: `earned the ${badge.name} badge`, body: badge.description, ref: { badge: badge.key }, dedupeKey: `badge:${userId}:${badge.key}` });
+      for (const badge of fresh) {await addFeedEvent({ type: "achievement", actorUserId: userId, title: `earned the ${badge.name} badge`, body: badge.description, ref: { badge: badge.key }, dedupeKey: `badge:${userId}:${badge.key}` });}
     }
     const badgeXp = badges.filter((badge) => have.has(badge.key) || fresh.some((item) => item.key === badge.key)).reduce((total, badge) => total + badge.xp, 0);
     const xp = xpFrom(facts, badgeXp);

@@ -52,14 +52,14 @@ export function RewardToasts() {
     const onReward = (event: Event) => {
       const detail = (event as CustomEvent<RewardEvent>).detail;
       const added = (detail?.awards ?? []).map((award) => ({ id: ++next + Date.now(), kind: award.kind, label: award.label, amount: award.amount }));
-      if (!added.length) return;
+      if (!added.length) {return;}
       setItems((current) => [...current, ...added].slice(-3));
-      for (const item of added) setTimeout(() => setItems((current) => current.filter((existing) => existing.id !== item.id)), 6000);
+      for (const item of added) {setTimeout(() => setItems((current) => current.filter((existing) => existing.id !== item.id)), 6000);}
     };
     window.addEventListener("sharpstats:reward", onReward);
     return () => window.removeEventListener("sharpstats:reward", onReward);
   }, []);
-  if (!items.length) return null;
+  if (!items.length) {return null;}
   return <div aria-live="polite" className="fixed left-1/2 top-20 z-[60] flex w-[min(92vw,380px)] -translate-x-1/2 flex-col gap-2">
     {items.map((item) => {
       const Icon = item.kind === "streak" ? Flame : item.kind === "mission" ? CheckCircle2 : NotebookPen;
@@ -76,7 +76,7 @@ export function RewardToasts() {
 
 /** Today's research session: the six objectives of a pre-game workflow, with progress and credits. */
 export function ResearchObjectives({ rewards, onGo }: { rewards: RewardsSummary | undefined; onGo: (page: string) => void }) {
-  if (!rewards) return <p className="text-xs text-muted">Loading today's objectives…</p>;
+  if (!rewards) {return <p className="text-xs text-muted">Loading today's objectives…</p>;}
   const { session } = rewards;
   return <div>
     <div className="mb-3">
@@ -96,7 +96,7 @@ export function ResearchObjectives({ rewards, onGo }: { rewards: RewardsSummary 
 
 /** Research streak: consecutive days with at least one research action, with this week's days. */
 export function StreakCard({ rewards }: { rewards: RewardsSummary | undefined }) {
-  if (!rewards) return null;
+  if (!rewards) {return null;}
   const { streak } = rewards;
   const weekday = (date: string) => new Date(`${date}T12:00:00`).toLocaleDateString(undefined, { weekday: "narrow" });
   return <div className="rounded-xl border border-line bg-[#0e1416] p-3">
@@ -109,7 +109,7 @@ export function StreakCard({ rewards }: { rewards: RewardsSummary | undefined })
 
 /** Research level and rank (shared with Community XP): research, objectives and bets all count. */
 export function ResearchLevelCard({ rewards, onProfile }: { rewards: RewardsSummary | undefined; onProfile?: () => void }) {
-  if (!rewards) return null;
+  if (!rewards) {return null;}
   const { progression } = rewards;
   const pct = progression.next ? Math.min(100, (progression.current / progression.next) * 100) : 100;
   return <div className="rounded-xl border border-line bg-[#0e1416] p-3">
@@ -146,7 +146,7 @@ export function RewardActivities({ rewards, onGo }: { rewards: RewardsSummary; o
 /** Research log: a dated record of research done and credits earned. */
 export function ResearchLog({ rewards, limit }: { rewards: RewardsSummary; limit?: number }) {
   const entries = limit ? rewards.history.slice(0, limit) : rewards.history;
-  if (!entries.length) return <p className="px-5 py-8 text-center text-xs text-muted">Your research log is empty. Review a live game, the injury report or line movement to log your first research.</p>;
+  if (!entries.length) {return <p className="px-5 py-8 text-center text-xs text-muted">Your research log is empty. Review a live game, the injury report or line movement to log your first research.</p>;}
   return <ul className="divide-y divide-line">{entries.map((entry) => {
     const Icon = entry.kind === "streak" ? Flame : entry.kind === "mission" ? Award : entry.kind === "daily_login" ? Sparkles : NotebookPen;
     return <li key={entry.id} className="flex items-center gap-3 px-5 py-3 text-xs">

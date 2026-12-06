@@ -93,12 +93,12 @@ export function buildAlerts(raw: {
 
   // Line movement: group this snapshot's moves per side so a market-wide move is one alert.
   const movesBySide = new Map<string, MoveEvent[]>();
-  for (const move of input.moves) movesBySide.set(move.sideId, [...(movesBySide.get(move.sideId) ?? []), move]);
+  for (const move of input.moves) {movesBySide.set(move.sideId, [...(movesBySide.get(move.sideId) ?? []), move]);}
   for (const [sideId, moves] of movesBySide) {
     const selection = bySide.get(sideId);
     const significant = moves.filter((move) => Math.abs(move.probabilityDelta) >= ALERT_THRESHOLDS.lineMoveProbability
       || (move.fromPoint !== null && move.toPoint !== null && Math.abs(move.toPoint - move.fromPoint) >= ALERT_THRESHOLDS.lineMovePoints));
-    if (!significant.length || !selection) continue;
+    if (!significant.length || !selection) {continue;}
     const lead = significant[0];
     const detail = lead.fromPoint !== lead.toPoint && lead.fromPoint !== null && lead.toPoint !== null
       ? `${lead.fromPoint} → ${lead.toPoint}`
@@ -124,30 +124,30 @@ export function buildAlerts(raw: {
   for (const selection of input.selections) {
     if (selection.signals.steam) {
       steam.add(selection.id);
-      if (!state.steam.has(selection.id)) drafts.push({
+      if (!state.steam.has(selection.id)) {drafts.push({
         ...base(selection, selection.gameId), type: "steam", book: null,
         title: `Steam move · ${selection.label}`,
         message: `Multiple sportsbooks moved toward ${selection.label} within minutes${selection.best ? ` — best now ${american(selection.best.american)} at ${bookName(selection.best.book)}` : ""}.`,
         severity: "high", value: selection.signals.moves, signature: `steam|${selection.id}|${bucket}`,
-      });
+      });}
     }
     if (selection.signals.sharp) {
       sharp.add(selection.id);
-      if (!state.sharp.has(selection.id)) drafts.push({
+      if (!state.sharp.has(selection.id)) {drafts.push({
         ...base(selection, selection.gameId), type: "sharp", book: null,
         title: `Sharp action · ${selection.label}`,
         message: "The sharp reference market moved on this side; recreational books may follow.",
         severity: "high", value: null, signature: `sharp|${selection.id}|${bucket}`,
-      });
+      });}
     }
     if (selection.signals.reverse) {
       reverse.add(selection.id);
-      if (!state.reverse.has(selection.id)) drafts.push({
+      if (!state.reverse.has(selection.id)) {drafts.push({
         ...base(selection, selection.gameId), type: "reverse_move", book: null,
         title: `Reverse line move · ${selection.label}`,
         message: "The line moved toward the side the public usually avoids (underdog or under), an estimated sign of sharp money.",
         severity: "notice", value: null, signature: `reverse_move|${selection.id}|${bucket}`,
-      });
+      });}
     }
     const bestPrice = selection.best;
     if (bestPrice && selection.ev !== null && selection.ev >= ALERT_THRESHOLDS.ev && input.openedEv.has(`${selection.id}|${bestPrice.book}|${bestPrice.american}`)) {
@@ -162,12 +162,12 @@ export function buildAlerts(raw: {
     if (bestPrice && selection.average) {
       const previousBest = state.best.get(selection.id);
       const edge = selection.average.implied - 1 / bestPrice.decimal;
-      if (previousBest && previousBest !== bestPrice.book && edge >= ALERT_THRESHOLDS.bestPriceEdge) drafts.push({
+      if (previousBest && previousBest !== bestPrice.book && edge >= ALERT_THRESHOLDS.bestPriceEdge) {drafts.push({
         ...base(selection, selection.gameId), type: "best_price", book: bestPrice.book,
         title: `Best price · ${selection.label}`,
         message: `${bookName(bestPrice.book)} now leads at ${american(bestPrice.american)} (market average ${selection.average.american === null ? "—" : american(selection.average.american)}).`,
         severity: "info", value: edge, signature: `best_price|${selection.id}|${bestPrice.book}|${bestPrice.american}`,
-      });
+      });}
     }
     // CLV opportunity: the market has moved toward this side but a book still hangs its opener.
     const movedToward = selection.books.filter((price) => price.priced && (price.probabilityMove ?? 0) >= ALERT_THRESHOLDS.clvMarketMove);
@@ -207,7 +207,7 @@ export function buildAlerts(raw: {
 }
 
 export async function storeAlerts(drafts: Draft[]): Promise<OddsAlert[]> {
-  if (!drafts.length) return [];
+  if (!drafts.length) {return [];}
   const unique = [...new Map(drafts.map((draft) => [draft.signature, draft])).values()].slice(0, 200);
   try {
     const result = await pool.query<AlertRow>(
@@ -223,7 +223,7 @@ export async function storeAlerts(drafts: Draft[]): Promise<OddsAlert[]> {
       ],
     );
     const stored = result.rows.map(fromRow);
-    if (stored.length) void import("./social/alertFanout.service.js").then(({ onAlertsStored }) => onAlertsStored(stored));
+    if (stored.length) {void import("./social/alertFanout.service.js").then(({ onAlertsStored }) => onAlertsStored(stored));}
     return stored;
   } catch (error) {
     console.warn("Odds alert write failed", error instanceof Error ? error.message : error);
@@ -269,16 +269,16 @@ function ruleFromRow(row: RuleRow): AlertRule {
 }
 
 export function ruleMatches(rule: AlertRule, alert: OddsAlert): boolean {
-  if (!rule.active || rule.type !== alert.type) return false;
-  if (rule.sport && rule.sport !== alert.sport) return false;
-  if (rule.market && rule.market !== alert.market) return false;
-  if (rule.book && alert.book && rule.book !== alert.book) return false;
-  if (rule.book && !alert.book && !alert.message.toLowerCase().includes((bookByKey(rule.book)?.name ?? rule.book).toLowerCase())) return false;
+  if (!rule.active || rule.type !== alert.type) {return false;}
+  if (rule.sport && rule.sport !== alert.sport) {return false;}
+  if (rule.market && rule.market !== alert.market) {return false;}
+  if (rule.book && alert.book && rule.book !== alert.book) {return false;}
+  if (rule.book && !alert.book && !alert.message.toLowerCase().includes((bookByKey(rule.book)?.name ?? rule.book).toLowerCase())) {return false;}
   if (rule.query) {
     const haystack = `${alert.title} ${alert.message} ${alert.game}`.toLowerCase();
-    if (!haystack.includes(rule.query.toLowerCase())) return false;
+    if (!haystack.includes(rule.query.toLowerCase())) {return false;}
   }
-  if (rule.minValue !== null && (alert.value === null || Math.abs(alert.value) < rule.minValue)) return false;
+  if (rule.minValue !== null && (alert.value === null || Math.abs(alert.value) < rule.minValue)) {return false;}
   return true;
 }
 

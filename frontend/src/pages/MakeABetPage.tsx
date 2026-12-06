@@ -54,7 +54,7 @@ function GameMarkets({ game, selections, sport, books }: { game: OddsGame; selec
         <p className="mb-1 text-[9px] font-semibold uppercase tracking-wider text-muted lg:hidden">{market.label}</p>
         <div className="grid grid-cols-2 gap-1.5">{sides.length ? sides.map((selection) => {
           const price = bestPrice(selection);
-          if (!price) return <span key={selection.id} className="rounded-lg border border-line px-2 py-2 text-center text-[10px] text-muted">—</span>;
+          if (!price) {return <span key={selection.id} className="rounded-lg border border-line px-2 py-2 text-center text-[10px] text-muted">—</span>;}
           const onSlip = legs.some((leg) => leg.key === selection.id);
           const line = price.point === null ? "" : market.type === "spread" ? `${price.point > 0 ? "+" : ""}${price.point} ` : `${selection.selection === "Over" ? "O" : "U"} ${price.point} `;
           const who = market.type === "total" ? "" : (selection.selection === game.awayTeam ? game.awayAbbr : game.homeAbbr) ?? selection.selection.split(" ").slice(-1)[0];

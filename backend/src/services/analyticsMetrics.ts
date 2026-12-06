@@ -5,8 +5,8 @@ export function longestWinStreak(results: SettledResult[]): number {
   let best = 0;
   let run = 0;
   for (const result of results) {
-    if (result === "win") best = Math.max(best, ++run);
-    else if (result === "loss") run = 0;
+    if (result === "win") {best = Math.max(best, ++run);}
+    else if (result === "loss") {run = 0;}
   }
   return best;
 }
@@ -15,9 +15,9 @@ export function longestWinStreak(results: SettledResult[]): number {
 export function currentStreak(results: SettledResult[]): { type: "win" | "loss"; length: number } | null {
   const decisions = results.filter((result) => result !== "push");
   const last = decisions.at(-1);
-  if (!last) return null;
+  if (!last) {return null;}
   let length = 0;
-  for (let index = decisions.length - 1; index >= 0 && decisions[index] === last; index--) length++;
+  for (let index = decisions.length - 1; index >= 0 && decisions[index] === last; index--) {length++;}
   return { type: last, length };
 }
 
@@ -29,7 +29,7 @@ export function bestGroup(rows: GroupRow[]): { name: string; profit_loss: number
     .filter((row) => row.name && Number(row.decisions) + Math.abs(Number(row.profit_loss)) > 0)
     .sort((a, b) => Number(b.profit_loss) - Number(a.profit_loss));
   const top = ranked[0];
-  if (!top) return null;
+  if (!top) {return null;}
   const decisions = Number(top.decisions);
   return { name: top.name, profit_loss: Number(top.profit_loss), decisions, win_rate: decisions ? Number(top.wins) / decisions * 100 : 0 };
 }

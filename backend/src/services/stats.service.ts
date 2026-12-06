@@ -151,10 +151,10 @@ async function mapLimit<T, R>(items: T[], limit: number, worker: (item: T) => Pr
 
 function toPlayerRow(definition: LeagueDefinition, athlete: ProviderAthlete): PlayerRow | null {
   const groups = definition.groups.filter((group) => group.includes(athlete));
-  if (!groups.length) return null;
+  if (!groups.length) {return null;}
   const values: Record<string, number | null> = {};
   for (const group of groups) {
-    for (const key of group.columns) values[key] = definition.metrics[key].season(athlete.stats);
+    for (const key of group.columns) {values[key] = definition.metrics[key].season(athlete.stats);}
   }
   return {
     id: athlete.id,
@@ -262,7 +262,7 @@ async function buildLeagueBase(league: League): Promise<LeagueBase> {
   ]);
   if (league === "ncaab") {
     // ESPN does not publish usage rate; derive it from the player's and team's per-game totals.
-    for (const athlete of athletes) athlete.stats["derived.usageRate"] = usageRate(athlete.stats, teamStats.get(athlete.teamId)?.own);
+    for (const athlete of athletes) {athlete.stats["derived.usageRate"] = usageRate(athlete.stats, teamStats.get(athlete.teamId)?.own);}
   }
   const rows = athletes.map((athlete) => toPlayerRow(definition, athlete)).filter((row): row is PlayerRow => row !== null);
   const byId = new Map(rows.map((row) => [row.id, row]));
@@ -279,8 +279,8 @@ function getBase(league: League, force = false): Promise<Cached<LeagueBase>> {
 }
 
 export function windowGames(games: ProviderGame[], window: StatsWindow, now = Date.now()): ProviderGame[] {
-  if (window === "last10") return games.slice(0, 10);
-  if (window === "last30") return games.filter((game) => Date.parse(game.date) >= now - 30 * 24 * 60 * 60 * 1000);
+  if (window === "last10") {return games.slice(0, 10);}
+  if (window === "last30") {return games.filter((game) => Date.parse(game.date) >= now - 30 * 24 * 60 * 60 * 1000);}
   return games;
 }
 
@@ -311,7 +311,7 @@ async function buildWindow(league: League, base: LeagueBase, window: Exclude<Sta
       .slice(0, WINDOW_GROUP_DEPTH)
       .forEach((player) => want(player.id, group.key));
   }
-  for (const board of base.leaders) board.leaders.slice(0, WINDOW_LEADER_DEPTH).forEach((entry) => want(entry.id, board.group));
+  for (const board of base.leaders) {board.leaders.slice(0, WINDOW_LEADER_DEPTH).forEach((entry) => want(entry.id, board.group));}
 
   const byId = new Map(base.players.map((player) => [player.id, player]));
   const tasks = [...wanted.keys()].map((key) => { const [id, group] = key.split("|") as [string, string]; return { id, group }; });
@@ -329,11 +329,11 @@ async function buildWindow(league: League, base: LeagueBase, window: Exclude<Sta
   const samples = new Map<string, ProviderGame[]>();
   for (const log of logs) {
     const player = byId.get(log.id);
-    if (!player || !log.games?.length) continue;
+    if (!player || !log.games?.length) {continue;}
     const group = definition.groups.find((item) => item.key === log.group)!;
     const row = rows.get(log.id) ?? { ...player, groups: [], values: {}, sample: log.games.length };
     row.groups.push(group.key);
-    for (const key of group.columns) row.values[key] = definition.metrics[key].window?.(log.games) ?? null;
+    for (const key of group.columns) {row.values[key] = definition.metrics[key].window?.(log.games) ?? null;}
     rows.set(log.id, row);
     samples.set(`${log.id}|${log.group}`, log.games);
   }
@@ -435,7 +435,7 @@ export async function getPlayerProfile(league: League, athleteId: string, window
   const row = base.data.players.find((player) => player.id === athleteId) ?? null;
   const bio = await cached(`bio:${league}:${athleteId}`, BIO_TTL_MS, () => fetchAthleteBio(league, athleteId), { force: options.force })
     .catch((error: unknown) => {
-      if (error instanceof StatsProviderError && error.status === 404) throw new NotFoundError("Player not found");
+      if (error instanceof StatsProviderError && error.status === 404) {throw new NotFoundError("Player not found");}
       throw error;
     });
   const group = primaryGroup(definition, row
@@ -499,7 +499,7 @@ export async function getTeamProfile(league: League, teamId: string, options: { 
   const definition = LEAGUE_DEFINITIONS[league];
   const base = await getBase(league);
   const team = base.data.teams.find((item) => item.id === teamId);
-  if (!team) throw new NotFoundError("Team not found");
+  if (!team) {throw new NotFoundError("Team not found");}
   const schedule = await cached(`schedule:${league}:${base.data.season.year}:${teamId}`, REFRESH_MS, () => fetchTeamSchedule(league, teamId, base.data.season.year), { force: options.force });
   const games = schedule.data;
   const summarize = (label: string, subset: ProviderTeamGame[]) => {
@@ -596,10 +596,10 @@ export async function setFavorite(userId: number, favorite: Omit<FavoriteStat, "
  * from a warm cache. Leagues refresh one at a time to stay gentle on the providers.
  */
 export function startStatsRefreshScheduler(): () => void {
-  if (process.env.STATS_AUTO_REFRESH === "false") return () => undefined;
+  if (process.env.STATS_AUTO_REFRESH === "false") {return () => undefined;}
   let running = false;
   const refreshAll = async () => {
-    if (running) return;
+    if (running) {return;}
     running = true;
     for (const league of LEAGUES) {
       try {

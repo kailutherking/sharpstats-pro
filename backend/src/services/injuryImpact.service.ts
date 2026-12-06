@@ -129,8 +129,8 @@ export function playerValue(league: League, row: PlayerRow | null, position: str
 
 /** Fantasy points per game (common PPR/points scoring). */
 export function fantasyPerGame(league: League, row: PlayerRow | null, position: string): number | null {
-  if (!row) return null;
-  if (league === "nba" || league === "ncaab") return (val(row, "pts") ?? 0) + 1.2 * (val(row, "reb") ?? 0) + 1.5 * (val(row, "ast") ?? 0) + 3 * ((val(row, "stl") ?? 0) + (val(row, "blk") ?? 0)) - (val(row, "tov") ?? 0);
+  if (!row) {return null;}
+  if (league === "nba" || league === "ncaab") {return (val(row, "pts") ?? 0) + 1.2 * (val(row, "reb") ?? 0) + 1.5 * (val(row, "ast") ?? 0) + 3 * ((val(row, "stl") ?? 0) + (val(row, "blk") ?? 0)) - (val(row, "tov") ?? 0);}
   if (league === "nfl") {
     const g = val(row, "gp") || 1;
     return ((val(row, "passYds") ?? 0) * 0.04 + (val(row, "passTd") ?? 0) * 4 - (val(row, "int") ?? 0) * 2 + ((val(row, "rushYds") ?? 0) + (val(row, "recYds") ?? 0)) * 0.1
@@ -189,10 +189,10 @@ export function beneficiaries(league: League, injured: { id: string; position: s
 }
 
 function level(value: number, thresholds: [number, number, number, number]): ImpactLevel {
-  if (value >= thresholds[0]) return "Very High";
-  if (value >= thresholds[1]) return "High";
-  if (value >= thresholds[2]) return "Moderate";
-  if (value >= thresholds[3]) return "Low";
+  if (value >= thresholds[0]) {return "Very High";}
+  if (value >= thresholds[1]) {return "High";}
+  if (value >= thresholds[2]) {return "Moderate";}
+  if (value >= thresholds[3]) {return "Low";}
   return "None";
 }
 
@@ -316,7 +316,7 @@ export async function lineImpact(league: League, team: { name: string; nickname:
     [league],
   );
   const game = games.rows.find((row) => teamNameMatches(row.home_team, team.nickname, team.name) || teamNameMatches(row.away_team, team.nickname, team.name));
-  if (!game) return null;
+  if (!game) {return null;}
   const oddsTeam = teamNameMatches(game.home_team, team.nickname, team.name) ? game.home_team : game.away_team;
   const label = `${game.away_team} @ ${game.home_team}`;
   const lines = await pool.query<{ line_id: string; book_key: string; point: string | null; price_american: number; last_seen_at: Date; open_point: string | null; open_american: number; open_at: Date }>(
@@ -336,10 +336,10 @@ export async function lineImpact(league: League, team: { name: string; nickname:
   const reported = new Date(reportedAt).getTime();
   const names = new Map(getBooks().map((book) => [book.key, book.name]));
   const build = (fromTrackingStart: boolean) => lines.rows.flatMap((row) => {
-    if (row.point === null) return [];
+    if (row.point === null) {return [];}
     const before = fromTrackingStart ? undefined : priorByBook.get(row.book_key);
     const beforePoint = before?.point ?? (fromTrackingStart || row.open_at.getTime() <= reported ? row.open_point : null);
-    if (beforePoint === null || beforePoint === undefined) return [];
+    if (beforePoint === null || beforePoint === undefined) {return [];}
     return [{
       book: row.book_key, name: names.get(row.book_key) ?? row.book_key,
       before: { point: Number(beforePoint), american: before?.price_american ?? row.open_american, at: (before?.observed_at ?? row.open_at).toISOString() },
@@ -348,7 +348,7 @@ export async function lineImpact(league: League, team: { name: string; nickname:
   });
   let pairs = build(false);
   const baseline: LineImpact["baseline"] = pairs.length ? "report" : "tracking_start";
-  if (!pairs.length) pairs = build(true);
+  if (!pairs.length) {pairs = build(true);}
   if (!pairs.length) {
     return { gameId: game.id, game: label, commenceTime: game.commence_time.toISOString(), team: oddsTeam, market: "spreads", before: null, current: null, move: null, direction: null, baseline: null, affectedBooks: [], message: "No earlier spread is recorded for this game." };
   }

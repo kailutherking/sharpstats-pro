@@ -22,7 +22,7 @@ export function SimWagers() {
   const settledQuery = useQuery({ queryKey: ["sim-bets", "settled"], queryFn: () => api.simBets("settled"), enabled: tab === "settled" });
   const bankroll = openQuery.data?.bankroll;
   const wagers = tab === "open" ? openQuery.data?.wagers ?? [] : settledQuery.data?.wagers ?? [];
-  const refresh = () => { for (const key of SIM_QUERY_KEYS) void queryClient.invalidateQueries({ queryKey: [key] }); };
+  const refresh = () => { for (const key of SIM_QUERY_KEYS) {void queryClient.invalidateQueries({ queryKey: [key] });} };
 
   async function run(id: string, work: () => Promise<string>) {
     setBusy(id);

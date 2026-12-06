@@ -139,8 +139,8 @@ const BET_TYPE_LABEL: Record<BetType, string> = {
 };
 
 function betTypeOf(type: PricedLeg["marketType"]): BetType {
-  if (type === "future") return "future";
-  if (type === "moneyline" || type === "spread" || type === "total" || type === "team_total") return type;
+  if (type === "future") {return "future";}
+  if (type === "moneyline" || type === "spread" || type === "total" || type === "team_total") {return type;}
   return "player_prop";
 }
 
@@ -188,7 +188,7 @@ async function recordTransaction(db: Queryable, userId: number, kind: "stake" | 
 async function priceMarketLeg(input: Extract<SlipLegInput, { kind: "market" }>, index: number, conferenceOf: (team: string) => string): Promise<PricedLeg> {
   const marketKey = input.selectionId.split("|")[1] ?? "";
   const def = marketDef(input.sport, marketKey);
-  if (!def) throw new SlipError("That market is not supported.");
+  if (!def) {throw new SlipError("That market is not supported.");}
   // Moneyline, spread and total come from the board already in memory. Only period, team-total,
   // alternate and prop markets need the per-game request (which costs provider credits).
   let game: (OddsGame & { label?: string }) | undefined;
@@ -203,9 +203,9 @@ async function priceMarketLeg(input: Extract<SlipLegInput, { kind: "market" }>, 
     selection = view?.markets.flatMap((market) => market.selections).find((item) => item.id === input.selectionId);
   }
   const price = selection?.books.find((book) => book.book === input.book);
-  if (!game || !selection || !price) throw new SlipError(`${def.label} is no longer offered${bookByKey(input.book) ? ` at ${bookByKey(input.book)!.name}` : ""}. Remove it from the slip.`, 409);
+  if (!game || !selection || !price) {throw new SlipError(`${def.label} is no longer offered${bookByKey(input.book) ? ` at ${bookByKey(input.book)!.name}` : ""}. Remove it from the slip.`, 409);}
   const gameLabel = `${game.awayTeam} @ ${game.homeTeam}`;
-  if (game.status === "final") throw new SlipError(`${gameLabel} has finished.`, 409);
+  if (game.status === "final") {throw new SlipError(`${gameLabel} has finished.`, 409);}
   const started = new Date(game.commenceTime).getTime() <= Date.now();
   if (started && Date.now() - new Date(price.lastSeenAt).getTime() > LIVE_QUOTE_MAX_AGE_MS) {
     throw new SlipError(`${gameLabel} is in progress and ${bookByKey(input.book)?.name ?? input.book} has no current live price for this market.`, 409);
@@ -250,7 +250,7 @@ async function priceFutureLeg(input: Extract<SlipLegInput, { kind: "future" }>, 
   const futures = await getFutures();
   const market = futures.markets.find((item) => item.id === input.marketId);
   const outcome = market?.outcomes.find((item) => item.name === input.outcome);
-  if (!market || !outcome) throw new SlipError("That futures market is no longer offered. Remove it from the slip.", 409);
+  if (!market || !outcome) {throw new SlipError("That futures market is no longer offered. Remove it from the slip.", 409);}
   return {
     index,
     sport: "ncaab",
@@ -308,41 +308,41 @@ function wagerFrom(legs: PricedLeg[], stake: number, bankroll: BankrollOverview,
 
 /** Prices a slip against the live board and the user's bankroll without placing anything. */
 export async function quoteSlip(userId: number, input: SlipInput, db: Queryable = pool, lock = false): Promise<SlipQuote> {
-  if (!input.legs.length) throw new SlipError("Add at least one selection to the bet slip.");
-  if (input.mode === "parlay" && input.legs.length < 2) throw new SlipError("A parlay needs at least two selections.");
-  if (input.mode === "parlay" && input.legs.length > MAX_PARLAY_LEGS) throw new SlipError(`Parlays are limited to ${MAX_PARLAY_LEGS} legs.`);
-  if (input.legs.length > MAX_SLIP_WAGERS) throw new SlipError(`A slip holds up to ${MAX_SLIP_WAGERS} selections.`);
+  if (!input.legs.length) {throw new SlipError("Add at least one selection to the bet slip.");}
+  if (input.mode === "parlay" && input.legs.length < 2) {throw new SlipError("A parlay needs at least two selections.");}
+  if (input.mode === "parlay" && input.legs.length > MAX_PARLAY_LEGS) {throw new SlipError(`Parlays are limited to ${MAX_PARLAY_LEGS} legs.`);}
+  if (input.legs.length > MAX_SLIP_WAGERS) {throw new SlipError(`A slip holds up to ${MAX_SLIP_WAGERS} selections.`);}
   const conferenceOf = input.legs.some((leg) => leg.kind === "market" && leg.sport === "ncaab") ? await conferenceLookup() : () => "";
   const legs = await Promise.all(input.legs.map((leg, index) => leg.kind === "future" ? priceFutureLeg(leg, index) : priceMarketLeg(leg, index, conferenceOf)));
   const bankroll = await bankrollOverview(userId, db, lock);
   const problems: string[] = [];
   const notes: string[] = [];
   const keys = legs.map((leg) => `${leg.gameId}|${leg.marketKey}|${leg.participant}|${leg.selection}|${leg.point ?? ""}`);
-  if (new Set(keys).size !== keys.length) problems.push("The same selection is on the slip twice.");
+  if (new Set(keys).size !== keys.length) {problems.push("The same selection is on the slip twice.");}
 
   let slipType: SlipQuote["slipType"] = "single";
   let wagers: PricedWager[];
   if (input.mode === "parlay") {
     const games = new Set(legs.map((leg) => leg.gameId));
     slipType = games.size < legs.length ? "sgp" : "parlay";
-    if (legs.some((leg) => leg.marketType === "future")) problems.push("Futures can only be placed as single bets.");
-    if (new Set(legs.map((leg) => leg.book)).size > 1) problems.push("A parlay is placed at one sportsbook. Pick the same book for every leg.");
+    if (legs.some((leg) => leg.marketType === "future")) {problems.push("Futures can only be placed as single bets.");}
+    if (new Set(legs.map((leg) => leg.book)).size > 1) {problems.push("A parlay is placed at one sportsbook. Pick the same book for every leg.");}
     // Two sides of one market (or two numbers on it) cannot both be in a parlay.
     const markets = legs.map((leg) => `${leg.gameId}|${leg.marketKey}|${leg.participant}`);
-    if (new Set(markets).size !== markets.length) problems.push("Two legs are on the same market. Keep one of them.");
-    if (slipType === "sgp") notes.push("Same game parlay legs are correlated. Sportsbooks price them below the product of the legs; this simulation pays the uncorrelated product, so treat the payout as a ceiling.");
+    if (new Set(markets).size !== markets.length) {problems.push("Two legs are on the same market. Keep one of them.");}
+    if (slipType === "sgp") {notes.push("Same game parlay legs are correlated. Sportsbooks price them below the product of the legs; this simulation pays the uncorrelated product, so treat the payout as a ceiling.");}
     wagers = [wagerFrom(legs, input.stake ?? 0, bankroll, slipType)];
   } else {
     wagers = legs.map((leg, index) => wagerFrom([leg], input.legs[index].stake ?? input.stake ?? 0, bankroll, "single"));
   }
   for (const wager of wagers) {
-    if (!(wager.stake > 0)) problems.push(input.mode === "parlay" ? "Enter a stake." : `Enter a stake for ${wager.legs[0].label}.`);
-    if (wager.payout > MAX_PAYOUT) problems.push(`Payouts are capped at $${MAX_PAYOUT.toLocaleString()} per wager. Lower the stake.`);
+    if (!(wager.stake > 0)) {problems.push(input.mode === "parlay" ? "Enter a stake." : `Enter a stake for ${wager.legs[0].label}.`);}
+    if (wager.payout > MAX_PAYOUT) {problems.push(`Payouts are capped at $${MAX_PAYOUT.toLocaleString()} per wager. Lower the stake.`);}
   }
   const totalStake = round2(wagers.reduce((total, wager) => total + wager.stake, 0));
-  if (totalStake > bankroll.available + 0.001) problems.push(`The slip stakes $${totalStake.toFixed(2)} but only $${bankroll.available.toFixed(2)} of your Research Bankroll is available.`);
+  if (totalStake > bankroll.available + 0.001) {problems.push(`The slip stakes $${totalStake.toFixed(2)} but only $${bankroll.available.toFixed(2)} of your Research Bankroll is available.`);}
   const oddsChanged = legs.some((leg) => leg.changed);
-  if (legs.some((leg) => leg.live)) notes.push("One or more games are in progress: the slip uses the current live price.");
+  if (legs.some((leg) => leg.live)) {notes.push("One or more games are in progress: the slip uses the current live price.");}
   return {
     mode: input.mode,
     slipType,
@@ -367,7 +367,7 @@ export async function placeSlip(userId: number, input: SlipInput): Promise<Place
     await client.query("BEGIN");
     // The bankroll row is locked for the whole placement so two slips cannot spend the same balance.
     const quote = await quoteSlip(userId, input, client, true);
-    if (quote.problems.length) throw new SlipError(quote.problems[0], 400, { problems: quote.problems });
+    if (quote.problems.length) {throw new SlipError(quote.problems[0], 400, { problems: quote.problems });}
     if (quote.oddsChanged && !input.acceptOddsChanges) {
       throw new SlipError("Odds changed since you built the slip. Review the new prices and submit again.", 409, { quote });
     }
@@ -489,7 +489,7 @@ export type WagerView = ReturnType<typeof wagerView>;
 
 async function loadWagers(where: string, params: unknown[], db: Queryable = pool): Promise<WagerView[]> {
   const wagers = await db.query<WagerRow>(`SELECT * FROM simulated_bets s WHERE ${where}`, params);
-  if (!wagers.rows.length) return [];
+  if (!wagers.rows.length) {return [];}
   const legs = await db.query<LegRow>("SELECT * FROM simulated_bet_legs WHERE sim_bet_id = ANY($1::bigint[])", [wagers.rows.map((row) => row.id)]);
   return wagers.rows.map((row) => wagerView(row, legs.rows));
 }
@@ -502,7 +502,7 @@ export async function listOpenWagers(userId: number) {
 export async function listWagerHistory(userId: number, filters: { status?: "open" | "settled" | WagerStatus; sport?: string; limit?: number } = {}) {
   const status = filters.status === "settled" ? "s.status <> 'open'" : filters.status ? "s.status = $3" : "TRUE";
   const params: unknown[] = [userId, filters.sport ?? null];
-  if (filters.status && filters.status !== "settled") params.push(filters.status);
+  if (filters.status && filters.status !== "settled") {params.push(filters.status);}
   const limit = Math.min(500, Math.max(1, filters.limit ?? 100));
   return { wagers: await loadWagers(`s.user_id=$1 AND ($2::text IS NULL OR s.sport=$2) AND ${status} ORDER BY COALESCE(s.settled_at, s.placed_at) DESC LIMIT ${limit}`, params) };
 }
@@ -510,7 +510,7 @@ export async function listWagerHistory(userId: number, filters: { status?: "open
 /* ---------- Settlement ---------- */
 
 function closingDecimal(legs: LegRow[]): number | null {
-  if (!legs.length || legs.some((leg) => leg.closing_american === null)) return null;
+  if (!legs.length || legs.some((leg) => leg.closing_american === null)) {return null;}
   return combineDecimal(legs.map((leg) => americanToDecimal(leg.closing_american!)));
 }
 
@@ -522,7 +522,7 @@ async function applySettlement(client: PoolClient, wager: WagerRow, legs: LegRow
     `UPDATE simulated_bets SET status=$1, payout=$2, profit_loss=$3, closing_odds_decimal=$4, clv_pct=$5, settled_at=NOW() WHERE id=$6 AND status='open'`,
     [settlement.status, settlement.payout, settlement.profitLoss, closing, clv, wager.id],
   );
-  if (!updated.rowCount) return;
+  if (!updated.rowCount) {return;}
   // The mirrored bet keeps win/loss/push; a reduced parlay records the odds it was actually paid at.
   const result = settlement.status === "won" ? "win" : settlement.status === "lost" ? "loss" : "push";
   const paidOdds = settlement.status === "won" ? Math.max(1.001, Math.round(settlement.decimal * 1000) / 1000) : null;
@@ -531,8 +531,8 @@ async function applySettlement(client: PoolClient, wager: WagerRow, legs: LegRow
     [result, settlement.profitLoss, paidOdds, closing && closing > 1 ? Math.round(closing * 1000) / 1000 : null, `Graded · ${note}`.slice(0, 2000), wager.bet_id],
   );
   await syncBankroll(client, wager.user_id);
-  if (settlement.status === "won") await recordTransaction(client, wager.user_id, "payout", settlement.payout, wager.id, `Won: ${wager.description}`);
-  else if (settlement.status !== "lost") await recordTransaction(client, wager.user_id, "refund", settlement.payout, wager.id, `${settlement.status === "push" ? "Push" : "Void"}: ${wager.description}`);
+  if (settlement.status === "won") {await recordTransaction(client, wager.user_id, "payout", settlement.payout, wager.id, `Won: ${wager.description}`);}
+  else if (settlement.status !== "lost") {await recordTransaction(client, wager.user_id, "refund", settlement.payout, wager.id, `${settlement.status === "push" ? "Push" : "Void"}: ${wager.description}`);}
 }
 
 async function withWager<T>(userId: number, wagerId: string, work: (client: PoolClient, wager: WagerRow, legs: LegRow[]) => Promise<T>): Promise<T> {
@@ -540,8 +540,8 @@ async function withWager<T>(userId: number, wagerId: string, work: (client: Pool
   try {
     await client.query("BEGIN");
     const wager = await client.query<WagerRow>("SELECT * FROM simulated_bets WHERE id=$1 AND user_id=$2 FOR UPDATE", [wagerId, userId]);
-    if (!wager.rows[0]) throw new SlipError("Wager not found.", 404);
-    if (wager.rows[0].status !== "open") throw new SlipError("This wager has already been settled.", 409);
+    if (!wager.rows[0]) {throw new SlipError("Wager not found.", 404);}
+    if (wager.rows[0].status !== "open") {throw new SlipError("This wager has already been settled.", 409);}
     const legs = await client.query<LegRow>("SELECT * FROM simulated_bet_legs WHERE sim_bet_id=$1 ORDER BY leg_index", [wagerId]);
     const result = await work(client, wager.rows[0], legs.rows);
     await client.query("COMMIT");
@@ -558,7 +558,7 @@ async function withWager<T>(userId: number, wagerId: string, work: (client: Pool
 export async function voidWager(userId: number, wagerId: string): Promise<BankrollOverview> {
   await withWager(userId, wagerId, async (client, wager, legs) => {
     const view = wagerView(wager, legs);
-    if (!view.canVoid) throw new SlipError(wager.bet_type === "future" ? "Futures can be cancelled for ten minutes after they are placed." : "This wager can no longer be cancelled: a game has started.", 409);
+    if (!view.canVoid) {throw new SlipError(wager.bet_type === "future" ? "Futures can be cancelled for ten minutes after they are placed." : "This wager can no longer be cancelled: a game has started.", 409);}
     await client.query("UPDATE simulated_bet_legs SET status='void', result_note='Cancelled before the start', graded_at=NOW() WHERE sim_bet_id=$1", [wagerId]);
     await applySettlement(client, wager, legs, { status: "void", decimal: 1, payout: Number(wager.stake), profitLoss: 0 }, "cancelled before the start, stake refunded");
   });
@@ -569,14 +569,14 @@ export async function voidWager(userId: number, wagerId: string): Promise<Bankro
 export async function settleWagerManually(userId: number, wagerId: string, result: "won" | "lost" | "push"): Promise<BankrollOverview> {
   // Bankroll is a game currency: wins and losses only come from final scores, never from the player.
   // Wagers the grader can't resolve (futures, unmatched games) can only be refunded.
-  if (result !== "push") throw new SlipError("Bets are graded from final scores. A bet the grader can't resolve can only be refunded.", 403);
+  if (result !== "push") {throw new SlipError("Bets are graded from final scores. A bet the grader can't resolve can only be refunded.", 403);}
   const betId = await withWager(userId, wagerId, async (client, wager, legs) => {
-    if (!wagerView(wager, legs).canSettle) throw new SlipError("This wager is graded automatically once its games finish.", 409);
+    if (!wagerView(wager, legs).canSettle) {throw new SlipError("This wager is graded automatically once its games finish.", 409);}
     const status: LegStatus = result === "push" ? "void" : result;
     await client.query("UPDATE simulated_bet_legs SET status=$2, result_note='Settled manually', graded_at=NOW() WHERE sim_bet_id=$1 AND status='open'", [wagerId, status]);
     const final = legs.map((leg) => ({ status: leg.status === "open" ? status : leg.status, decimal: Number(leg.odds_decimal) }));
     const settlement = settleWager(Number(wager.stake), final);
-    if (!settlement) throw new SlipError("Could not settle this wager.", 409);
+    if (!settlement) {throw new SlipError("Could not settle this wager.", 409);}
     await applySettlement(client, wager, legs, settlement, "settled manually");
     return wager.bet_id;
   });
@@ -588,7 +588,7 @@ export async function settleWagerManually(userId: number, wagerId: string, resul
 /* ---------- Automatic grading ---------- */
 
 function finalScore(game: ProviderLiveGame): FinalScore | null {
-  if (game.home.score === null || game.away.score === null) return null;
+  if (game.home.score === null || game.away.score === null) {return null;}
   return { home: game.home.score, away: game.away.score, homeLines: game.home.linescores, awayLines: game.away.linescores };
 }
 
@@ -603,50 +603,50 @@ export function gameMatchScore(leg: { home: string; away: string; start: number 
   const home = teamSimilarity(leg.home, game.home);
   const away = teamSimilarity(leg.away, game.away);
   const sameTime = Math.abs(leg.start - game.start) <= 20 * 60 * 1000;
-  if (home === 1 && away === 1) return 3;
-  if (sameTime && (home === 1 || away === 1) && Math.min(home, away) >= 0.3) return 2;
-  if (sameTime && home >= 0.5 && away >= 0.5) return 1;
+  if (home === 1 && away === 1) {return 3;}
+  if (sameTime && (home === 1 || away === 1) && Math.min(home, away) >= 0.3) {return 2;}
+  if (sameTime && home >= 0.5 && away >= 0.5) {return 1;}
   return 0;
 }
 
 async function findGame(leg: LegRow): Promise<ProviderLiveGame | null> {
-  if (!isLeague(leg.sport) || !leg.commence_time) return null;
+  if (!isLeague(leg.sport) || !leg.commence_time) {return null;}
   const mine = { home: leg.home_team, away: leg.away_team, start: leg.commence_time.getTime() };
   // The provider files a game under its US Eastern date; a rescheduled game can slip a day either way.
   for (const offset of [0, -1, 1]) {
     const games = await scoreboard(leg.sport, easternDateOf(leg.commence_time.getTime() + offset * 86_400_000)).catch(() => [] as ProviderLiveGame[]);
     if (leg.espn_event_id) {
       const exact = games.find((game) => game.id === leg.espn_event_id);
-      if (exact) return exact;
+      if (exact) {return exact;}
       continue;
     }
     // Books and score providers spell college teams differently ("Florida St" / "Florida State").
     const ranked = games.map((game) => ({ game, score: gameMatchScore(mine, { home: game.home.name, away: game.away.name, start: Date.parse(game.startTime) }) }))
       .filter((item) => item.score > 0).sort((a, b) => b.score - a.score);
-    if (ranked[0] && (ranked.length === 1 || ranked[0].score > ranked[1].score)) return ranked[0].game;
+    if (ranked[0] && (ranked.length === 1 || ranked[0].score > ranked[1].score)) {return ranked[0].game;}
   }
   return null;
 }
 
 async function gradeProp(leg: LegRow, game: ProviderLiveGame): Promise<LegGrade | null> {
   const detail = await detailCached(game.league, game.id).then((result) => result.data).catch(() => null);
-  if (!detail) return null;
+  if (!detail) {return null;}
   const wanted = normalizePlayer(leg.participant);
   const player = detail.box.flatMap((team) => team.groups).flatMap((group) => group.players).find((row) => normalizePlayer(row.name) === wanted);
   const stat = (game.league === "nba" || game.league === "ncaab" ? BASKETBALL_PROP_STATS[leg.market_key] : undefined)
     ?? PROP_DEFS[game.league].find((def) => def.market === leg.market_key)?.current;
-  if (!stat) return null;
+  if (!stat) {return null;}
   const played = Boolean(player && !player.didNotPlay);
   return gradePropLeg({ marketType: leg.market_type, selection: leg.selection, point: numberOrNull(leg.point) }, player ? stat(player.values) : null, played);
 }
 
 async function gradeLeg(leg: LegRow): Promise<(LegGrade & { espnEventId: string }) | null> {
   const game = await findGame(leg);
-  if (!game) return null;
-  if (game.status === "postponed") return { status: "void", value: null, note: "Game postponed or cancelled", espnEventId: game.id };
-  if (game.status !== "final") return null;
+  if (!game) {return null;}
+  if (game.status === "postponed") {return { status: "void", value: null, note: "Game postponed or cancelled", espnEventId: game.id };}
+  if (game.status !== "final") {return null;}
   const score = finalScore(game);
-  if (!score) return null;
+  if (!score) {return null;}
   const grade = leg.market_type.startsWith("prop")
     ? await gradeProp(leg, game)
     : gradeGameLeg({ sport: leg.sport, marketKey: leg.market_key, marketType: leg.market_type, period: leg.period, selection: leg.selection, participant: leg.participant, point: numberOrNull(leg.point), homeTeam: leg.home_team, awayTeam: leg.away_team }, score);
@@ -655,13 +655,13 @@ async function gradeLeg(leg: LegRow): Promise<(LegGrade & { espnEventId: string 
 
 /** The last price a book showed before the game started (from the odds history the board already keeps). */
 async function captureClosing(leg: LegRow): Promise<void> {
-  if (!leg.line_id || !leg.commence_time || leg.closing_american !== null) return;
+  if (!leg.line_id || !leg.commence_time || leg.closing_american !== null) {return;}
   const history = await pool.query<{ price_american: number }>(
     "SELECT price_american FROM odds_history WHERE line_id=$1 AND observed_at <= $2 ORDER BY observed_at DESC LIMIT 1", [leg.line_id, leg.commence_time],
   ).catch(() => null);
   const current = history?.rows[0] ? null : await pool.query<{ price_american: number }>("SELECT price_american FROM odds_lines WHERE line_id=$1 AND first_seen_at <= $2", [leg.line_id, leg.commence_time]).catch(() => null);
   const closing = history?.rows[0]?.price_american ?? current?.rows[0]?.price_american ?? null;
-  if (closing === null) return;
+  if (closing === null) {return;}
   leg.closing_american = closing;
   await pool.query("UPDATE simulated_bet_legs SET closing_american=$1 WHERE id=$2", [closing, leg.id]);
 }
@@ -682,7 +682,7 @@ export async function gradeOpenWagers(userId?: number): Promise<GradeResult> {
     try {
       await captureClosing(leg);
       const grade = await gradeLeg(leg);
-      if (!grade) continue;
+      if (!grade) {continue;}
       await pool.query(
         "UPDATE simulated_bet_legs SET status=$1, result_value=$2, result_note=$3, espn_event_id=$4, graded_at=NOW() WHERE id=$5 AND status='open'",
         [grade.status, grade.value, grade.note.slice(0, 200), grade.espnEventId, leg.id],
@@ -697,34 +697,34 @@ export async function gradeOpenWagers(userId?: number): Promise<GradeResult> {
     try {
       const settled = await withWager(owner, wagerId, async (client, wager, wagerLegs) => {
         const settlement = settleWager(Number(wager.stake), wagerLegs.map((leg) => ({ status: leg.status, decimal: Number(leg.odds_decimal) })));
-        if (!settlement) return null;
+        if (!settlement) {return null;}
         const summary = wagerLegs.map((leg) => `${leg.label}: ${leg.status}${leg.result_note ? ` (${leg.result_note})` : ""}`).join("; ");
         await applySettlement(client, wager, wagerLegs, settlement, summary);
         return { settlement, betId: wager.bet_id };
       });
-      if (!settled) continue;
+      if (!settled) {continue;}
       result.settled += 1;
-      if (settled.settlement.status === "won") result.won += 1;
-      else if (settled.settlement.status === "lost") result.lost += 1;
-      else result.refunded += 1;
+      if (settled.settlement.status === "won") {result.won += 1;}
+      else if (settled.settlement.status === "lost") {result.lost += 1;}
+      else {result.refunded += 1;}
       void onBetSettled(owner, settled.betId, "grader");
       void evaluateUser(owner);
     } catch (error) {
-      if (!(error instanceof SlipError)) console.warn("Could not settle simulated wager", wagerId, error instanceof Error ? error.message : error);
+      if (!(error instanceof SlipError)) {console.warn("Could not settle simulated wager", wagerId, error instanceof Error ? error.message : error);}
     }
   }
   return result;
 }
 
 export function startSimGradingScheduler(): () => void {
-  if (process.env.SIM_AUTO_GRADING === "false") return () => undefined;
+  if (process.env.SIM_AUTO_GRADING === "false") {return () => undefined;}
   let running = false;
   const run = async () => {
-    if (running) return;
+    if (running) {return;}
     running = true;
     try {
       const result = await gradeOpenWagers();
-      if (result.settled) console.info(`Simulated wagers settled: ${result.settled} (${result.won} won, ${result.lost} lost, ${result.refunded} refunded)`);
+      if (result.settled) {console.info(`Simulated wagers settled: ${result.settled} (${result.won} won, ${result.lost} lost, ${result.refunded} refunded)`);}
     } catch (error) {
       console.warn("Simulated wager grading failed", error instanceof Error ? error.message : error);
     } finally {

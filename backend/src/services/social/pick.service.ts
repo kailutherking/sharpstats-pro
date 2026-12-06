@@ -29,9 +29,9 @@ export function pickRecord(picks: Array<{ result: string; resultUnits: number | 
 
 /** Units won or lost for a settled pick at the odds it was shared at. */
 export function resultUnits(result: string, odds: number, units: number): number | null {
-  if (result === "win") return Math.round(units * (odds - 1) * 100) / 100;
-  if (result === "loss") return -units;
-  if (result === "push") return 0;
+  if (result === "win") {return Math.round(units * (odds - 1) * 100) / 100;}
+  if (result === "loss") {return -units;}
+  if (result === "push") {return 0;}
   return null;
 }
 
@@ -86,7 +86,7 @@ function view(row: PostRow, viewerId: number): PostView {
 
 /** Simulated legs store line_id as `<selectionId>|<book>`; the slip needs the selection ID back. */
 export function tailLeg(leg: PostRow["tail_leg"]): NonNullable<PostView["pick"]>["tail"] {
-  if (!leg?.lineId || !leg.lineId.endsWith(`|${leg.book}`)) return null;
+  if (!leg?.lineId || !leg.lineId.endsWith(`|${leg.book}`)) {return null;}
   const { lineId, ...rest } = leg;
   return { ...rest, selectionId: lineId.slice(0, -(leg.book.length + 1)) };
 }
@@ -116,7 +116,7 @@ export async function listPosts(viewerId: number, options: { authorId?: number; 
   const where = [VISIBLE];
   if (options.authorId) { params.push(options.authorId); where.push(`p.user_id=$${params.length}`); }
   if (options.ids) { params.push(options.ids); where.push(`p.id = ANY($${params.length}::bigint[])`); }
-  if (options.scope === "following") where.push("(p.user_id=$1 OR EXISTS(SELECT 1 FROM follows f WHERE f.follower_id=$1 AND f.following_id=p.user_id))");
+  if (options.scope === "following") {where.push("(p.user_id=$1 OR EXISTS(SELECT 1 FROM follows f WHERE f.follower_id=$1 AND f.following_id=p.user_id))");}
   if (options.kind) { params.push(options.kind); where.push(`p.kind=$${params.length}`); }
   if (options.before) { params.push(options.before); where.push(`p.created_at < $${params.length}`); }
   let order = "p.created_at DESC";
@@ -136,7 +136,7 @@ export async function listPosts(viewerId: number, options: { authorId?: number; 
 
 export async function getPost(viewerId: number, postId: number): Promise<PostView> {
   const [post] = await listPosts(viewerId, { ids: [postId], limit: 1 });
-  if (!post) throw new NotFoundError("Post not found");
+  if (!post) {throw new NotFoundError("Post not found");}
   return post;
 }
 
@@ -160,11 +160,11 @@ export async function sharePick(userId: number, betId: number, input: { body: st
        (SELECT start_time FROM games g WHERE g.odds_game_id=b.event_id LIMIT 1) AS espn_start
      FROM bets b LEFT JOIN bankroll br ON br.user_id=b.user_id WHERE b.id=$1 AND b.user_id=$2`, [betId, userId]);
   const row = bet.rows[0];
-  if (!row) throw new NotFoundError("Bet not found");
+  if (!row) {throw new NotFoundError("Bet not found");}
   // Only open bets can become picks, so records can't be padded by sharing wins after the fact.
-  if (row.result !== "pending") throw new AlreadySharedError("Only pending bets can be shared as picks.");
+  if (row.result !== "pending") {throw new AlreadySharedError("Only pending bets can be shared as picks.");}
   const existing = await pool.query<{ id: string }>("SELECT id FROM posts WHERE bet_id=$1", [betId]);
-  if (existing.rows[0]) throw new AlreadySharedError("This bet is already shared.");
+  if (existing.rows[0]) {throw new AlreadySharedError("This bet is already shared.");}
   const units = Math.max(0.1, Math.round((Number(row.stake) / Math.max(1, Number(row.unit_size ?? 25))) * 100) / 100);
   const start = row.commence_time ?? row.espn_start;
   const locked = Boolean(start && start.getTime() > Date.now() && row.result === "pending");
@@ -204,7 +204,7 @@ export async function react(userId: number, postId: number, reaction: Reaction, 
     return getPost(userId, postId);
   }
   // Tail and fade are opposites; choosing one clears the other.
-  if (reaction === "tail" || reaction === "fade") await pool.query("DELETE FROM reactions WHERE post_id=$1 AND user_id=$2 AND reaction=$3", [postId, userId, reaction === "tail" ? "fade" : "tail"]);
+  if (reaction === "tail" || reaction === "fade") {await pool.query("DELETE FROM reactions WHERE post_id=$1 AND user_id=$2 AND reaction=$3", [postId, userId, reaction === "tail" ? "fade" : "tail"]);}
   const inserted = await pool.query("INSERT INTO reactions(post_id, user_id, reaction) VALUES($1,$2,$3) ON CONFLICT DO NOTHING", [postId, userId, reaction]);
   if (inserted.rowCount && post.author.userId !== userId) {
     const me = await authorName(userId);
@@ -256,7 +256,7 @@ export async function onBetSettled(userId: number, betId: number, source: "manua
       "SELECT b.result, b.odds, b.stake, b.profit_loss, b.event, b.selection, b.team_player, b.market_key, b.bet_type, b.league, br.unit_size FROM bets b LEFT JOIN bankroll br ON br.user_id=b.user_id WHERE b.id=$1 AND b.user_id=$2",
       [betId, userId]);
     const row = bet.rows[0];
-    if (!row) return;
+    if (!row) {return;}
     const post = await pool.query<{ id: string; odds: string; units: string; result: string; visibility: Visibility }>("SELECT id, odds::text, units::text, result, visibility FROM posts WHERE bet_id=$1", [betId]);
     const pick = post.rows[0];
     const label = row.selection || row.team_player || row.event;

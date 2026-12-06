@@ -17,7 +17,7 @@ async function fetchJson<T>(url: string): Promise<T> {
   } catch (error) {
     throw new StatsProviderError(`Injury provider unreachable: ${error instanceof Error ? error.message : "network error"}`);
   }
-  if (!response.ok) throw new StatsProviderError(`Injury provider request failed (${response.status})`, response.status);
+  if (!response.ok) {throw new StatsProviderError(`Injury provider request failed (${response.status})`, response.status);}
   return response.json() as Promise<T>;
 }
 
@@ -37,17 +37,17 @@ export type InjuryStatus = typeof INJURY_STATUSES[number];
  */
 export function normalizeStatus(raw: string | null, typeName: string | null, comment: string): InjuryStatus {
   const text = `${raw ?? ""} ${typeName ?? ""}`.toLowerCase();
-  if (/suspen/.test(text)) return "Suspended";
-  if (/injured reserve|\bir\b|injured list|\d+-day il|\bil\b|_ir\b|reserve/.test(text)) return "Injured Reserve";
-  if (/inactive/.test(text)) return "Inactive";
-  if (/doubtful/.test(text)) return "Doubtful";
-  if (/probable/.test(text)) return "Probable";
+  if (/suspen/.test(text)) {return "Suspended";}
+  if (/injured reserve|\bir\b|injured list|\d+-day il|\bil\b|_ir\b|reserve/.test(text)) {return "Injured Reserve";}
+  if (/inactive/.test(text)) {return "Inactive";}
+  if (/doubtful/.test(text)) {return "Doubtful";}
+  if (/probable/.test(text)) {return "Probable";}
   if (/questionable|day-to-day|day to day|daytoday/.test(text)) {
-    if (/game-time decision|game time decision|gametime decision/i.test(comment)) return "Game Time Decision";
+    if (/game-time decision|game time decision|gametime decision/i.test(comment)) {return "Game Time Decision";}
     return /questionable/.test(text) ? "Questionable" : "Day-to-Day";
   }
-  if (/\bout\b|_out\b/.test(text)) return "Out";
-  if (/active/.test(text)) return "Active";
+  if (/\bout\b|_out\b/.test(text)) {return "Out";}
+  if (/active/.test(text)) {return "Active";}
   return "Questionable";
 }
 
@@ -85,7 +85,7 @@ export function normalizeInjury(league: League, team: Json, raw: Json): Provider
   const athleteTeam = obj(athlete.team);
   const link = arr(athlete.links).map(obj).map((item) => str(item.href) ?? "").find((href) => /\/id\/\d+/.test(href)) ?? "";
   const athleteId = /\/id\/(\d+)/.exec(link)?.[1] ?? str(athlete.id) ?? str(raw.id);
-  if (!athleteId) return null;
+  if (!athleteId) {return null;}
   const details = obj(raw.details);
   const type = obj(raw.type);
   const shortComment = str(raw.shortComment) ?? "";
@@ -139,7 +139,7 @@ export async function fetchAthleteNews(league: League, athleteId: string): Promi
   }
   for (const article of arr(payload.news).map(obj).slice(0, 6)) {
     const title = str(article.headline);
-    if (!title) continue;
+    if (!title) {continue;}
     notes.push({ headline: title, story: str(article.description), published: str(article.published) ?? str(article.lastModified), source: str(article.type) === "Media" ? "ESPN video" : "ESPN" });
   }
   return notes;

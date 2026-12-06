@@ -38,7 +38,7 @@ export function practiceNotes(texts: Array<{ text: string; at: string }>): Array
   const notes: Array<{ level: PracticeLevel; note: string; at: string }> = [];
   for (const { text, at } of texts) {
     for (const sentence of sentences(text)) {
-      if (!/practic/i.test(sentence) || seen.has(sentence)) continue;
+      if (!/practic/i.test(sentence) || seen.has(sentence)) {continue;}
       seen.add(sentence);
       const level: PracticeLevel = /did not practice|didn't practice|\bDNP\b|not practicing|missed practice|sat out practice|no practice/i.test(sentence)
         ? "Did not practice"
@@ -57,7 +57,7 @@ export function workloadNotes(texts: string[]): string[] {
 
 export function injuryLabel(injury: Pick<ProviderInjury, "injuryType" | "location" | "detail" | "side" | "status">): string {
   const parts = [injury.side && !/^(left|right)$/i.test(injury.side) ? null : injury.side, injury.injuryType ?? injury.location, injury.detail && injury.detail !== injury.injuryType ? `(${injury.detail})` : null].filter(Boolean);
-  if (parts.length) return parts.join(" ");
+  if (parts.length) {return parts.join(" ");}
   return injury.status === "Suspended" ? "Suspension" : injury.status === "Active" ? "Cleared" : "Undisclosed";
 }
 
@@ -71,13 +71,13 @@ export type InjuryChange = "ruled_out" | "upgraded" | "downgraded" | "returned" 
 
 /** Classifies a status change for alerts. */
 export function classifyChange(previous: InjuryStatus | null, next: InjuryStatus | null): InjuryChange {
-  if (previous === next) return null;
-  if (next === null) return previous && SEVERITY[previous] >= 4 ? "returned" : null;
-  if (next === "Active") return previous && SEVERITY[previous] >= 3 ? "returned" : null;
-  if ((next === "Out" || next === "Inactive") && (previous === null || SEVERITY[previous] < 5)) return "ruled_out";
-  if (previous === null) return null;
-  if (SEVERITY[next] < SEVERITY[previous]) return "upgraded";
-  if (SEVERITY[next] > SEVERITY[previous]) return "downgraded";
+  if (previous === next) {return null;}
+  if (next === null) {return previous && SEVERITY[previous] >= 4 ? "returned" : null;}
+  if (next === "Active") {return previous && SEVERITY[previous] >= 3 ? "returned" : null;}
+  if ((next === "Out" || next === "Inactive") && (previous === null || SEVERITY[previous] < 5)) {return "ruled_out";}
+  if (previous === null) {return null;}
+  if (SEVERITY[next] < SEVERITY[previous]) {return "upgraded";}
+  if (SEVERITY[next] > SEVERITY[previous]) {return "downgraded";}
   return null;
 }
 
@@ -152,7 +152,7 @@ async function syncLeague(league: League, rows: InjuryRow[]): Promise<void> {
         rows.map((r) => r.impact.offensive.change), rows.map((r) => r.impact.defensive.change), rows.map((r) => r.impact.fantasy.perGame), rows.map((r) => r.impact.prop.level),
         rows.map((r) => r.impact.basis)],
     );
-    if (firstRun) return;
+    if (firstRun) {return;}
     await raiseAlerts(league, rows, before, cleared);
   } catch (error) {
     console.warn("Injury sync failed", league, error instanceof Error ? error.message : error);
@@ -165,7 +165,7 @@ async function raiseAlerts(league: League, rows: InjuryRow[], before: Map<string
   const bucket = new Date().toISOString().slice(0, 13);
   for (const row of rows) {
     const change = classifyChange(before.get(row.athleteId)?.status ?? null, row.status);
-    if (!change || row.impact.importance < 30) continue;
+    if (!change || row.impact.importance < 30) {continue;}
     const spec = ALERT_FOR[change];
     const prior = before.get(row.athleteId)?.status;
     drafts.push({
@@ -176,7 +176,7 @@ async function raiseAlerts(league: League, rows: InjuryRow[], before: Map<string
     });
   }
   for (const row of cleared) {
-    if (classifyChange(row.status, null) !== "returned" || (row.importance ?? 0) < 30) continue;
+    if (classifyChange(row.status, null) !== "returned" || (row.importance ?? 0) < 30) {continue;}
     drafts.push({
       signature: `injury:${league}:${row.athlete_id}:cleared:${bucket}`, type: "injury_return", sport: league, gameId: `team:${row.team_name}`, game: row.team_name, market: "injury",
       sideId: row.athlete_id, book: null, title: `${row.player_name} off the injury report`, message: `${row.player_name} (${row.position}) was removed from the ${row.team_name} injury report (was ${row.status}).`,
@@ -184,7 +184,7 @@ async function raiseAlerts(league: League, rows: InjuryRow[], before: Map<string
     });
   }
   const stored = await storeAlerts(drafts);
-  if (stored.length) broadcast(league, "alerts", stored);
+  if (stored.length) {broadcast(league, "alerts", stored);}
 }
 
 /** Line-movement correlation alerts: key players out and the spread has moved a point or more since the report. */
@@ -195,7 +195,7 @@ async function raiseLineAlerts(league: League, impacts: Array<{ row: InjuryRow; 
     value: line.move,
   }));
   const stored = await storeAlerts(drafts);
-  if (stored.length) broadcast(league, "alerts", stored);
+  if (stored.length) {broadcast(league, "alerts", stored);}
 }
 
 /* ---------- Report ---------- */
@@ -208,7 +208,7 @@ async function buildLeague(league: League): Promise<LeagueInjuries> {
   const [raw, players] = await Promise.all([fetchLeagueInjuries(league), seasonRows(league)]);
   const byId = new Map(players.map((row) => [row.id, row]));
   const byTeam = new Map<string, PlayerRow[]>();
-  for (const row of players) byTeam.set(row.teamId, [...(byTeam.get(row.teamId) ?? []), row]);
+  for (const row of players) {byTeam.set(row.teamId, [...(byTeam.get(row.teamId) ?? []), row]);}
   const fantasyPool = players.map((row) => fantasyPerGame(league, row, row.position)).filter((value): value is number => value !== null && value > 0);
   const unavailable = new Set(raw.filter((injury) => UNAVAILABLE.includes(injury.status)).map((injury) => injury.athleteId));
   const injuries: InjuryRow[] = raw.map((injury) => ({
@@ -223,7 +223,7 @@ async function buildLeague(league: League): Promise<LeagueInjuries> {
 
 function teamHealth(injuries: InjuryRow[]): TeamHealth[] {
   const teams = new Map<string, InjuryRow[]>();
-  for (const injury of injuries) teams.set(injury.teamId, [...(teams.get(injury.teamId) ?? []), injury]);
+  for (const injury of injuries) {teams.set(injury.teamId, [...(teams.get(injury.teamId) ?? []), injury]);}
   return [...teams.values()].map((rows) => {
     const first = rows[0];
     const score = teamHealthScore(rows.map((row) => ({ importance: row.impact.importance, weight: STATUS_WEIGHT[row.status] })));
@@ -249,11 +249,11 @@ async function persistTeamHealth(league: League, teams: TeamHealth[]): Promise<v
   const changed = teams.filter((team) => {
     const key = `${league}:${team.teamId}`;
     const signature = `${team.score}|${team.out}|${team.questionable}|${team.suspended}`;
-    if (lastTeamHealthWrite.get(key) === signature) return false;
+    if (lastTeamHealthWrite.get(key) === signature) {return false;}
     lastTeamHealthWrite.set(key, signature);
     return true;
   });
-  if (!changed.length) return;
+  if (!changed.length) {return;}
   try {
     await pool.query(
       `INSERT INTO team_health(league, team_id, team_name, health_score, label, active_injuries, out_count, questionable_count, returning_count, suspended_count)
@@ -319,10 +319,10 @@ export async function getPlayerInjury(league: League, athleteId: string) {
   ).then((result) => result.rows).catch(() => [] as HistoryRow[]);
   if (!row) {
     const stored = await pool.query<{ player_name: string; team_name: string }>("SELECT player_name, team_name FROM injuries WHERE league=$1 AND athlete_id=$2", [league, athleteId]).catch(() => null);
-    if (!stored?.rows[0]) throw new NotFoundError("This player is not on the current injury report.");
+    if (!stored?.rows[0]) {throw new NotFoundError("This player is not on the current injury report.");}
   }
   const news = await cached(`injuries:news:${league}:${athleteId}`, 10 * 60_000, () => fetchAthleteNews(league, athleteId)).then((result) => result.data).catch(() => [] as AthleteNews[]);
-  if (row) row = { ...row };
+  if (row) {row = { ...row };}
   const texts = [
     ...(row ? [{ text: `${row.shortComment} ${row.longComment}`, at: row.reportedAt }] : []),
     ...history.map((item) => ({ text: item.comment ?? "", at: item.reported_at.toISOString() })),
@@ -334,7 +334,7 @@ export async function getPlayerInjury(league: League, athleteId: string) {
     const key = item.injury_type ?? item.body_location ?? "Undisclosed";
     const entry = pastMap.get(key) ?? { injury: key, firstSeen: item.reported_at.toISOString(), lastSeen: item.reported_at.toISOString(), statuses: [] };
     entry.lastSeen = item.recorded_at.toISOString();
-    if (!entry.statuses.includes(item.status)) entry.statuses.push(item.status);
+    if (!entry.statuses.includes(item.status)) {entry.statuses.push(item.status);}
     pastMap.set(key, entry);
   }
   const line = row && STATUS_WEIGHT[row.status] > 0 ? await lineImpact(league, { name: row.teamName, nickname: row.teamNickname }, row.reportedAt).catch(() => null) : null;
@@ -364,7 +364,7 @@ export async function getTeamInjuries(league: League, teamId: string) {
   if (!health) {
     const players = await seasonRows(league);
     const team = players.find((row) => row.teamId === teamId);
-    if (!team) throw new NotFoundError("Team not found");
+    if (!team) {throw new NotFoundError("Team not found");}
     return { league, team: { teamId, teamName: team.teamName, teamAbbr: team.teamAbbr, logo: null, score: 100, label: "Healthy" as const, active: 0, out: 0, questionable: 0, returning: 0, suspended: 0, keyOut: [] }, injuries: [], line: null, trend: [], fetchedAt: data.fetchedAt.toISOString() };
   }
   const key = injuries.filter((row) => UNAVAILABLE.includes(row.status)).sort((a, b) => b.impact.importance - a.impact.importance)[0];
@@ -411,7 +411,7 @@ export async function getInjuryImpact(league: League, options: { minImportance?:
 export function startInjuryScheduler(): () => void {
   const leagues: League[] = ["nba", "nfl", "mlb", "nhl", "ncaab"];
   const run = () => {
-    for (const league of leagues) void leagueData(league, true).catch((error: unknown) => console.warn("Injury refresh failed", league, error instanceof Error ? error.message : error));
+    for (const league of leagues) {void leagueData(league, true).catch((error: unknown) => console.warn("Injury refresh failed", league, error instanceof Error ? error.message : error));}
   };
   const initial = setTimeout(run, 20_000);
   const interval = setInterval(run, REFRESH_MS);

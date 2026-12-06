@@ -66,7 +66,7 @@ export function LivePlayerTracker({ league, gameId, playerId, onClose }: { leagu
     placeholderData: (previous) => previous,
   });
   useEffect(() => {
-    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") onClose(); };
+    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") {onClose();} };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);

@@ -22,7 +22,7 @@ export function GameDrawer({ sport, gameId, books, keyless, onClose, onHistory }
     refetchInterval: 60_000,
   });
   useEffect(() => {
-    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") onClose(); };
+    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") {onClose();} };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);

@@ -52,7 +52,7 @@ export async function leaderboard(viewerId: number, options: { metric: LeaderMet
       value: options.metric === "winrate" ? winRate ?? 0 : options.metric === "units" ? units : roi ?? 0,
     };
   });
-  if (options.scope === "global") void snapshot(key, options.metric, options.period, rows);
+  if (options.scope === "global") {void snapshot(key, options.metric, options.period, rows);}
   return { rows: rows.slice(0, options.limit ?? 50), minPicks, me: rows.find((row) => row.userId === viewerId) ?? null };
 }
 
@@ -66,7 +66,7 @@ async function previousRanks(metric: LeaderMetric, period: LeaderPeriod): Promis
 /** Saves global ranks at most every 6 hours, so "rank change" compares against roughly a day ago. */
 async function snapshot(key: string, metric: LeaderMetric, period: LeaderPeriod, rows: LeaderRow[]): Promise<void> {
   await cached(`leaderboard:snapshot:${key}`, 6 * 3_600_000, async () => {
-    if (!rows.length) return true;
+    if (!rows.length) {return true;}
     await pool.query(
       `INSERT INTO leaderboard_snapshots(metric, period, user_id, rank, value, picks)
        SELECT $1, $2, * FROM unnest($3::int[], $4::int[], $5::numeric[], $6::int[])`,
