@@ -10,7 +10,7 @@ router.use(asyncHandler(requireProfile));
 
 router.get("/", asyncHandler(async (req: ProfileRequest, res, next) => {
   try {
-    const result = await pool.query("SELECT id, username, created_at FROM users WHERE id=$1", [req.user!.id]);
+    const result = await pool.query<{ id: number; username: string; created_at: Date }>("SELECT id, username, created_at FROM users WHERE id=$1", [req.user!.id]);
     res.json({ user: result.rows[0] });
   } catch (error) {
     next(error);
@@ -20,7 +20,7 @@ router.get("/", asyncHandler(async (req: ProfileRequest, res, next) => {
 router.put("/", asyncHandler(async (req: ProfileRequest, res, next) => {
   try {
     const data = z.object({ username: z.string().trim().min(2).max(40) }).parse(req.body);
-    const result = await pool.query("UPDATE users SET username=$1 WHERE id=$2 RETURNING id, username, created_at", [data.username, req.user!.id]);
+    const result = await pool.query<{ id: number; username: string; created_at: Date }>("UPDATE users SET username=$1 WHERE id=$2 RETURNING id, username, created_at", [data.username, req.user!.id]);
     res.json({ user: result.rows[0] });
   } catch (error) {
     next(error);

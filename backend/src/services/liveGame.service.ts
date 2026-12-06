@@ -129,7 +129,7 @@ function view(game: ProviderLiveGame, oddsGame: OddsGame | null, selections: Arr
 }
 
 async function mapLimit<T, R>(items: Array<T>, limit: number, task: (item: T) => Promise<R>): Promise<Array<R>> {
-  const results: Array<R> = new Array(items.length);
+  const results: Array<R> = new Array<R>(items.length);
   let next = 0;
   await Promise.all(Array.from({ length: Math.min(limit, items.length) }, async () => {
     while (next < items.length) {

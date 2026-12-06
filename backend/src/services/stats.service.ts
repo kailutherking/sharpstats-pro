@@ -138,7 +138,7 @@ const columnMeta = (metric: MetricDef | TeamMetricDef): ColumnMeta => ({
 const compare = (direction: "asc" | "desc") => (a: number, b: number) => direction === "asc" ? a - b : b - a;
 
 async function mapLimit<T, R>(items: Array<T>, limit: number, worker: (item: T) => Promise<R>): Promise<Array<R>> {
-  const results: Array<R> = new Array(items.length);
+  const results: Array<R> = new Array<R>(items.length);
   let next = 0;
   const run = async () => {
     while (next < items.length) {

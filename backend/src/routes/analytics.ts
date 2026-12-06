@@ -36,7 +36,7 @@ router.get("/summary", asyncHandler(async (req: ProfileRequest, res, next) => {
     // Ensures the bankroll row exists (new accounts start at $500) before reading it.
     const overview = await bankrollOverview(userId);
     const [bankroll, settled, extremes, groups, rewards] = await Promise.all([
-      pool.query("SELECT starting_bankroll, current_bankroll, unit_size FROM bankroll WHERE user_id=$1", [userId]),
+      pool.query<{ starting_bankroll: string; current_bankroll: string; unit_size: string }>("SELECT starting_bankroll, current_bankroll, unit_size FROM bankroll WHERE user_id=$1", [userId]),
       pool.query<{ result: SettledResult }>("SELECT result FROM counted_bets WHERE user_id=$1 AND result IN ('win','loss','push') ORDER BY COALESCE(graded_at, bet_date), id", [userId]),
       pool.query<{ kind: "win" | "loss"; event: string; amount: string; bet_date: Date }>(
         `(SELECT 'win' AS kind, event, profit_loss AS amount, bet_date FROM counted_bets WHERE user_id=$1 AND result='win' ORDER BY profit_loss DESC LIMIT 1)

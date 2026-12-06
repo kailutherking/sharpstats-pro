@@ -130,7 +130,7 @@ export async function fetchEspnBoard(sport: OddsSport): Promise<ProviderBoard> {
   const results = await Promise.allSettled(days.map((day) => scoreboard(sport, day)));
   const fulfilled = results.filter((result): result is PromiseFulfilledResult<Array<EspnEvent>> => result.status === "fulfilled");
   if (!fulfilled.length) {
-    const reason = results[0]?.status === "rejected" ? results[0].reason : null;
+    const reason: unknown = results[0]?.status === "rejected" ? results[0].reason : null;
     throw reason instanceof Error ? reason : new Error("ESPN scoreboard unavailable");
   }
   const seen = new Set<string>();
