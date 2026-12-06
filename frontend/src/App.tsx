@@ -518,7 +518,7 @@ function SettingsPage({ user, onUpdated, onResetBankroll, onResetAll }: { user: 
   const [message, setMessage] = useState("");
   // The profile can load after this page opens.
   useEffect(() => { if (user) {setName((current) => current || user.username);} }, [user]);
-  useEffect(() => { api.sportsbooks().then((data) => setBooks(data.sportsbooks)).catch((error) => setMessage(error instanceof Error ? error.message : "Could not load sportsbooks")); }, []);
+  useEffect(() => { api.sportsbooks().then((data) => setBooks(data.sportsbooks)).catch((error: unknown) => setMessage(error instanceof Error ? error.message : "Could not load sportsbooks")); }, []);
   async function saveName() {
     try { const result = await api.saveProfile(name); onUpdated(result.user); setMessage("Display name saved."); }
     catch (error) { setMessage(error instanceof Error ? error.message : "Could not save the display name"); }

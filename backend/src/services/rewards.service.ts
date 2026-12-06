@@ -230,7 +230,7 @@ export async function recordActivity(userId: number, kind: RewardKind, ref: stri
 /** Fire-and-forget activity recording; a reward failure never fails the research request itself. */
 export function track(userId: number | undefined, kind: RewardKind, ref: string, details?: { league?: string | null; label?: string }): void {
   if (!userId) {return;}
-  recordActivity(userId, kind, ref, details).catch((error) => console.error(`Could not record ${kind} reward`, error));
+  recordActivity(userId, kind, ref, details).catch((error: unknown) => console.error(`Could not record ${kind} reward`, error));
 }
 
 /**
@@ -253,7 +253,7 @@ export async function rewardsSummary(userId: number) {
   // A new profile starts at exactly $500 and $0 credits; the daily check-in begins the next day.
   const created = await pool.query<{ created_at: Date }>("SELECT created_at FROM users WHERE id=$1", [userId]);
   const firstDay = created.rows[0] ? rewardDay(created.rows[0].created_at) === day : false;
-  if (!firstDay) {await recordActivity(userId, "daily_login", "login").catch((error) => console.error("Could not record daily check-in", error));}
+  if (!firstDay) {await recordActivity(userId, "daily_login", "login").catch((error: unknown) => console.error("Could not record daily check-in", error));}
   const weekStart = rewardDay(new Date(Date.now() - 6 * 86_400_000));
   const [rows, history, totals, bankroll, researchDays, profile] = await Promise.all([
     pool.query<{ kind: string; ref: string; amount: string }>("SELECT kind, ref, amount FROM bankroll_rewards WHERE user_id=$1 AND reward_day=$2", [userId, day]),
