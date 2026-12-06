@@ -108,7 +108,7 @@ export function InjuryReportPage() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <span className="flex items-center gap-1.5 rounded-xl border border-line px-3 py-2.5 text-[11px] text-muted"><Clock3 size={13} className="text-accent" />Last Updated: <span className="text-foreground">{formatUpdated(data?.fetchedAt)}</span></span>
-          <button type="button" onClick={() => void refresh()} disabled={refreshing} className="flex items-center gap-2 rounded-xl border border-line px-3 py-2.5 text-xs text-muted hover:text-foreground disabled:opacity-60"><RefreshCw size={14} aria-hidden="true" className={refreshing ? "motion-safe:animate-spin text-accent" : ""} />{refreshing ? "Refreshing…" : "Refresh"}</button>
+          <button type="button" onClick={() => { if (!refreshing) { void refresh(); } }} aria-disabled={refreshing} aria-busy={refreshing} className="flex items-center gap-2 rounded-xl border border-line px-3 py-2.5 text-xs text-muted hover:text-foreground disabled:opacity-60"><RefreshCw size={14} aria-hidden="true" className={refreshing ? "motion-safe:animate-spin text-accent" : ""} />{refreshing ? "Refreshing…" : "Refresh"}</button>
         </div>
       </div>
       <InjuryFilters league={league} onLeague={setLeague} value={filters} onChange={setFilters} teams={data?.filters.teams ?? []} positions={data?.filters.positions ?? []} statuses={data?.filters.statuses ?? []} counts={data?.counts ?? {}} />

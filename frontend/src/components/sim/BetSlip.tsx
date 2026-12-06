@@ -153,7 +153,7 @@ export function BetSlip() {
         </div>
         {count > 0 && <div className="border-t border-line px-5 py-4">
           {confirming && quote && <p className="mb-2 text-center text-xs text-muted">Stake {usd(quote.totalStake)} from your Research Bankroll. Potential payout if {action === "bets" ? "all bets win" : "it wins"}: {usd(quote.totalPayout)}.</p>}
-          <button type="button" aria-disabled={!ready || place.isPending} onClick={() => {
+          <button type="button" aria-busy={place.isPending || updating} aria-disabled={!ready || place.isPending} onClick={() => {
             if (!ready || !quote || placing.current) { return; }
             if (!confirming) { setReviewedQuote(quote); return; }
             placing.current = true;

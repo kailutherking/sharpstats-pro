@@ -51,7 +51,7 @@ export function ProfileView({ handle, onBack, onProfile, onTail }: { handle: str
             </div>
           </div>
           {!profile.isMe && (
-            <button type="button" onClick={() => void toggleFollow()} disabled={busy} className={`flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold disabled:opacity-60 ${profile.isFollowing ? "border border-line text-foreground" : "bg-accent-solid text-on-accent"}`}>
+            <button type="button" onClick={() => void toggleFollow()} aria-busy={busy} disabled={busy} className={`flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold disabled:opacity-60 ${profile.isFollowing ? "border border-line text-foreground" : "bg-accent-solid text-on-accent"}`}>
               {profile.isFollowing ? <><UserCheck size={14} />{busy ? "Unfollowing…" : "Unfollow"}</> : <><UserPlus size={14} />{busy ? "Following…" : "Follow"}</>}
             </button>
           )}

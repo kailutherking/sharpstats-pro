@@ -99,7 +99,7 @@ export function SocialSettings() {
           return <button key={sport} type="button" aria-pressed={on} onClick={() => setDraft({ ...form, favoriteSports: on ? form.favoriteSports.filter((item) => item !== sport) : [...form.favoriteSports, sport] })} className={`min-h-[36px] rounded-lg border px-3 text-xs font-bold ${on ? "border-selection-edge bg-accent-subtle text-accent" : "border-line text-muted"}`}>{sport.toUpperCase()}</button>;
         })}</div>
         <label className="mt-4 flex items-center justify-between gap-3 text-xs"><span><span className="block text-foreground">Show public profile</span><span className="text-muted">Lets others see your profile and eligible picks, including on leaderboards.</span></span><input type="checkbox" checked={form.isPublic} onChange={(event) => setDraft({ ...form, isPublic: event.target.checked })} className="h-4 w-4 shrink-0 accent-checked" /></label>
-        <button type="button" onClick={() => void save()} aria-disabled={saving || !draft} className="mt-4 rounded-lg bg-accent-solid px-4 py-2.5 text-xs font-bold text-on-accent aria-disabled:opacity-60">{saving ? "Saving profile…" : "Save profile"}</button>
+        <button type="button" onClick={() => void save()} aria-busy={saving} aria-disabled={saving || !draft} className="mt-4 rounded-lg bg-accent-solid px-4 py-2.5 text-xs font-bold text-on-accent aria-disabled:opacity-60">{saving ? "Saving profile…" : "Save profile"}</button>
         <div role="status">{message && <p className="mt-2 text-xs text-muted">{message}{draft && " You have unsaved changes."}</p>}</div>
         {profileError && <p role="alert" className="mt-2 text-xs text-danger">{profileError}</p>}
         </>}

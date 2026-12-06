@@ -88,7 +88,7 @@ export function LiveOddsPanel({ odds, game, league, onLoadMarkets, loadingMarket
       title="Betting markets"
       subtitle={odds.source === "multi-book" ? `Sportsbook comparison · prices updated ${formatUpdated(odds.updatedAt ?? undefined)}${odds.closingCaptured ? " · closing = last pregame price" : ""}` : odds.source === "espn" ? "DraftKings opening and latest lines via ESPN" : undefined}
       action={odds.oddsGameId && onLoadMarkets ? (
-        <button type="button" onClick={onLoadMarkets} disabled={loadingMarkets} className="rounded-lg border border-line px-3 py-1.5 text-[11px] text-muted hover:text-foreground disabled:opacity-60">
+        <button type="button" onClick={onLoadMarkets} aria-busy={loadingMarkets} disabled={loadingMarkets} className="rounded-lg border border-line px-3 py-1.5 text-[11px] text-muted hover:text-foreground disabled:opacity-60">
           {loadingMarkets ? "Loading…" : odds.periodMarkets.length || odds.props ? "Refresh period markets and props" : "Load period markets and props"}
         </button>
       ) : undefined}

@@ -86,7 +86,7 @@ export function TeamProfileView({ league, teamId, allTeams, isFavorite, onFavori
       </section>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted">
         <span>Last updated {formatUpdated(profile.fetchedAt)}{profile.stale || query.isError ? " · showing saved stats" : ""}</span>
-        <button type="button" onClick={() => void refresh()} disabled={refreshing} className="flex min-h-6 items-center gap-1.5 font-semibold text-accent disabled:opacity-60"><RefreshCw size={13} className={refreshing ? "animate-spin" : ""} />{refreshing ? "Refreshing…" : "Refresh"}</button>
+        <button type="button" onClick={() => { if (!refreshing) { void refresh(); } }} aria-disabled={refreshing} aria-busy={refreshing} className="flex min-h-6 items-center gap-1.5 font-semibold text-accent disabled:opacity-60"><RefreshCw size={13} className={refreshing ? "animate-spin" : ""} />{refreshing ? "Refreshing…" : "Refresh"}</button>
         <span role="status" className={refreshError ? "basis-full text-danger" : "sr-only"}>{refreshError && `${refreshError} Select Refresh to try again.`}</span>
       </div>
 
@@ -112,8 +112,8 @@ export function TeamProfileView({ league, teamId, allTeams, isFavorite, onFavori
             ].map(([label, value, note]) => (
               <div key={label} className="rounded-xl border border-line bg-surface-inset p-3">
                 <p className="text-[10px] text-muted">{label}</p>
-                <p className="mt-1.5 font-display text-lg font-bold">{value}</p>
-                <p className="mt-1 text-[10px] leading-snug text-muted">{note}</p>
+                <p className="mt-1.5 font-display text-lg font-bold tabular-nums">{value}</p>
+                <p className="mt-1 text-xs leading-normal text-muted">{note}</p>
               </div>
             ))}
           </div>

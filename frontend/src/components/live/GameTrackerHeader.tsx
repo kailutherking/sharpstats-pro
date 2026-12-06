@@ -37,7 +37,7 @@ export function GameTrackerHeader({ counts, filter, onFilter, fetchedAt, refresh
         <span className="flex items-center gap-1.5 rounded-xl border border-line px-3 py-2 text-[11px] text-muted">
           <Clock3 size={13} className="text-accent" />Last updated: <span className="text-foreground">{fetchedAt ? new Date(fetchedAt).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", second: "2-digit" }) : "—"}</span>
         </span>
-        <button type="button" onClick={onRefresh} disabled={refreshing} className="flex items-center gap-2 rounded-xl border border-line px-3 py-2 text-xs text-muted hover:text-foreground disabled:opacity-60">
+        <button type="button" onClick={() => { if (!refreshing) { onRefresh(); } }} aria-disabled={refreshing} aria-busy={refreshing} className="flex items-center gap-2 rounded-xl border border-line px-3 py-2 text-xs text-muted hover:text-foreground disabled:opacity-60">
           <RefreshCw size={14} aria-hidden="true" className={refreshing ? "motion-safe:animate-spin text-accent" : ""} />{refreshing ? "Refreshing…" : "Refresh"}
         </button>
       </div>

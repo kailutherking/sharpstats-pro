@@ -1,6 +1,6 @@
 import { useRefreshInterval } from "../lib/autoRefresh";
-import { useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useMemo, useRef, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { QueryStatus } from "@tanstack/react-query";
 import { ScrollTable } from "../components/ScrollTable";
 import { QueryError } from "../components/QueryError";
@@ -32,7 +32,7 @@ export function BetTable({ bets, shared, onShare, empty = "No bets placed yet." 
   if (!bets.length) { return <p role="status" className="px-5 py-10 text-center text-sm text-muted">{empty}</p>; }
   return <ScrollTable label="Bet history"><table className="w-full min-w-[600px] text-start tabular-nums"><thead><tr className="text-[9px] font-semibold tracking-wider text-muted"><th className="px-5 py-3">MATCHUP</th><th className="px-3 py-3">ODDS</th><th className="px-3 py-3">STAKE</th><th className="px-3 py-3">RESULT</th><th className="px-5 py-3 text-right">P/L</th></tr></thead><tbody>
     {bets.map((bet) => <tr key={bet.id} className="border-t border-line/80 text-xs">
-      <td className="px-5 py-3.5"><p className="font-medium text-foreground">{bet.team_player ? `${bet.team_player} · ` : ""}{bet.event}</p><p className="mt-1 text-[10px] text-muted">{bet.sport} · {bet.bet_type} · {bet.sportsbook}{shared?.[bet.id] ? <span className="ml-1.5 rounded-sm bg-accent-subtle px-1 py-0.5 text-[9px] font-semibold text-accent">SHARED</span> : onShare && bet.result === "pending" ? <button type="button" onClick={() => onShare(bet)} className="ml-1.5 inline-flex items-center gap-0.5 rounded-sm border border-line px-1.5 py-0.5 text-[9px] font-semibold text-accent hover:bg-surface-hover"><Share2 size={9} />Share pick</button> : null}</p></td>
+      <td className="px-5 py-3.5"><p className="font-medium text-foreground">{bet.team_player ? `${bet.team_player} · ` : ""}{bet.event}</p><p className="mt-1 text-[10px] text-muted">{bet.sport} · {bet.bet_type} · {bet.sportsbook}{shared?.[bet.id] ? <span id={`shared-bet-${bet.id}`} tabIndex={-1} className="ms-1.5 rounded-sm bg-accent-subtle px-1 py-0.5 text-xs font-semibold text-accent">Shared pick</span> : onShare && bet.result === "pending" ? <button type="button" onClick={() => onShare(bet)} className="ml-1.5 inline-flex items-center gap-0.5 rounded-sm border border-line px-1.5 py-0.5 text-[9px] font-semibold text-accent hover:bg-surface-hover"><Share2 size={9} />Share pick</button> : null}</p></td>
       <td className="px-3 py-3.5 text-secondary">{Number(bet.odds).toFixed(2)}</td>
       <td className="px-3 py-3.5 text-secondary">{usd(Number(bet.stake))}</td>
       <td className="px-3 py-3.5"><ResultBadge result={bet.cancelled ? "cancelled" : bet.result} /></td>
@@ -76,6 +76,8 @@ function GameMarkets({ game, selections, sport, books }: { game: OddsGame; selec
 }
 
 export function MakeABetPage({ bets, betsStatus, onRetryBets, search, setSearch }: { bets: Array<Bet>; betsStatus: QueryStatus; onRetryBets: () => void; search: string; setSearch: (value: string) => void }) {
+  const queryClient = useQueryClient();
+  const historyHeading = useRef<HTMLHeadingElement>(null);
   const [sport, setSport] = useState<OddsSport>("nba");
   const [filter, setFilter] = useState("all");
   const [sharing, setSharing] = useState<Bet | null>(null);
@@ -96,7 +98,13 @@ export function MakeABetPage({ bets, betsStatus, onRetryBets, search, setSearch 
   const visible = bets.filter((bet) => filter === "all" || (bet.result === filter && !bet.cancelled));
 
   return <section>
-    {sharing && <SharePickModal bet={sharing} onClose={() => setSharing(null)} onShared={() => { void sharedQuery.refetch(); setMessage("Pick shared to the community."); }} />}
+    {sharing && <SharePickModal bet={sharing} onClose={() => setSharing(null)} onShared={(postId, visibility) => {
+      queryClient.setQueryData<typeof sharedQuery.data>(["shared-bets"], (current) => ({
+        shared: { ...current?.shared, [sharing.id]: postId },
+      }));
+      setMessage(visibility === "private" ? "Pick saved. Only you can see it." : visibility === "followers" ? "Pick shared with followers." : "Pick shared to the community.");
+      requestAnimationFrame(() => (document.getElementById(`shared-bet-${sharing.id}`) ?? historyHeading.current)?.focus());
+    }} />}
     <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
       <div><p className="mb-2 text-[10px] font-bold tracking-[0.17em] text-accent">WORKSPACE</p><h2 className="font-display text-2xl font-extrabold">Make A Bet</h2><p className="mt-1.5 text-sm text-muted">Back your research against real lines with your Research Bankroll. Bets are graded automatically from final scores and feed your analytics.</p></div>
       <button type="button" onClick={() => setOpen(true)} className="flex items-center gap-2 rounded-xl bg-accent-solid px-4 py-2.5 text-xs font-bold text-on-accent"><Plus size={15} />Open bet slip</button>
@@ -130,7 +138,7 @@ export function MakeABetPage({ bets, betsStatus, onRetryBets, search, setSearch 
       {["all", "pending", "win", "loss", "push"].map((item) => <button key={item} type="button" onClick={() => setFilter(item)} aria-pressed={filter === item} className={`rounded-lg px-3 py-2 text-[10px] capitalize ${filter === item ? "bg-accent-selected text-accent underline underline-offset-2" : "text-muted hover:text-foreground"}`}>{item === "all" ? "All bets" : item}</button>)}
     </div>
     <div className="overflow-hidden rounded-2xl border border-line bg-panel">
-      <div className="border-b border-line px-5 py-4"><p className="text-sm font-semibold">Bet history <span className="ml-1 rounded-sm bg-surface-muted px-1.5 py-0.5 text-[10px] text-muted">{visible.length}</span></p><p className="mt-1 text-[11px] text-muted">Every bet, newest first. Share a pending bet as a community pick.</p></div>
+      <div className="border-b border-line px-5 py-4"><h3 ref={historyHeading} tabIndex={-1} className="text-sm font-semibold">Bet history <span className="ml-1 rounded-sm bg-surface-muted px-1.5 py-0.5 text-[10px] text-muted">{visible.length}</span></h3><p className="mt-1 text-[11px] text-muted">Every bet, newest first. Share a pending bet as a community pick.</p></div>
       {betsStatus === "error" && !bets.length ? <div className="p-4"><QueryError message="Couldn’t load bet history." onRetry={onRetryBets} /></div>
         : <BetTable bets={visible} shared={sharedQuery.data?.shared} onShare={sharedQuery.isSuccess ? setSharing : undefined}
             empty={betsStatus === "pending" ? "Loading bet history…" : search.trim() || filter !== "all" ? "No bets match your search or filter." : "No bets placed yet. Choose a price above to start a bet."} />}

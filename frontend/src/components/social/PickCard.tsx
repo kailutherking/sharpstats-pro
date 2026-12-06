@@ -69,7 +69,7 @@ function Comments({ postId }: { postId: number }) {
         <label className="min-w-0 flex-1 text-xs font-semibold">Comment
           <input value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={500} className={`${inputClass} mt-1 block w-full`} />
         </label>
-        <button type="submit" aria-disabled={posting || !draft.trim()} className="self-end rounded-lg bg-accent-solid px-3 py-2 text-xs font-bold text-on-accent aria-disabled:opacity-50">{posting ? "Posting…" : "Post comment"}</button>
+        <button type="submit" aria-busy={posting} aria-disabled={posting || !draft.trim()} className="self-end rounded-lg bg-accent-solid px-3 py-2 text-xs font-bold text-on-accent aria-disabled:opacity-50">{posting ? "Posting…" : "Post comment"}</button>
       </form>
       <div role="status">{posted && <p className="text-xs text-muted">Comment posted.</p>}</div>
       {error && <p role="alert" className="text-xs text-danger">{error}</p>}
@@ -175,7 +175,7 @@ export function PickCard({ post, onProfile, onTail, onChanged }: { post: PostVie
           );
         })}
         <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex min-h-[32px] items-center gap-1 rounded-lg px-2.5 text-[11px] text-muted hover:bg-surface-hover"><MessageCircle size={13} />{open ? "Hide comments" : "Show comments"}{current.comments ? <span>({current.comments})</span> : null}</button>
-        <button type="button" onClick={() => void share()} aria-disabled={sharing} className="ms-auto flex min-h-[32px] items-center gap-1 rounded-lg px-2.5 text-[11px] text-muted hover:bg-surface-hover"><Share2 size={13} />Share</button>
+        <button type="button" onClick={() => void share()} aria-busy={sharing} aria-disabled={sharing} className="ms-auto flex min-h-8 min-w-[5.5rem] items-center gap-1 rounded-lg px-2.5 text-xs text-muted aria-[disabled=false]:hover:bg-surface-hover"><Share2 size={13} />{sharing ? "Sharing…" : "Share"}</button>
       </div>
       <div role="status">{note && <p className="mt-1 text-xs text-muted">{note}</p>}</div>
       {error && <p role="alert" className="mt-1 text-xs text-danger">{error}</p>}

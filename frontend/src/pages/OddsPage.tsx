@@ -252,7 +252,7 @@ export function OddsPage() {
           <span className="flex items-center gap-1.5 rounded-xl border border-line px-3 py-2.5 text-[11px] text-muted">
             <Clock3 size={13} className="text-accent" />Last Updated: <span className="text-foreground">{formatUpdated(data?.metrics.lastUpdate ?? undefined)}</span>
           </span>
-          <button type="button" onClick={() => void refresh()} disabled={refreshing} className="flex items-center gap-2 rounded-xl border border-line px-3 py-2.5 text-xs text-muted hover:text-foreground disabled:opacity-60">
+          <button type="button" onClick={() => { if (!refreshing) { void refresh(); } }} aria-disabled={refreshing} aria-busy={refreshing} className="flex items-center gap-2 rounded-xl border border-line px-3 py-2.5 text-xs text-muted hover:text-foreground disabled:opacity-60">
             <RefreshCw size={14} className={refreshing ? "motion-safe:animate-spin text-accent" : ""} />{refreshing ? "Refreshing…" : "Refresh"}
           </button>
         </div>

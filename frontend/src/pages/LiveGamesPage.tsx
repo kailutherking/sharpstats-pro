@@ -227,7 +227,7 @@ function GameTrackerHeaderInline({ fetchedAt, refreshing, onRefresh, final, upda
     <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted">
       <span className="rounded-xl border border-line px-3 py-2">{status}</span>
       <span className="rounded-xl border border-line px-3 py-2">Last updated: <span className="text-foreground">{new Date(fetchedAt).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", second: "2-digit" })}</span></span>
-      <button type="button" onClick={onRefresh} disabled={refreshing} className="rounded-xl border border-line px-3 py-2 text-xs hover:text-foreground disabled:opacity-60">{refreshing ? "Refreshing…" : "Refresh"}</button>
+      <button type="button" onClick={() => { if (!refreshing) { onRefresh(); } }} aria-disabled={refreshing} aria-busy={refreshing} className="rounded-xl border border-line px-3 py-2 text-xs hover:text-foreground disabled:opacity-60">{refreshing ? "Refreshing…" : "Refresh"}</button>
     </div>
   );
 }
