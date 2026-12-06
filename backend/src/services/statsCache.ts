@@ -21,6 +21,10 @@ const memory = new Map<string, Entry>();
 const inflight = new Map<string, Promise<Entry>>();
 const MAX_MEMORY_ENTRIES = 600;
 
+function cacheLogDetails(key: string, error: unknown): string {
+  return JSON.stringify({ key, error: error instanceof Error ? error.message : String(error) });
+}
+
 function remember(key: string, entry: Entry) {
   memory.delete(key);
   memory.set(key, entry);
@@ -40,7 +44,7 @@ async function readPersisted(key: string): Promise<Entry | null> {
     const row = result.rows[0];
     return row ? { data: row.payload, fetchedAt: row.fetched_at.getTime(), expiresAt: row.expires_at.getTime() } : null;
   } catch (error) {
-    console.warn("Stats cache read failed", key, error instanceof Error ? error.message : error);
+    console.warn("Stats cache read failed", cacheLogDetails(key, error));
     return null;
   }
 }
@@ -53,7 +57,7 @@ async function writePersisted(key: string, entry: Entry): Promise<void> {
       [key, JSON.stringify(entry.data), new Date(entry.fetchedAt), new Date(entry.expiresAt)],
     );
   } catch (error) {
-    console.warn("Stats cache write failed", key, error instanceof Error ? error.message : error);
+    console.warn("Stats cache write failed", cacheLogDetails(key, error));
   }
 }
 
@@ -95,7 +99,7 @@ export async function cached<T>(key: string, ttlMs: number, fetcher: () => Promi
   } catch (error) {
     const fallback = memory.get(key) ?? (options.persist ? await readPersisted(key) : null);
     if (fallback) {
-      console.warn("Serving stale stats after provider failure", key, error instanceof Error ? error.message : error);
+      console.warn("Serving stale stats after provider failure", cacheLogDetails(key, error));
       return { data: fallback.data as T, fetchedAt: new Date(fallback.fetchedAt), stale: true };
     }
     throw error;

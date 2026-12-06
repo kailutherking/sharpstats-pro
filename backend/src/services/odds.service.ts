@@ -283,7 +283,7 @@ async function refreshFeatured(sport: OddsSport): Promise<void> {
     } catch (error) {
       st.lastError = errorMessage(error);
       void logRefresh(sport, "featured", "error", 0, startedAt, st.lastError);
-      console.warn(`Odds refresh failed (${sport})`, st.lastError);
+      console.warn("Odds refresh failed", JSON.stringify({ sport, error: st.lastError }));
     }
   })().finally(() => st.inflight.delete("featured"));
   st.inflight.set("featured", task);

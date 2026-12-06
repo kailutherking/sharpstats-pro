@@ -225,7 +225,11 @@ export async function fetchAthletePool(league: League): Promise<{ season: Season
   const merged = new Map<string, ProviderAthlete>();
   const payloads = [first, ...rest.map((result, index) => {
     if (result.status === "fulfilled") { return result.value; }
-    console.warn(`Stats pool query skipped for ${league}: ${queries[index + 1].params}`, result.reason instanceof Error ? result.reason.message : result.reason);
+    console.warn("Stats pool query skipped", JSON.stringify({
+      league,
+      query: queries[index + 1].params,
+      error: result.reason instanceof Error ? result.reason.message : String(result.reason),
+    }));
     return null;
   })];
   payloads.forEach((payload, index) => {
