@@ -19,7 +19,7 @@ import { buildAlerts, pruneAlerts, storeAlerts } from "./oddsAlerts.service";
 import { attachResearch, buildPropRows, type PropRow } from "./propResearch.service";
 import { broadcast, closeAllStreams, streamClients } from "./oddsStream";
 import { formatInterval, nextResetAt, pacedIntervalMs } from "./creditPacing";
-import type { OddsGame, OddsSource, RawQuote } from "./oddsTypes";
+import type { OddsGame, OddsSource, ProviderBoard, RawQuote } from "./oddsTypes";
 
 /* ---------- Configuration ---------- */
 
@@ -36,6 +36,8 @@ const LOW_CREDITS = Math.max(0, Number(process.env.ODDS_MIN_CREDITS ?? 250) || 0
 const THROTTLED_MS = 10 * 60_000;
 const RESEARCH_LIMIT = Math.max(0, Number(process.env.ODDS_PROP_RESEARCH_LIMIT ?? 60) || 0);
 const FIRST_LOAD_TIMEOUT_MS = 25_000;
+/** How long cached Odds API prices are kept through provider failures before falling back to ESPN. */
+const FALLBACK_AFTER_MS = 15 * 60_000;
 const CREDIT_PACING = process.env.ODDS_CREDIT_PACING !== "false";
 const CREDITS_RESET_DAY = Number(process.env.ODDS_CREDITS_RESET_DAY ?? 1) || 1;
 
@@ -82,6 +84,8 @@ interface SportState {
   /** Keys: `game:<id>` (period/team/alternate markets), `props:<id>` (all props for a game), `scan:<market>` (one prop market across games). */
   slices: Map<string, Slice>;
   source: OddsSource | null;
+  /** Set while The Odds API is failing and ESPN's DraftKings lines are served instead. */
+  fallback: string | null;
   lastAttemptAt: number;
   lastSuccessAt: number | null;
   lastError: string | null;
@@ -94,7 +98,7 @@ interface SportState {
 }
 
 const states = new Map<OddsSport, SportState>(ODDS_SPORTS.map((sport) => [sport, {
-  games: new Map(), featured: null, slices: new Map(), source: null, lastAttemptAt: 0, lastSuccessAt: null, lastError: null,
+  games: new Map(), featured: null, slices: new Map(), source: null, fallback: null, lastAttemptAt: 0, lastSuccessAt: null, lastError: null,
   lastDemandAt: 0, emptyUntil: 0, inflight: new Map(), version: 0, computed: null, closingCaptured: new Set(),
 }]));
 
@@ -248,23 +252,38 @@ async function refreshFeatured(sport: OddsSport): Promise<void> {
     try {
       const mode = providerMode();
       if (mode === "the-odds-api" && Date.now() < st.emptyUntil) return;
-      if (mode === "the-odds-api" && !st.featured) {
-        // The events list is free; skip the priced odds call for leagues with nothing scheduled (offseason).
-        const events = await fetchEvents(sport);
-        if (!events.length) {
-          st.emptyUntil = Date.now() + 30 * 60_000;
-          st.source = mode;
-          st.lastSuccessAt = Date.now();
-          st.lastError = null;
-          st.games = new Map();
-          st.featured = { quotes: [], fetchedAt: Date.now(), requestedAt: Date.now(), markets: [], gameIds: [] };
-          st.version += 1;
-          return;
+      let board: ProviderBoard;
+      let fallback: string | null = null;
+      if (mode === "the-odds-api") {
+        try {
+          if (!st.featured || st.source !== "the-odds-api") {
+            // The events list is free; skip the priced odds call for leagues with nothing scheduled (offseason).
+            const events = await fetchEvents(sport);
+            if (!events.length) {
+              st.emptyUntil = Date.now() + 30 * 60_000;
+              st.source = mode;
+              st.fallback = null;
+              st.lastSuccessAt = Date.now();
+              st.lastError = null;
+              st.games = new Map();
+              st.featured = { quotes: [], fetchedAt: Date.now(), requestedAt: Date.now(), markets: [], gameIds: [] };
+              st.version += 1;
+              return;
+            }
+          }
+          board = await fetchFeaturedBoard(sport, featuredMarkets(sport).map((market) => market.key));
+        } catch (error) {
+          // Keep recent Odds API prices through a transient failure; otherwise (bad key, no credits,
+          // outage) show ESPN's DraftKings lines rather than an empty board.
+          if (st.featured && st.source === "the-odds-api" && Date.now() - st.featured.fetchedAt < FALLBACK_AFTER_MS) throw error;
+          fallback = `The Odds API failed (${errorMessage(error)}). Showing DraftKings lines from ESPN until it recovers.`;
+          console.warn(`Odds refresh (${sport}): ${fallback}`);
+          board = await fetchEspnBoard(sport);
         }
+      } else {
+        board = await fetchEspnBoard(sport);
       }
-      const board = mode === "the-odds-api"
-        ? await fetchFeaturedBoard(sport, featuredMarkets(sport).map((market) => market.key))
-        : await fetchEspnBoard(sport);
+      st.fallback = fallback;
       const fetchedAt = Date.now();
       const games = new Map(board.games.map((game) => [game.id, game]));
       // Keep games referenced by recent per-event slices even if the featured feed dropped them briefly.
@@ -392,7 +411,7 @@ export function providerStatus(sport: OddsSport): ProviderStatus {
   // Interval while the screen is open (the status is read by a viewer).
   const interval = Math.max(throttled() ? THROTTLED_MS : REFRESH_MS, paced.intervalMs);
   const notes: string[] = [];
-  const warning = providerWarning();
+  const warning = st.fallback ?? providerWarning();
   if (warning) notes.push(warning);
   if (mode === "espn" && providerSetting() !== "espn") notes.push("Keyless mode: DraftKings lines via ESPN. Add ODDS_API_KEY for every sportsbook, period markets, player props, no-vig EV and arbitrage.");
   const pacingActive = mode === "the-odds-api" && paced.intervalMs > REFRESH_MS;
@@ -422,6 +441,82 @@ export function providerStatus(sport: OddsSport): ProviderStatus {
     unsupportedMarkets: rejectedMarketKeys(sport),
     streamClients: streamClients(sport),
     notes,
+  };
+}
+
+/* ---------- Diagnostics ---------- */
+
+/**
+ * Feed health for the internal diagnostics panel. Reads in-memory state plus one database query,
+ * so it never triggers a (priced) provider call. Never includes the key itself.
+ */
+export async function getDiagnostics() {
+  const now = Date.now();
+  const sports = ODDS_SPORTS.map((sport) => {
+    const st = state(sport);
+    const status = providerStatus(sport);
+    const selections = st.computed?.selections ?? [];
+    const priced = selections.filter((selection) => selection.best);
+    const lastUpdate = Math.max(st.featured?.fetchedAt ?? 0, ...[...st.slices.values()].map((slice) => slice.fetchedAt));
+    return {
+      sport,
+      label: SPORT_CONFIG[sport].label,
+      source: st.source,
+      connected: status.connected,
+      fallback: st.fallback,
+      lastRefreshAt: lastUpdate ? new Date(lastUpdate).toISOString() : null,
+      lastAttemptAt: status.lastAttemptAt,
+      lastError: st.lastError,
+      nextRefreshAt: status.nextRefreshAt,
+      autoRefreshSeconds: Math.round(autoIntervalMs(sport, now) / 1000),
+      demanded: isDemanded(sport, now),
+      games: st.games.size,
+      gamesWithLines: new Set(priced.map((selection) => selection.gameId)).size,
+      markets: new Set(priced.map((selection) => selection.pairId)).size,
+      selections: priced.length,
+      sportsbooks: new Set(priced.flatMap((selection) => selection.books.filter((price) => price.priced).map((price) => price.book))).size,
+      cachedSlices: st.slices.size,
+    };
+  });
+  let cache: { status: "healthy" | "error"; error: string | null; lastLoggedRefreshAt: string | null; recentErrors: number };
+  try {
+    const result = await pool.query<{ last_at: Date | null; errors: string }>(
+      `SELECT MAX(created_at) AS last_at, COUNT(*) FILTER (WHERE status = 'error' AND created_at > NOW() - INTERVAL '1 hour')::text AS errors
+       FROM odds_refresh_log`,
+    );
+    const row = result.rows[0];
+    cache = { status: "healthy", error: null, lastLoggedRefreshAt: row?.last_at ? row.last_at.toISOString() : null, recentErrors: Number(row?.errors ?? 0) };
+  } catch (error) {
+    cache = { status: "error", error: error instanceof Error ? error.message : "Database unavailable", lastLoggedRefreshAt: null, recentErrors: 0 };
+  }
+  const mode = providerMode();
+  return {
+    generatedAt: new Date(now).toISOString(),
+    provider: {
+      setting: providerSetting(),
+      mode,
+      label: mode === "the-odds-api" ? "The Odds API" : "ESPN odds feed (DraftKings)",
+      apiKeyPresent: oddsApiConfigured(),
+      warning: providerWarning(),
+      connected: sports.some((row) => row.connected),
+      credits: mode === "the-odds-api" ? oddsApiUsage() : null,
+    },
+    scheduler: {
+      enabled: process.env.ODDS_AUTO_REFRESH !== "false",
+      refreshSeconds: REFRESH_MS / 1000,
+      idleSeconds: IDLE_MS / 1000,
+      backgroundMinutes: BACKGROUND_MS / 60_000,
+      creditPacing: CREDIT_PACING,
+    },
+    cache,
+    totals: {
+      games: sports.reduce((sum, row) => sum + row.games, 0),
+      markets: sports.reduce((sum, row) => sum + row.markets, 0),
+      selections: sports.reduce((sum, row) => sum + row.selections, 0),
+      sportsbooks: new Set(ODDS_SPORTS.flatMap((sport) => (state(sport).computed?.selections ?? []).flatMap((selection) => selection.books.filter((price) => price.priced).map((price) => price.book)))).size,
+      lastRefreshAt: sports.map((row) => row.lastRefreshAt).filter((value): value is string => Boolean(value)).sort().at(-1) ?? null,
+    },
+    sports,
   };
 }
 

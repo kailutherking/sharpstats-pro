@@ -117,7 +117,13 @@ async function scoreboard(sport: OddsSport, date?: string): Promise<EspnEvent[]>
   if (date) url.searchParams.set("dates", date);
   // Group 50 = NCAA Division I; the default college scoreboard only lists ranked teams.
   if (sport === "ncaab") { url.searchParams.set("groups", "50"); url.searchParams.set("limit", "400"); }
-  const response = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS), headers: { Accept: "application/json" } });
+  let response: Response;
+  try {
+    response = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS), headers: { Accept: "application/json" } });
+  } catch (error) {
+    const reason = error instanceof Error && error.name === "TimeoutError" ? `no response in ${TIMEOUT_MS / 1000}s` : error instanceof Error ? error.message : "network error";
+    throw new Error(`ESPN odds feed is unreachable (${reason})`);
+  }
   if (!response.ok) throw new Error(`ESPN scoreboard request failed (${response.status})`);
   const payload = await response.json() as { events?: EspnEvent[] };
   return payload.events ?? [];

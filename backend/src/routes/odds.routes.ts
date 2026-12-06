@@ -44,6 +44,7 @@ router.get("/player-props", onDemandLimit, oddsController.playerProps);
 router.get("/props", onDemandLimit, oddsController.playerProps);
 router.get("/sportsbooks", oddsController.sportsbooks);
 router.get("/status", oddsController.status);
+router.get("/diagnostics", oddsController.diagnostics);
 router.get("/search", oddsController.search);
 router.get("/alerts", oddsController.alerts);
 router.post("/alerts/rules", oddsController.createRule);

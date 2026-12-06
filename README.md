@@ -93,7 +93,7 @@ Copy `.env.example` to `.env`. Secrets stay in `.env`, which git ignores; never 
 | `CLIENT_ORIGIN` | `http://localhost:5173` | Production browser origins, comma-separated and exact (e.g. `https://sharpstats.app,https://www.sharpstats.app`). `http://localhost` and `127.0.0.1` on any port are always allowed |
 | `CORS_VERCEL_PROJECT` / `CORS_VERCEL_TEAM` | `sharpstats` / `sharpstats` | Also allow this Vercel project's deployment URLs (`https://<project>.vercel.app`, `https://<project>-*-<team>.vercel.app`) so preview deployments work. `CORS_VERCEL_PROJECT=off` disables this |
 | `API_RATE_LIMIT` | `1200` | Requests per minute per client IP across `/api` (the API is public) |
-| `ODDS_PROVIDER` | `auto` (`.env.example`: `theoddsapi`) | `theoddsapi` (primary), `espn` (keyless DraftKings only) or `auto` (The Odds API when a key is set). `theoddsapi` without a key falls back to ESPN and shows a warning |
+| `ODDS_PROVIDER` | `auto` (`.env.example`: `theoddsapi`) | `theoddsapi` (primary), `espn` (keyless DraftKings only) or `auto` (The Odds API when a key is set). `theoddsapi` without a key falls back to ESPN and shows a warning; so does a configured key that The Odds API rejects or that runs out of credits. Odds screen → Diagnostics shows which source is live |
 | `ODDS_API_KEY` | empty | The Odds API key; enables every sportsbook, period/alternate markets, props, EV and arbitrage |
 | `ODDS_REFRESH_SECONDS` | `30` | Refresh interval while the odds screen is open |
 | `ODDS_BACKGROUND_REFRESH_MINUTES` | `30` | Refresh interval with no viewers (`0` disables) |

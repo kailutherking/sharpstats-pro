@@ -6,6 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [3.3.0] - 2026-12-06
+
+### Fixed
+- Make A Bet: when the odds feed failed, the page showed the `ODDS_API_KEY is empty` warning plus "No NBA lines right now", which read as "no games" and hid the real error. `status.lastError` was in the response but never displayed. The empty state now tells apart a provider error ("Live odds data is currently unavailable." with the error and a Retry), a feed that never responded ("Odds provider unavailable."), a first load still running, games scheduled but not yet priced, and a league with no upcoming games.
+- Make A Bet no longer shows the raw environment-variable warning to bettors. When the feed is limited it shows "Showing DraftKings lines only right now…" with a link to the diagnostics; the technical message stays on the Odds screen and in diagnostics.
+- Odds: if The Odds API fails (rejected key, credits exhausted, outage) and there are no Odds API prices from the last 15 minutes, the server now serves ESPN's DraftKings lines instead of an empty board, and `status.warning` says why. Recent Odds API prices are still kept through short failures.
+- ESPN odds feed network errors now read "ESPN odds feed is unreachable (…)" instead of the bare `fetch failed`.
+
+### Added
+- `GET /api/odds/diagnostics`: provider setting and active mode, API key present/missing (never the key), connected, credits, scheduler settings, cache (refresh-log database) health, totals (games, priced markets, sportsbooks, last refresh) and a per-league breakdown (source, fallback, last refresh/attempt/error, next refresh, games, games with lines, markets, books). Reads in-memory state only and never triggers a provider call.
+- Odds screen → **Diagnostics** tab showing the same data (Provider, API key, Last refresh, Games pulled, Markets pulled, Sportsbooks, Cache, plus a per-league table). It also loads when the board itself fails. Make A Bet links to it from the unavailable state.
+
 ## [3.2.3] - 2026-12-05
 
 ### Security
