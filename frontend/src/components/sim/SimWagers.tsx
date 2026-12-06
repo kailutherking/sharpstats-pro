@@ -27,7 +27,7 @@ export function SimWagers() {
   async function run(id: string, work: () => Promise<string>) {
     setBusy(id);
     try { setMessage(await work()); refresh(); }
-    catch (issue) { setMessage(issue instanceof Error ? issue.message : "Something went wrong"); }
+    catch (error) { setMessage(error instanceof Error ? error.message : "Something went wrong"); }
     finally { setBusy(""); }
   }
   const grade = () => run("grade", async () => {

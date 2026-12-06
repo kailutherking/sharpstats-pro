@@ -73,8 +73,8 @@ export function ActivityFeed({ compact = false, onProfile, onTail, onMore }: { c
       await api.createPost(draft.trim(), visibility);
       setDraft("");
       await queryClient.invalidateQueries({ queryKey: ["feed"] });
-    } catch (issue) {
-      setError(issue instanceof Error ? issue.message : "Could not post");
+    } catch (error_) {
+      setError(error_ instanceof Error ? error_.message : "Could not post");
     }
   }
   if (compact) {

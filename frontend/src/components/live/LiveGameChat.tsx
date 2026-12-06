@@ -69,16 +69,16 @@ export function LiveGameChat({ league, gameId, live }: { league: League; gameId:
       setDraft("");
       setError("");
       update((current) => ({ ...current, messages: [...current.messages.filter((item) => item.id !== message.id), message] }));
-    } catch (issue) {
-      setError(issue instanceof Error ? issue.message : "Could not send");
+    } catch (error_) {
+      setError(error_ instanceof Error ? error_.message : "Could not send");
     }
   }
   async function react(reaction: LiveReaction) {
     try {
       const result = await api.reactLive(league, gameId, reaction);
       if (result.added) update((current) => ({ ...current, mine: [...current.mine, { playId: null, reaction }] }));
-    } catch (issue) {
-      setError(issue instanceof Error ? issue.message : "Could not react");
+    } catch (error_) {
+      setError(error_ instanceof Error ? error_.message : "Could not react");
     }
   }
   const data = chat.data;

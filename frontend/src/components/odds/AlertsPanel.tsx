@@ -59,8 +59,8 @@ export function AlertsPanel({ alerts, rules, sport, markets, books, mine, onMine
         minValue: raw === null ? null : percentTypes.includes(draft.type) ? raw / 100 : raw,
       });
       setDraft({ ...draft, name: "", query: "", minValue: "" });
-    } catch (issue) {
-      setError(issue instanceof Error ? issue.message : "Could not save the alert rule");
+    } catch (error_) {
+      setError(error_ instanceof Error ? error_.message : "Could not save the alert rule");
     }
   }
 

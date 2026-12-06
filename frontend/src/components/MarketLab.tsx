@@ -50,8 +50,8 @@ export function MarketLab() {
       setRisk(riskData);
       setModelMessage(modelData.message);
       setLoadedAt(new Date());
-    } catch (issue) {
-      setError(issue instanceof Error ? issue.message : "Could not load market research");
+    } catch (error_) {
+      setError(error_ instanceof Error ? error_.message : "Could not load market research");
     } finally {
       setBusy(false);
     }

@@ -29,8 +29,8 @@ function Comments({ postId }: { postId: number }) {
       await api.addComment(postId, draft.trim());
       setDraft("");
       await queryClient.invalidateQueries({ queryKey: ["comments", postId] });
-    } catch (issue) {
-      setError(issue instanceof Error ? issue.message : "Could not comment");
+    } catch (error_) {
+      setError(error_ instanceof Error ? error_.message : "Could not comment");
     }
   }
   return (

@@ -171,7 +171,7 @@ function App() {
       clearSlip();
       await queryClient.invalidateQueries();
       open("Overview");
-    } catch (issue) { window.alert(issue instanceof Error ? issue.message : "Could not reset the bankroll"); }
+    } catch (error_) { window.alert(error_ instanceof Error ? error_.message : "Could not reset the bankroll"); }
   }
   /** Reset Application Data: delete this browser's profile on the server and every local preference. */
   async function resetApplication() {
