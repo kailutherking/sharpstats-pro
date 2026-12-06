@@ -17,7 +17,6 @@ export default defineConfig({
   rules: {
     "@nkzw/no-instanceof": "off",
     "no-console": "off",
-    "no-promise-executor-return": "off",
     "oxc/no-accumulating-spread": "off",
     "quality/no-array-filter-map": "off",
     "quality/no-conditional-empty-object-spread": "off",

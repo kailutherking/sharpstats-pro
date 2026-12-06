@@ -333,7 +333,9 @@ async function ensureFeatured(sport: OddsSport, force = false): Promise<void> {
   const due = !st.featured || (interval > 0 && Date.now() - st.lastAttemptAt >= interval);
   if (!force && !due) {return;}
   const task = refreshFeatured(sport);
-  if (force || !st.featured) {await Promise.race([task, new Promise((resolve) => setTimeout(resolve, FIRST_LOAD_TIMEOUT_MS).unref?.())]);}
+  if (force || !st.featured) {await Promise.race([task, new Promise((resolve) => {
+    setTimeout(resolve, FIRST_LOAD_TIMEOUT_MS).unref?.();
+  })]);}
 }
 
 async function ensureSlice(sport: OddsSport, key: string, markets: Array<string>, gameIds: Array<string>, ttl: number, force = false): Promise<void> {
