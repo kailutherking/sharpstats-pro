@@ -70,19 +70,20 @@ export function ActivityFeed({ compact = false, onProfile, onTail, onMore }: { c
   const [draft, setDraft] = useState("");
   const [visibility, setVisibility] = useState<Visibility>("public");
   const [error, setError] = useState("");
-  const [posting, setPosting] = useState(false);
+  const [postingAudience, setPostingAudience] = useState<Visibility | null>(null);
+  const posting = postingAudience !== null;
   const [posted, setPosted] = useState("");
   const profile = useQuery({ queryKey: ["social-me"], queryFn: api.socialMe, enabled: !compact });
   const profilePublic = profile.data?.isPublic;
   const privateOnly = profilePublic !== true;
-  const audience = privateOnly ? "private" : visibility;
+  const audience = postingAudience ?? (privateOnly ? "private" : visibility);
   const feed = useQuery({ queryKey: ["feed", scope, filter], queryFn: () => api.feed(scope, filter), refetchInterval: useRefreshInterval(60_000) });
   const items = feed.data?.items ?? [];
   async function post(event: FormEvent) {
     event.preventDefault();
     if (!draft.trim() || posting) { return; }
     setError("");
-    setPosting(true);
+    setPostingAudience(audience);
     setPosted("");
     try {
       const { post: result } = await api.createPost(draft.trim(), audience);
@@ -91,7 +92,7 @@ export function ActivityFeed({ compact = false, onProfile, onTail, onMore }: { c
       await queryClient.invalidateQueries({ queryKey: ["feed"] });
     } catch (error_) {
       setError(error_ instanceof Error ? error_.message : "Couldn’t publish your post. Try again.");
-    } finally { setPosting(false); }
+    } finally { setPostingAudience(null); }
   }
   const unavailable = feed.isError && !feed.data;
   const retry = <QueryError message="Couldn’t load community activity." onRetry={() => void feed.refetch()} />;
@@ -115,11 +116,11 @@ export function ActivityFeed({ compact = false, onProfile, onTail, onMore }: { c
         </label>
         <p className="mt-1 text-xs text-muted">To share a pending bet as a pick, open <button type="button" onClick={() => go("Make A Bet")} className="font-semibold text-accent underline">Make A Bet</button>.</p>
         <div className="mt-2 flex items-center justify-between gap-2">
-          <select aria-label="Visibility" disabled={privateOnly} value={audience} onChange={(event) => setVisibility(event.target.value as Visibility)} className={inputClass}><option value="public">Public</option><option value="followers">Followers</option><option value="private">Only me</option></select>
+          <select aria-label="Visibility" disabled={privateOnly || posting} value={audience} onChange={(event) => setVisibility(event.target.value as Visibility)} className={inputClass}><option value="public">Public</option><option value="followers">Followers</option><option value="private">Only me</option></select>
           <button type="submit" aria-busy={posting} aria-disabled={posting || !draft.trim()} className="rounded-lg bg-accent-solid px-4 py-2 text-xs font-bold text-on-accent aria-disabled:opacity-50">{audience === "private" ? (posting ? "Saving…" : "Save privately") : posting ? "Posting…" : "Publish post"}</button>
         </div>
         <div role="status">
-          {profilePublic === false && <p className="mt-2 text-xs text-muted">Your profile is private. Only you can see posts you publish.</p>}
+          {profilePublic === false && audience === "private" && <p className="mt-2 text-xs text-muted">Your profile is private. Only you can see posts you publish.</p>}
           {profilePublic === undefined && <p className="mt-2 text-xs text-muted">{profile.isFetching ? "Checking profile visibility. You can save this post for yourself." : "Couldn’t load profile visibility. You can save this post for yourself."}</p>}
         </div>
         {profilePublic === undefined && !profile.isFetching && <button type="button" onClick={() => { composer.current?.focus(); void profile.refetch(); }} className="mt-1 rounded-sm text-xs font-semibold text-accent underline">Retry profile check</button>}

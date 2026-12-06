@@ -12,15 +12,16 @@ export function SharePickModal({ bet, profilePublic, checkingProfile, onRetryPro
   const [body, setBody] = useState("");
   const [visibility, setVisibility] = useState<Visibility>("public");
   const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [pendingAudience, setPendingAudience] = useState<Visibility | null>(null);
+  const busy = pendingAudience !== null;
   const privateOnly = profilePublic !== true;
-  const audience = privateOnly ? "private" : visibility;
+  const audience = pendingAudience ?? (privateOnly ? "private" : visibility);
   const close = () => { if (!busy) { onClose(); } };
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (busy) { return; }
     setError("");
-    setBusy(true);
+    setPendingAudience(audience);
     try {
       const { post } = await api.sharePick(bet.id, body.trim(), audience);
       onShared(post.id, post.visibility);
@@ -28,7 +29,7 @@ export function SharePickModal({ bet, profilePublic, checkingProfile, onRetryPro
     } catch (error_) {
       setError(error_ instanceof Error ? error_.message : "Could not share this pick");
     } finally {
-      setBusy(false);
+      setPendingAudience(null);
     }
   }
   return (
@@ -49,7 +50,7 @@ export function SharePickModal({ bet, profilePublic, checkingProfile, onRetryPro
           </select>
         </label>
         <div role="status">
-          {profilePublic === false && <p className="mt-2 text-xs text-muted">Your profile is private. Only you can see this pick.</p>}
+          {profilePublic === false && audience === "private" && <p className="mt-2 text-xs text-muted">Your profile is private. Only you can see this pick.</p>}
           {profilePublic === undefined && <p className="mt-2 text-xs text-muted">{checkingProfile ? "Checking profile visibility. You can save this pick for yourself." : "Couldn’t load profile visibility. You can save this pick for yourself."}</p>}
         </div>
         {profilePublic === undefined && !checkingProfile && <button type="button" disabled={busy} onClick={() => { composer.current?.focus(); onRetryProfile(); }} className="mt-1 rounded-sm text-xs font-semibold text-accent underline">Retry profile check</button>}
