@@ -112,7 +112,7 @@ export function LiveOddsPanel({ odds, game, league, onLoadMarkets, loadingMarket
         ) : (
           <div className="rounded-xl border border-line bg-[#0e1416]"><EspnLines game={game} current={odds.espn.current} open={odds.espn.open} league={league} /></div>
         )}
-        {odds.source === "espn" && <Notice>Multi-book prices for this game aren't loaded yet. They appear here on the Odds screen's next scheduled refresh.</Notice>}
+        {odds.source === "espn" && <Notice>Multi-book prices for this game aren&apos;t loaded yet. They appear here on the Odds screen&apos;s next scheduled refresh.</Notice>}
       </div>
     </Panel>
   );

@@ -76,7 +76,7 @@ export function RewardToasts() {
 
 /** Today's research session: the six objectives of a pre-game workflow, with progress and credits. */
 export function ResearchObjectives({ rewards, onGo }: { rewards: RewardsSummary | undefined; onGo: (page: string) => void }) {
-  if (!rewards) {return <p className="text-xs text-muted">Loading today's objectives…</p>;}
+  if (!rewards) {return <p className="text-xs text-muted">Loading today&apos;s objectives…</p>;}
   const { session } = rewards;
   return <div>
     <div className="mb-3">

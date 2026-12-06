@@ -139,7 +139,7 @@ export function LineHistoryDrawer({ sport, selection, books, onClose }: { sport:
             </div>
           </Panel>
         </div>
-        <p className="mt-3 text-[10px] text-muted">Opening prices are the provider's opener where published (DraftKings via ESPN), otherwise the first price SharpStats recorded.</p>
+        <p className="mt-3 text-[10px] text-muted">Opening prices are the provider&apos;s opener where published (DraftKings via ESPN), otherwise the first price SharpStats recorded.</p>
       </div>
     </div>
   );
@@ -170,7 +170,7 @@ export function MovementView({ data, books, onOpen, loading }: { data: MovementD
         </Panel>
         <Panel title="Reverse line movement" subtitle="Estimated: lines moving toward the underdog or under since open">
           <SignalList rows={data.reverse} icon={<Repeat size={13} className="text-sky-300" />} empty="No reverse line movement since the opening numbers." onOpen={onOpen} />
-          <p className="mt-3 text-[10px] leading-relaxed text-muted">The odds providers don't publish public ticket or handle percentages, so SharpStats treats the favorite and the over as the public side, which is where recreational money usually goes. A move of 2.5%+ implied (about a point) toward the other side, backed by most books, is flagged. Big moves can also come from injury or lineup news, so check the news before acting on one.</p>
+          <p className="mt-3 text-[10px] leading-relaxed text-muted">The odds providers don&apos;t publish public ticket or handle percentages, so SharpStats treats the favorite and the over as the public side, which is where recreational money usually goes. A move of 2.5%+ implied (about a point) toward the other side, backed by most books, is flagged. Big moves can also come from injury or lineup news, so check the news before acting on one.</p>
         </Panel>
       </div>
       <Panel title="Biggest movers since open" subtitle="Average implied-probability change across books" flush>

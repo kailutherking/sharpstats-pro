@@ -27,7 +27,6 @@ export default defineConfig({
     "quality/no-unsafe-dictionary-type": "off",
     "react/button-has-type": "off",
     "react/immutability": "off",
-    "react/no-unescaped-entities": "off",
     "react/purity": "off",
     "react/refs": "off",
     "react/set-state-in-effect": "off",

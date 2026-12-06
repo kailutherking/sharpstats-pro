@@ -41,7 +41,7 @@ export function GameDrawer({ sport, gameId, books, keyless, onClose, onHistory }
           <button type="button" onClick={onClose} aria-label="Close" className="rounded-lg border border-line p-2 text-muted hover:text-white"><X size={15} /></button>
         </div>
         <div className="mb-4"><Segmented label="Market group" value={group} onChange={setGroup} options={GROUPS} /></div>
-        {keyless && group !== "game" && group !== "all" && <div className="mb-4"><Notice tone="warn">Halves, quarters, periods, team totals, alternate lines and player props require ODDS_API_KEY. ESPN's keyless feed publishes full-game lines only.</Notice></div>}
+        {keyless && group !== "game" && group !== "all" && <div className="mb-4"><Notice tone="warn">Halves, quarters, periods, team totals, alternate lines and player props require ODDS_API_KEY. ESPN&apos;s keyless feed publishes full-game lines only.</Notice></div>}
         {detail.isLoading ? <LoadingBlock label="Loading every market for this game…" /> : detail.error ? <Notice tone="error">{detail.error instanceof Error ? detail.error.message : "Could not load this game."}</Notice> : (
           <BookComparison title="Markets" selections={selections} games={games} books={data?.books ?? books} onHistory={onHistory} groupByGame={false} />
         )}

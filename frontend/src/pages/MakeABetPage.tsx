@@ -108,13 +108,13 @@ export function MakeABetPage({ bets, search, setSearch }: { bets: Array<Bet>; se
         {sport === "ncaab" && <button type="button" onClick={() => go("Odds screen", { odds: { tab: "board", sport: "ncaab" } })} className="rounded-lg border border-line px-3 py-1.5 text-muted hover:border-[#536048] hover:text-white">NCAA futures →</button>}
       </div>
       {data?.status.warning && <p className="border-b border-line bg-amber-950/20 px-5 py-2.5 text-[11px] text-amber-200">{data.status.warning}</p>}
-      {board.isLoading && !data ? <p className="px-5 py-10 text-center text-xs text-muted">Loading today's lines…</p>
+      {board.isLoading && !data ? <p className="px-5 py-10 text-center text-xs text-muted">Loading today&apos;s lines…</p>
         : board.error && !data ? <p className="px-5 py-10 text-center text-xs text-rose-300">{board.error instanceof Error ? board.error.message : "Lines are unavailable."} <button type="button" onClick={() => void board.refetch()} className="ml-1 underline">Retry</button></p>
         : games.length ? <>
           <div className="hidden grid-cols-[minmax(180px,1fr)_repeat(3,minmax(0,1fr))] gap-3 px-5 pt-3 text-[9px] font-semibold uppercase tracking-wider text-muted lg:grid"><span>Game</span>{MARKETS.map((market) => <span key={market.type}>{market.label}</span>)}</div>
           <ul className="divide-y divide-line">{games.map(({ game, selections }) => <GameMarkets key={game.id} game={game} selections={selections} sport={sport} books={data?.books ?? []} />)}</ul>
         </>
-        : <div className="px-5 py-10 text-center"><ReceiptText size={22} className="mx-auto text-muted" /><p className="mt-3 text-sm font-semibold">No {SPORTS.find((item) => item.value === sport)?.label} lines right now</p><p className="mt-1 text-xs text-muted">Sportsbooks haven't posted prices for upcoming games in this league. Try another league.</p></div>}
+        : <div className="px-5 py-10 text-center"><ReceiptText size={22} className="mx-auto text-muted" /><p className="mt-3 text-sm font-semibold">No {SPORTS.find((item) => item.value === sport)?.label} lines right now</p><p className="mt-1 text-xs text-muted">Sportsbooks haven&apos;t posted prices for upcoming games in this league. Try another league.</p></div>}
     </div>
 
     <SimWagers />

@@ -254,7 +254,7 @@ export function LiveGamesPage({ league }: { league: League }) {
       ) : (
         <div className="rounded-2xl border border-line bg-panel"><EmptyState>{filter === "live" ? "No games are live right now. Live games refresh every 15 seconds." : data?.games.length ? "No games match this filter." : "No games scheduled today for this league."}</EmptyState></div>
       )}
-      {data && <p className="mt-4 text-[10px] text-[#69757a]">Source: {data.source}. Scores refresh every {data.refreshSeconds} seconds. Win probability comes from ESPN's model, or the no-vig moneyline where ESPN doesn't publish one.</p>}
+      {data && <p className="mt-4 text-[10px] text-[#69757a]">Source: {data.source}. Scores refresh every {data.refreshSeconds} seconds. Win probability comes from ESPN&apos;s model, or the no-vig moneyline where ESPN doesn&apos;t publish one.</p>}
     </div>
   );
 }
@@ -271,7 +271,7 @@ export function LiveGamesScreen() {
         <div>
           <p className="mb-2 text-[10px] font-bold tracking-[0.17em] text-lime">RESEARCH</p>
           <h2 className="font-display text-2xl font-extrabold">Live games</h2>
-          <p className="mt-1.5 text-sm text-muted">Scores, win probability, live lines and player trackers. Reviewing one of today's games earns a $100 research credit, up to five games a day.</p>
+          <p className="mt-1.5 text-sm text-muted">Scores, win probability, live lines and player trackers. Reviewing one of today&apos;s games earns a $100 research credit, up to five games a day.</p>
         </div>
         <LeagueSelector value={league} onChange={setLeague} />
       </div>

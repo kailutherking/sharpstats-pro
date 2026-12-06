@@ -78,7 +78,7 @@ export function NotificationCenter({ onNavigate }: { onNavigate: (link: Notifica
                   <span className="mt-0.5 block text-[10px] text-[#69757a]">{ago(item.createdAt)} ago</span>
                 </span>
               </button>
-            )) : <div className="px-4 py-8 text-center"><p className="text-sm font-semibold">You're all caught up</p><p className="mt-1 text-xs text-muted">Prop hits, injury news, line moves and activity on your picks show up here.</p></div>}
+            )) : <div className="px-4 py-8 text-center"><p className="text-sm font-semibold">You&apos;re all caught up</p><p className="mt-1 text-xs text-muted">Prop hits, injury news, line moves and activity on your picks show up here.</p></div>}
           </div>
         </div>
       )}
