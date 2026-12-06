@@ -17,7 +17,6 @@ export default defineConfig({
   rules: {
     "typescript/no-non-null-assertion": "off",
     "typescript/no-unsafe-type-assertion": "off",
-    "unicorn/consistent-function-scoping": "off",
     // Preserve the existing TypeScript rules and unused-parameter convention.
     "typescript/no-namespace": "error",
     "typescript/no-this-alias": "error",
@@ -29,6 +28,34 @@ export default defineConfig({
     }],
   },
   overrides: [
+    {
+      // Keep these small helpers beside the data transformation, fixture, or UI code that owns them.
+      files: [
+        "backend/src/middleware/cors.test.ts",
+        "backend/src/providers/espnLive.ts",
+        "backend/src/providers/espnStats.ts",
+        "backend/src/providers/ncaaData.test.ts",
+        "backend/src/services/gamesOfDay.service.ts",
+        "backend/src/services/injuryImpact.service.ts",
+        "backend/src/services/lineMovement.service.ts",
+        "backend/src/services/liveGame.service.ts",
+        "backend/src/services/ncaa.service.ts",
+        "backend/src/services/odds.test.ts",
+        "backend/src/services/oddsSignals.test.ts",
+        "backend/src/services/rewards.service.ts",
+        "backend/src/services/social/gamification.service.ts",
+        "backend/src/services/social/maintenance.ts",
+        "backend/src/services/social/social.test.ts",
+        "backend/src/services/stats.service.ts",
+        "backend/src/services/statsMetrics.ts",
+        "frontend/src/components/economy/Economy.tsx",
+        "frontend/src/components/gotd/ModelConfidenceCard.tsx",
+        "frontend/src/components/live/LiveGameCard.tsx",
+        "frontend/src/components/live/liveUi.tsx",
+        "frontend/src/lib/statsFormat.ts",
+      ],
+      rules: { "unicorn/consistent-function-scoping": "off" },
+    },
     {
       // These effects synchronize existing form, navigation, or stream state when their external inputs change.
       files: [
