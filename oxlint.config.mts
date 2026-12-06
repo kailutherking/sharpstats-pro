@@ -38,7 +38,6 @@ export default defineConfig({
     "typescript/use-unknown-in-catch-callback-variable": "off",
     "unicorn/consistent-function-scoping": "off",
     "unicorn/prefer-string-replace-all": "off",
-    "unicorn/prefer-top-level-await": "off",
     // Preserve the existing TypeScript rules and unused-parameter convention.
     "typescript/no-namespace": "error",
     "typescript/no-this-alias": "error",
@@ -50,6 +49,11 @@ export default defineConfig({
     }],
   },
   overrides: [
+    {
+      files: ["backend/src/server.ts", "backend/src/db/migrate.cli.ts"],
+      // These CommonJS entry points cannot use top-level await.
+      rules: { "unicorn/prefer-top-level-await": "off" },
+    },
     { files: ["backend/**/*.ts"], env: { node: true, browser: false } },
     { files: ["frontend/src/**/*.{ts,tsx}"], env: { browser: true, node: false } },
     {
