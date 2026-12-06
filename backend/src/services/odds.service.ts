@@ -1147,6 +1147,66 @@ async function syncMarketSupport(sport: OddsSport): Promise<void> {
 
 /* ---------- Scheduler ---------- */
 
+interface SavedLine {
+  sport: OddsSport; game_id: string; market_key: string; book_key: string; selection: string; participant: string; point: string | null; price_american: number;
+  last_seen_at: Date; home_team: string; away_team: string; home_abbr: string | null; away_abbr: string | null; commence_time: Date; status: string;
+}
+
+/** Saved boards are restored for games that started at most this long ago. */
+const RESTORE_STARTED_MS = 4 * 3_600_000;
+
+/**
+ * The featured board each league had at its last refresh, rebuilt from `odds_lines`/`odds_games` (the
+ * lines seen in that refresh). Without it a restart leaves the board empty until the next paced, paid
+ * refresh, which can be hours away on a small credit plan.
+ */
+export async function restoreBoards(now = Date.now()): Promise<void> {
+  const result = await pool.query<SavedLine>(
+    `WITH latest AS (
+       SELECT sport, MAX(last_seen_at) AS at FROM odds_lines WHERE NOT is_prop GROUP BY sport
+     )
+     SELECT l.sport, l.game_id, l.market_key, l.book_key, l.selection, l.participant, l.point::text AS point, l.price_american, l.last_seen_at,
+            g.home_team, g.away_team, g.home_abbr, g.away_abbr, g.commence_time, g.status
+     FROM odds_lines l
+     JOIN latest ON latest.sport = l.sport AND l.last_seen_at >= latest.at - INTERVAL '10 minutes' AND latest.at > NOW() - INTERVAL '36 hours'
+     JOIN odds_games g ON g.id = l.game_id AND g.provider = 'the-odds-api'
+     WHERE NOT l.is_prop AND g.commence_time > $1`,
+    [new Date(now - RESTORE_STARTED_MS)],
+  );
+  const bySport = new Map<OddsSport, Array<SavedLine>>();
+  for (const row of result.rows) {
+    if (ODDS_SPORTS.includes(row.sport)) { bySport.set(row.sport, [...(bySport.get(row.sport) ?? []), row]); }
+  }
+  for (const [sport, rows] of bySport) {
+    const st = state(sport);
+    if (st.featured) { continue; }
+    const markets = new Set(featuredMarkets(sport).map((market) => market.key));
+    const lines = rows.filter((row) => markets.has(row.market_key));
+    if (!lines.length) { continue; }
+    const games = new Map<string, OddsGame>();
+    for (const row of lines) {
+      if (games.has(row.game_id)) { continue; }
+      const commence = row.commence_time.getTime();
+      games.set(row.game_id, {
+        id: row.game_id, sport, homeTeam: row.home_team, awayTeam: row.away_team, homeAbbr: row.home_abbr, awayAbbr: row.away_abbr, homeLogo: null, awayLogo: null,
+        commenceTime: row.commence_time.toISOString(), status: commence <= now ? "live" : "pregame", provider: "the-odds-api",
+      });
+    }
+    const quotes: Array<RawQuote> = lines.map((row) => ({
+      gameId: row.game_id, sport, market: row.market_key, book: row.book_key, selection: row.selection, participant: row.participant,
+      point: row.point === null ? null : Number(row.point), american: row.price_american, decimal: americanToDecimal(row.price_american),
+      bookUpdatedAt: row.last_seen_at.toISOString(),
+    }));
+    const fetchedAt = Math.max(...lines.map((row) => row.last_seen_at.getTime()));
+    st.games = games;
+    st.featured = { quotes, fetchedAt, requestedAt: fetchedAt, markets: [...markets], gameIds: [...games.keys()] };
+    st.source = "the-odds-api";
+    st.lastSuccessAt = fetchedAt;
+    st.lastAttemptAt = Math.max(st.lastAttemptAt, fetchedAt);
+    st.version += 1;
+  }
+}
+
 async function restoreRefreshState(): Promise<void> {
   if (providerMode() !== "the-odds-api") { return; }
   try {
@@ -1165,6 +1225,7 @@ async function restoreRefreshState(): Promise<void> {
       const st = state(row.sport);
       st.lastAttemptAt = Math.max(st.lastAttemptAt, row.last_at.getTime());
     }
+    await restoreBoards();
   } catch (error) {
     console.warn("Odds refresh state restore failed", error instanceof Error ? error.message : error);
   }
