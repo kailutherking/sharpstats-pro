@@ -1,0 +1,50 @@
+name: Dependabot auto-merge
+
+on:
+  pull_request_target:
+    branches: [main, develop]
+    types: [opened, reopened, synchronize, closed]
+  workflow_run:
+    workflows: [CI, CodeQL]
+    types: [completed]
+    branches: ['dependabot/**']
+  status:
+  schedule:
+    - cron: '17,47 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: read
+  actions: read
+  checks: read
+  statuses: read
+
+jobs:
+  reconcile:
+    name: Reconcile Dependabot updates
+    if: >-
+      (github.event_name == 'pull_request_target' &&
+       github.event.pull_request.user.login == 'dependabot[bot]' &&
+       github.event.pull_request.head.repo.full_name == github.repository &&
+       (github.event.action != 'closed' || github.event.pull_request.merged)) ||
+      (github.event_name == 'workflow_run' &&
+       github.event.workflow_run.event == 'pull_request' &&
+       github.event.workflow_run.head_repository.full_name == github.repository) ||
+      (github.event_name == 'status' &&
+       github.event.context == 'Vercel' && github.event.state == 'success') ||
+      github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    concurrency:
+      group: dependabot-${{ github.event.action == 'closed' && github.event.pull_request.number || 'merge' }}
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # Only run the script from the commit that defines this trusted workflow.
+          ref: ${{ github.workflow_sha }}
+          persist-credentials: false
+      - run: python3 .github/scripts/dependabot-auto-merge.py
+        env:
+          GH_TOKEN: ${{ github.token }}
