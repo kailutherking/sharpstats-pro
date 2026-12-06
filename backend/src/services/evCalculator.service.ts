@@ -1,17 +1,17 @@
 /** Pricing math: odds conversion, no-vig fair probabilities, expected value and Kelly sizing. */
 
 export function americanToDecimal(american: number): number {
-  if (!Number.isFinite(american) || american === 0) return NaN;
+  if (!Number.isFinite(american) || american === 0) return Number.NaN;
   return american > 0 ? 1 + american / 100 : 1 + 100 / Math.abs(american);
 }
 
 export function decimalToAmerican(decimal: number): number {
-  if (!Number.isFinite(decimal) || decimal <= 1) return NaN;
+  if (!Number.isFinite(decimal) || decimal <= 1) return Number.NaN;
   return decimal >= 2 ? Math.round((decimal - 1) * 100) : Math.round(-100 / (decimal - 1));
 }
 
 export function impliedProbability(decimal: number): number {
-  return decimal > 1 ? 1 / decimal : NaN;
+  return decimal > 1 ? 1 / decimal : Number.NaN;
 }
 
 export function probabilityToAmerican(probability: number): number | null {
