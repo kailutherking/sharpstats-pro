@@ -52,12 +52,14 @@ export interface BetRating {
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
 const round = (value: number, digits = 4) => Math.round(value * 10 ** digits) / 10 ** digits;
 
+const PASS_TIER = { min: -Infinity, stars: 1, rating: "Pass" } as const;
+
 export const STAR_SCALE: Array<{ min: number; stars: BetRating["stars"]; rating: BetRating["rating"] }> = [
   { min: 6, stars: 5, rating: "Elite" },
   { min: 4, stars: 4, rating: "Strong" },
   { min: 2.5, stars: 3, rating: "Solid" },
   { min: 1, stars: 2, rating: "Lean" },
-  { min: -Infinity, stars: 1, rating: "Pass" },
+  PASS_TIER,
 ];
 /** EV above this adds nothing to the score: long prices shouldn't buy a rating. */
 export const EV_SCORE_CAP = 0.06;
@@ -108,7 +110,7 @@ export function rateBet(candidate: BetCandidate): BetRating {
   if (gap > 0.8 && tier.stars > 3) tier = STAR_SCALE[2]!;
   else if (gap > 0.6 && tier.stars > 4) tier = STAR_SCALE[1]!;
   // Never call a negative-EV bet anything better than a pass.
-  const final = ev <= 0 ? STAR_SCALE.at(-1) : tier;
+  const final = ev <= 0 ? PASS_TIER : tier;
   return { ev: round(ev), edge: round(edge), winProbability: round(candidate.probability), confidence, risk, score: round(score, 2), stars: final.stars, rating: final.rating };
 }
 
