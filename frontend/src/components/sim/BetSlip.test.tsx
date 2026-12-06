@@ -48,7 +48,7 @@ describe("BetSlip", () => {
     useBetSlip.getState().add(leg);
     renderSlip();
     expect(screen.getByText("RESEARCH BANKROLL · NO REAL MONEY")).toBeInTheDocument();
-    expect(screen.getByText("Enter a stake")).toBeDisabled();
+    expect(await screen.findByRole("button", { name: "Enter a stake" })).toBeDisabled();
     fireEvent.change(screen.getByLabelText(`Stake for ${leg.label}`), { target: { value: "25" } });
     const submit = await screen.findByRole("button", { name: /Place bet · \$25\.00/ }, { timeout: 3000 });
     await waitFor(() => expect(submit).toBeEnabled());
@@ -60,6 +60,22 @@ describe("BetSlip", () => {
     await waitFor(() => expect(placeSlip).toHaveBeenCalledWith(expect.objectContaining({ mode: "single", legs: [expect.objectContaining({ selectionId: leg.selectionId, book: "draftkings", american: -110, stake: 25 })] })));
     expect(await screen.findByText(/Wager placed/)).toBeInTheDocument();
     expect(useBetSlip.getState().legs).toHaveLength(0);
+  });
+
+  it("requires a fresh review after editing a reviewed stake", async () => {
+    quoteSlip.mockImplementation((slip) => Promise.resolve(quote(-110, slip.legs[0]?.stake ?? 0)));
+    useBetSlip.getState().add(leg);
+    useBetSlip.getState().setStake(leg.key, "25");
+    renderSlip();
+
+    fireEvent.click(await screen.findByRole("button", { name: /Place bet · \$25\.00/ }));
+    const previousConfirmation = screen.getByRole("button", { name: /Confirm bet · \$25\.00/ });
+    fireEvent.change(screen.getByLabelText(`Stake for ${leg.label}`), { target: { value: "50" } });
+
+    expect(previousConfirmation).toBeDisabled();
+    fireEvent.click(previousConfirmation);
+    expect(placeSlip).not.toHaveBeenCalled();
+    expect(await screen.findByRole("button", { name: /Place bet · \$50\.00/ })).toBeEnabled();
   });
 
   it("labels risk by the share of bankroll staked", () => {

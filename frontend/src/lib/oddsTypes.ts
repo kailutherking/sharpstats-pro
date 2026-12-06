@@ -264,6 +264,7 @@ export type AlertRuleInput = Omit<AlertRule, "id" | "createdAt" | "active">;
 export interface SearchResult {
   kind: "game" | "team" | "player" | "market" | "sportsbook" | "prop";
   label: string; detail: string; sport: OddsSport | null; gameId?: string; market?: string; book?: string; selectionId?: string;
+  player?: string;
 }
 
 export interface SportsbookRow {

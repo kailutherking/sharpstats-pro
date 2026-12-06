@@ -1,0 +1,32 @@
+@layer components {
+  :root:has(.app-modal:modal) { overflow: hidden; }
+
+  .app-modal {
+    --modal-available-width: calc(100% - env(safe-area-inset-left) - env(safe-area-inset-right));
+    --modal-available-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    margin: auto;
+    max-inline-size: calc(var(--modal-available-width) - 2rem);
+    max-block-size: calc(var(--modal-available-height) - 2rem);
+    color: inherit;
+    overscroll-behavior: contain;
+    overflow-y: auto;
+  }
+
+  .app-modal::backdrop { background: rgb(0 0 0 / 60%); }
+
+  .app-modal.modal-drawer {
+    margin: 0;
+    margin-inline-start: auto;
+    block-size: var(--modal-available-height);
+    max-block-size: var(--modal-available-height);
+    max-inline-size: var(--modal-available-width);
+  }
+
+  @media (width < 40rem) {
+    .app-modal.modal-sheet {
+      margin-block-end: 0;
+      max-inline-size: var(--modal-available-width);
+    }
+  }
+}

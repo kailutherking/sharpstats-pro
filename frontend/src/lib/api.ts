@@ -32,8 +32,9 @@ async function fetchApi(path: string, options: RequestInit): Promise<Response> {
     }
     return response;
   } catch (error) {
+    if (options.signal?.aborted) { throw error; }
     console.error("API Error", { path, status: 0, apiUrl: API_URL });
-    throw error;
+    throw new Error("Couldn’t connect to SharpStats. Check your connection and try again.", { cause: error });
   }
 }
 
@@ -50,8 +51,11 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (!(init.body instanceof FormData)) { headers.set("Content-Type", "application/json"); }
   const response = await fetchApi(path, { ...init, headers });
   if (!response.ok) {
-    const body = await response.json().catch(() => ({ error: "Request failed" })) as { error?: string };
-    throw new Error(body.error ?? `Request failed (${response.status})`);
+    const body = await response.json().catch(() => null) as { error?: string } | null;
+    if (response.status === 429) { throw new Error("Too many requests. Wait a moment and try again."); }
+    if (response.status >= 500) { throw new Error("SharpStats is temporarily unavailable. Try again."); }
+    if (body?.error === "Invalid request") { throw new Error("Check the information you entered and try again."); }
+    throw new Error(body?.error ?? "Couldn’t complete the request. Try again.");
   }
   if (response.status === 204) { return undefined as T; }
   return response.json() as Promise<T>;

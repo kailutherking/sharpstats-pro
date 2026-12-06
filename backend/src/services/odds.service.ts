@@ -811,6 +811,7 @@ export interface SearchResult {
   market?: string;
   book?: string;
   selectionId?: string;
+  player?: string;
 }
 
 export function search(query: string, limit = 30): Array<SearchResult> {
@@ -840,7 +841,7 @@ export function search(query: string, limit = 30): Array<SearchResult> {
         players.add(selection.participant);
         push({ kind: "player", label: selection.participant, detail: `${SPORT_CONFIG[sport].label}${game ? ` · ${game.awayTeam} @ ${game.homeTeam}` : ""}`, sport, gameId: selection.gameId });
       }
-      if (/^(over|yes)$/i.test(selection.selection)) { push({ kind: "prop", label: `${selection.participant} ${selection.marketLabel}${selection.point === null ? "" : ` ${selection.point}`}`, detail: SPORT_CONFIG[sport].label, sport, gameId: selection.gameId, market: selection.market, selectionId: selection.id }); }
+      if (/^(over|yes)$/i.test(selection.selection)) { push({ kind: "prop", label: `${selection.participant} ${selection.marketLabel}${selection.point === null ? "" : ` ${selection.point}`}`, detail: SPORT_CONFIG[sport].label, sport, gameId: selection.gameId, market: selection.market, selectionId: selection.id, player: selection.participant }); }
     }
   }
   const rank: Record<SearchResult["kind"], number> = { game: 0, team: 1, player: 2, prop: 3, market: 4, sportsbook: 5 };

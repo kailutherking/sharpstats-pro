@@ -18,9 +18,9 @@ export function StatsFilters({ data, value, onChange, showPosition = true }: { d
   const set = <K extends keyof StatsFilterState>(key: K, next: StatsFilterState[K]) => onChange({ ...value, [key]: next });
   const divisions = (data?.filters.divisions ?? []).filter((division) => !value.conference || division.conference === value.conference);
   const teams = (data?.filters.teams ?? []).filter((team) => (!value.conference || team.conference === value.conference) && (!value.division || team.division === value.division));
-  const active = value.team || value.position || value.conference || value.division || value.favoritesOnly;
+  const active = value.team || (showPosition && value.position) || value.conference || value.division || value.favoritesOnly;
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div role="group" aria-label="Statistics filters" className="flex flex-wrap items-center gap-2">
       <select aria-label="Season window" value={value.window} onChange={(event) => set("window", event.target.value as StatsWindow)} className={inputClass}>
         {(Object.keys(WINDOW_LABELS) as Array<StatsWindow>).map((key) => <option key={key} value={key}>{WINDOW_LABELS[key]}</option>)}
       </select>
@@ -46,11 +46,11 @@ export function StatsFilters({ data, value, onChange, showPosition = true }: { d
         type="button"
         aria-pressed={value.favoritesOnly}
         onClick={() => set("favoritesOnly", !value.favoritesOnly)}
-        className={`flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs ${value.favoritesOnly ? "border-lime bg-lime/10 text-lime" : "border-line text-muted hover:text-white"}`}
+        className={`flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs ${value.favoritesOnly ? "border-selection-edge bg-accent-subtle text-accent" : "border-line text-muted hover:text-foreground"}`}
       >
-        <Star size={13} className={value.favoritesOnly ? "fill-lime" : ""} />Favorites
+        <Star size={13} className={value.favoritesOnly ? "fill-current" : ""} />Favorites only
       </button>
-      {active && <button type="button" onClick={() => onChange({ ...value, ...EMPTY_FILTERS })} className="px-2 py-2 text-[11px] font-semibold text-lime">Clear filters</button>}
+      {active && <button type="button" onClick={() => onChange({ ...value, ...EMPTY_FILTERS })} className="px-2 py-2 text-[11px] font-semibold text-accent">Clear filters</button>}
     </div>
   );
 }

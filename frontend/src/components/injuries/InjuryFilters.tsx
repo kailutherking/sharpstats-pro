@@ -25,8 +25,8 @@ export function InjuryFilters({ league, onLeague, value, onChange, teams, positi
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <LeagueSelector value={league} onChange={onLeague} />
         <label className="relative block sm:w-72">
-          <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-          <input value={value.q} onChange={(event) => onChange({ ...value, q: event.target.value })} placeholder="Search player, team or injury" aria-label="Search injuries" className={`${inputClass} w-full py-2.5 pl-9`} />
+          <Search size={14} className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-muted" />
+          <input value={value.q} onChange={(event) => onChange({ ...value, q: event.target.value })} placeholder="Search player, team or injury" aria-label="Search injuries" className={`${inputClass} w-full py-2.5 ps-9`} />
         </label>
       </div>
       <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
@@ -44,13 +44,13 @@ export function InjuryFilters({ league, onLeague, value, onChange, teams, positi
           <option value="3d">Updated in 3 days</option>
           <option value="7d">Updated in 7 days</option>
         </select>
-        {active ? <button type="button" onClick={() => onChange(EMPTY_INJURY_FILTERS)} className="text-[11px] text-lime">Clear filters</button> : null}
+        {active ? <button type="button" onClick={() => onChange(EMPTY_INJURY_FILTERS)} className="text-[11px] text-accent">Clear filters</button> : null}
       </div>
       <div className="flex flex-wrap gap-1.5" role="group" aria-label="Injury status">
         {statuses.map((status) => (
           <button key={status} type="button" aria-pressed={value.statuses.includes(status)} onClick={() => toggle(status)}
-            className={`rounded-lg border px-2.5 py-1 text-[11px] ${value.statuses.includes(status) ? "border-lime bg-lime/10 text-lime" : "border-line text-muted hover:text-white"}`}>
-            {status === "Active" ? "Returning" : status} <span className="text-[#69757a]">{counts[status] ?? 0}</span>
+            className={`rounded-lg border px-2.5 py-1 text-[11px] ${value.statuses.includes(status) ? "border-selection-edge bg-accent-subtle text-accent" : "border-line text-muted hover:text-foreground"}`}>
+            {status === "Active" ? "Returning" : status} <span className="text-muted">{counts[status] ?? 0}</span>
           </button>
         ))}
       </div>

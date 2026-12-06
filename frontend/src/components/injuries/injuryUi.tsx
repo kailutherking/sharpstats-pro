@@ -1,16 +1,16 @@
 import type { ImpactLevel, ImpactTier, InjuryStatus } from "../../lib/injuryTypes";
 
 const STATUS_STYLE: Record<InjuryStatus, string> = {
-  Out: "bg-rose-500/15 text-rose-300",
-  "Injured Reserve": "bg-rose-500/15 text-rose-300",
-  Inactive: "bg-rose-500/15 text-rose-300",
-  Suspended: "bg-violet-400/15 text-violet-300",
-  Doubtful: "bg-orange-400/15 text-orange-300",
-  Questionable: "bg-amber-400/15 text-amber-300",
-  "Game Time Decision": "bg-amber-400/15 text-amber-300",
-  "Day-to-Day": "bg-sky-400/10 text-sky-300",
-  Probable: "bg-lime/10 text-lime",
-  Active: "bg-lime/10 text-lime",
+  Out: "bg-danger-subtle text-danger",
+  "Injured Reserve": "bg-danger-subtle text-danger",
+  Inactive: "bg-danger-subtle text-danger",
+  Suspended: "bg-special-subtle text-special",
+  Doubtful: "bg-caution-subtle text-caution",
+  Questionable: "bg-warning-subtle text-warning",
+  "Game Time Decision": "bg-warning-subtle text-warning",
+  "Day-to-Day": "bg-info-subtle text-info",
+  Probable: "bg-accent-subtle text-accent",
+  Active: "bg-accent-subtle text-accent",
 };
 
 export function StatusPill({ status }: { status: InjuryStatus }) {
@@ -18,14 +18,14 @@ export function StatusPill({ status }: { status: InjuryStatus }) {
 }
 
 const TIER_STYLE: Record<ImpactTier, string> = {
-  Elite: "bg-lime text-[#11170c]", High: "bg-lime/15 text-lime", Moderate: "bg-amber-400/10 text-amber-300", Low: "bg-[#1b2428] text-[#c9d2cf]", Minimal: "bg-[#1b2428] text-muted",
+  Elite: "bg-accent-solid text-on-accent", High: "bg-accent-subtle text-accent", Moderate: "bg-warning-subtle text-warning", Low: "bg-surface-muted text-secondary", Minimal: "bg-surface-muted text-muted",
 };
 
 export function TierBadge({ tier, score }: { tier: ImpactTier; score?: number }) {
   return <span className={`whitespace-nowrap rounded-md px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide ${TIER_STYLE[tier]}`} title={score !== undefined ? `Importance ${score}/100` : undefined}>{tier}{score !== undefined ? ` · ${score}` : ""}</span>;
 }
 
-export const LEVEL_TONE: Record<ImpactLevel, string> = { "Very High": "text-lime", High: "text-lime", Moderate: "text-amber-300", Low: "text-[#c9d2cf]", None: "text-muted" };
+export const LEVEL_TONE: Record<ImpactLevel, string> = { "Very High": "text-accent", High: "text-accent", Moderate: "text-warning", Low: "text-secondary", None: "text-muted" };
 
 export function shortDate(iso: string | null | undefined): string {
   if (!iso) { return "—"; }

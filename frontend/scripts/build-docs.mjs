@@ -60,6 +60,24 @@ markdown.renderer.rules.heading_open = (tokens, index, options, environment, ren
   return renderer.renderToken(tokens, index, options);
 };
 
+function scrollRegion(environment, kind) {
+  const number = (environment.scrollRegions[kind] ?? 0) + 1;
+  environment.scrollRegions[kind] = number;
+  const label = `${kind} ${number}`;
+  return `data-docs-scroll="${label}" tabindex="0" role="region" aria-label="${label}"`;
+}
+
+for (const rule of ["fence", "code_block"]) {
+  const original = markdown.renderer.rules[rule];
+  markdown.renderer.rules[rule] = (tokens, index, options, environment, renderer) => original(tokens, index, options, environment, renderer)
+    .replace("<pre>", `<pre ${scrollRegion(environment, "Code example")}>`);
+}
+
+markdown.renderer.rules.table_open = (tokens, index, options, environment, renderer) =>
+  `<div class="table-scroll" ${scrollRegion(environment, "Table")}>${renderer.renderToken(tokens, index, options)}`;
+markdown.renderer.rules.table_close = (tokens, index, options, _environment, renderer) =>
+  `${renderer.renderToken(tokens, index, options)}</div>\n`;
+
 function renderNavigation(current) {
   return menu.map(([label, files]) => {
     const items = files.map((file) => {
@@ -72,9 +90,12 @@ function renderNavigation(current) {
 }
 
 await mkdir(output, { recursive: true });
-await copyFile(new URL("docs.css", import.meta.url), new URL("styles.css", output));
+await Promise.all([
+  copyFile(new URL("docs.css", import.meta.url), new URL("styles.css", output)),
+  copyFile(new URL("docs-scroll.js", import.meta.url), new URL("scroll.js", output)),
+]);
 for (const page of pages.values()) {
-  const article = markdown.render(page.body, { file: page.file, anchors: new Set() });
+  const article = markdown.render(page.body, { file: page.file, anchors: new Set(), scrollRegions: {} });
   await writeFile(new URL(`${page.name}.html`, output), `<!doctype html>
 <html lang="en">
 <head>
@@ -82,6 +103,7 @@ for (const page of pages.values()) {
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${escape(page.title)} | SharpStats Pro Docs</title>
   <link rel="stylesheet" href="/docs/styles.css">
+  <script src="/docs/scroll.js" defer></script>
 </head>
 <body>
   <a class="skip" href="#content">Skip to content</a>
