@@ -12,9 +12,10 @@ const router = Router();
 router.use(asyncHandler(requireProfile));
 
 router.get("/", asyncHandler(async (req: ProfileRequest, res) => {
-  const result = await pool.query<{ starting_bankroll: string; current_bankroll: string; unit_size: string; updated_at: Date }>("SELECT starting_bankroll, current_bankroll, unit_size, updated_at FROM bankroll WHERE user_id=$1", [profileUser(req).id]);
+  const { id: userId } = profileUser(req);
+  const result = await pool.query<{ starting_bankroll: string; current_bankroll: string; unit_size: string; updated_at: Date }>("SELECT starting_bankroll, current_bankroll, unit_size, updated_at FROM bankroll WHERE user_id=$1", [userId]);
   // `overview` adds what open bets have reserved: exposure, available balance and risk.
-  res.json({ bankroll: result.rows[0] ?? null, overview: await bankrollOverview(profileUser(req).id) });
+  res.json({ bankroll: result.rows[0] ?? null, overview: await bankrollOverview(userId) });
 }));
 
 /** Ledger of simulated bankroll movements plus the settled bankroll curve. */

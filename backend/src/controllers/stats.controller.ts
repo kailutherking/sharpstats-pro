@@ -118,7 +118,8 @@ export async function favorites(req: ProfileRequest, res: Response, next: NextFu
 export async function updateFavorite(req: ProfileRequest, res: Response, next: NextFunction) {
   try {
     const body = favoriteSchema.parse(req.body);
-    const favorite = await setFavorite(profileUser(req).id, {
+    const { id: userId } = profileUser(req);
+    const favorite = await setFavorite(userId, {
       league: body.league,
       entity_type: body.entityType,
       entity_id: body.entityId,
@@ -128,7 +129,7 @@ export async function updateFavorite(req: ProfileRequest, res: Response, next: N
     }, body.favorite);
     res.json({ favorite });
     // Following a team or player pays once per item (re-following later pays nothing), five a day.
-    if (favorite) {track(profileUser(req).id, "follow", `${body.league}:${body.entityType}:${body.entityId}`, { league: body.league, label: `Followed ${body.name}`.slice(0, 200) });}
+    if (favorite) { track(userId, "follow", `${body.league}:${body.entityType}:${body.entityId}`, { league: body.league, label: `Followed ${body.name}`.slice(0, 200) }); }
   } catch (error) {
     next(error);
   }

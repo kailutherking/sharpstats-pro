@@ -24,8 +24,9 @@ router.put("/", asyncHandler(async (req: ProfileRequest, res) => {
  * it (bankroll, wagers, rewards, favorites, picks, notifications). The browser then starts a new profile.
  */
 router.delete("/", asyncHandler(async (req: ProfileRequest, res) => {
-  await pool.query("DELETE FROM users WHERE id=$1", [profileUser(req).id]);
-  forgetDevice(profileUser(req).deviceHash);
+  const { id, deviceHash } = profileUser(req);
+  await pool.query("DELETE FROM users WHERE id=$1", [id]);
+  forgetDevice(deviceHash);
   res.status(204).end();
 }));
 
