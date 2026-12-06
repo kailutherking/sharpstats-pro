@@ -10,10 +10,13 @@ export function PerformanceChart({ performance, period }: { performance: Perform
   const data = useMemo(() => {
     const values = period === "weekly" ? performance?.daily ?? [] : performance?.monthly ?? [];
     let running = 0;
-    return values.map((point) => {
-      running += Number(point.profit_loss);
-      return { label: "day" in point ? point.day : point.month, profit: Number(point.profit_loss), balance: running };
-    });
+    const points: Array<{ label: string; profit: number; balance: number }> = [];
+    for (const point of values) {
+      const profit = Number(point.profit_loss);
+      running += profit;
+      points.push({ label: "day" in point ? point.day : point.month, profit, balance: running });
+    }
+    return points;
   }, [performance, period]);
   return (
     <div className="h-[250px] w-full">
