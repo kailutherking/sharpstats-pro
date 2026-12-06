@@ -15,7 +15,8 @@ export function EvScanner({ data, books, loading, keyless, onOpen }: { data: EvD
   const [minEv, setMinEv] = useState("0.5");
   const rows = useMemo(() => (data?.rows ?? []).filter((row) => (tier === "all" || row.tier === tier) && row.ev * 100 >= (Number(minEv) || 0)), [data, minEv, tier]);
   if (loading && !data) {return <LoadingBlock label="Scanning for positive expected value…" />;}
-  const counts = { positive: 0, strong: 0, elite: 0, ...Object.fromEntries(Object.entries((data?.rows ?? []).reduce<Record<string, number>>((acc, row) => ({ ...acc, [row.tier]: (acc[row.tier] ?? 0) + 1 }), {}))) } as Record<EvTier, number>;
+  const counts: Record<EvTier, number> = { positive: 0, strong: 0, elite: 0 };
+  for (const row of data?.rows ?? []) { counts[row.tier] += 1; }
   return (
     <div className="space-y-4">
       <KeyNotice keyless={keyless} />
