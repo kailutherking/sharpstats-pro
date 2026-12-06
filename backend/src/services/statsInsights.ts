@@ -54,7 +54,7 @@ function median(values: number[]) {
   if (!values.length) return null;
   const sorted = [...values].sort((a, b) => a - b);
   const middle = Math.floor(sorted.length / 2);
-  return sorted.length % 2 ? sorted[middle]! : (sorted[middle - 1]! + sorted[middle]!) / 2;
+  return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
 }
 function standardDeviation(values: number[]) {
   if (values.length < 2) return null;
@@ -87,7 +87,7 @@ export function hitRate(values: Array<number | null>, line: number, direction: "
 /** Picks the milestone line closest to the player's recent median, as a market proxy. */
 export function defaultLine(lines: number[], recentMedian: number | null): number | null {
   if (!lines.length || recentMedian === null) return null;
-  return lines.reduce((best, line) => Math.abs(line - recentMedian) < Math.abs(best - recentMedian) ? line : best, lines[0]!);
+  return lines.reduce((best, line) => Math.abs(line - recentMedian) < Math.abs(best - recentMedian) ? line : best, lines[0]);
 }
 
 /** Builds prop research metrics for each prop stat from a game log (most recent game first). */
@@ -292,7 +292,7 @@ export function generateTeamInsights(name: string, pointsLabel: string, games: T
       tone: first === "W" ? "positive" : "negative",
       stat: "record",
       headline: `${name} ${first === "W" ? "have won" : "have lost"} ${streak} straight.`,
-      detail: `Most recent: ${games[0]!.pointsFor}-${games[0]!.pointsAgainst} ${games[0]!.home ? "at home" : "on the road"}.`,
+      detail: `Most recent: ${games[0].pointsFor}-${games[0].pointsAgainst} ${games[0].home ? "at home" : "on the road"}.`,
       strength: Math.min(1, streak / 8) + 0.2,
     });
   }

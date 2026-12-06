@@ -41,7 +41,7 @@ function CompareTable({ entities, rows }: { entities: Array<{ id: string; name: 
               <tr key={row.key} className="border-t border-line text-xs">
                 <td className="px-5 py-2.5"><span className="font-medium text-white">{row.short}</span><span className="ml-2 text-[10px] text-muted">{row.label}</span></td>
                 {row.values.map((value, index) => (
-                  <td key={entities[index]!.id} className={`px-3 py-2.5 text-right tabular-nums ${top !== null && value === top ? "font-semibold text-lime" : "text-[#d9e0dc]"}`}>{formatStat(value, row.format)}</td>
+                  <td key={entities[index].id} className={`px-3 py-2.5 text-right tabular-nums ${top !== null && value === top ? "font-semibold text-lime" : "text-[#d9e0dc]"}`}>{formatStat(value, row.format)}</td>
                 ))}
               </tr>
             );
@@ -155,7 +155,7 @@ export function ComparePanel({ data, window, playerIds, teamIds, onTogglePlayer,
     { key: "offRank", label: "Offensive ranking", short: "OFF RK", format: "int", direction: "asc", values: teams.map((team) => team.offRank) },
     { key: "defRank", label: "Defensive ranking", short: "DEF RK", format: "int", direction: "asc", values: teams.map((team) => team.defRank) },
   ];
-  const chartRow = teamColumns.find((row) => row.key === chartKey) ?? teamColumns[1] ?? teamColumns[0]!;
+  const chartRow = teamColumns.find((row) => row.key === chartKey) ?? teamColumns[1] ?? teamColumns[0];
   const entities = teams.map((team) => ({ id: team.id, name: team.name, image: team.logo, sub: "team" }));
   return (
     <div className="space-y-4">

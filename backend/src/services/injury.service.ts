@@ -225,7 +225,7 @@ function teamHealth(injuries: InjuryRow[]): TeamHealth[] {
   const teams = new Map<string, InjuryRow[]>();
   for (const injury of injuries) teams.set(injury.teamId, [...(teams.get(injury.teamId) ?? []), injury]);
   return [...teams.values()].map((rows) => {
-    const first = rows[0]!;
+    const first = rows[0];
     const score = teamHealthScore(rows.map((row) => ({ importance: row.impact.importance, weight: STATUS_WEIGHT[row.status] })));
     return {
       teamId: first.teamId, teamName: first.teamName, teamAbbr: first.teamAbbr, logo: first.teamLogo, score, label: healthLabel(score),

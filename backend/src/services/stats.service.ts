@@ -142,7 +142,7 @@ async function mapLimit<T, R>(items: T[], limit: number, worker: (item: T) => Pr
   const run = async () => {
     while (next < items.length) {
       const current = next++;
-      results[current] = await worker(items[current]!);
+      results[current] = await worker(items[current]);
     }
   };
   await Promise.all(Array.from({ length: Math.min(limit, items.length) }, run));
@@ -154,7 +154,7 @@ function toPlayerRow(definition: LeagueDefinition, athlete: ProviderAthlete): Pl
   if (!groups.length) return null;
   const values: Record<string, number | null> = {};
   for (const group of groups) {
-    for (const key of group.columns) values[key] = definition.metrics[key]!.season(athlete.stats);
+    for (const key of group.columns) values[key] = definition.metrics[key].season(athlete.stats);
   }
   return {
     id: athlete.id,
@@ -183,7 +183,7 @@ function leaderEntry(player: PlayerRow, value: number, rank: number, sample?: nu
 
 function seasonLeaders(definition: LeagueDefinition, athletes: ProviderAthlete[], players: Map<string, PlayerRow>): LeaderBoard[] {
   return definition.leaders.map((leader) => {
-    const metric = definition.metrics[leader.metric]!;
+    const metric = definition.metrics[leader.metric];
     const group = definition.groups.find((item) => item.key === leader.group)!;
     const ranked = athletes
       .filter((athlete) => group.includes(athlete) && (!leader.qualify || leader.qualify(athlete)))
@@ -203,7 +203,7 @@ function buildTeams(definition: LeagueDefinition, standings: Awaited<ReturnType<
   const rows = standings.map((standing): TeamRow => {
     const s = standing.stats;
     const value = (key: string) => s[key]?.value ?? null;
-    const display = (key: string) => (s[key]?.display ?? "").split(",")[0]!.trim();
+    const display = (key: string) => (s[key]?.display ?? "").split(",")[0].trim();
     const wins = value("wins") ?? 0;
     const losses = value("losses") ?? 0;
     const ties = value("ties") ?? 0;
@@ -304,7 +304,7 @@ async function buildWindow(league: League, base: LeagueBase, window: Exclude<Sta
   const wanted = new Map<string, Set<string>>();
   const want = (playerId: string, groupKey: string) => wanted.set(`${playerId}|${groupKey}`, new Set());
   for (const group of definition.groups) {
-    const primary = definition.metrics[group.primary]!;
+    const primary = definition.metrics[group.primary];
     base.players
       .filter((player) => player.groups.includes(group.key) && player.values[group.primary] !== null && player.values[group.primary] !== undefined)
       .sort((a, b) => compare(primary.direction)(a.values[group.primary]!, b.values[group.primary]!))
@@ -333,12 +333,12 @@ async function buildWindow(league: League, base: LeagueBase, window: Exclude<Sta
     const group = definition.groups.find((item) => item.key === log.group)!;
     const row = rows.get(log.id) ?? { ...player, groups: [], values: {}, sample: log.games.length };
     row.groups.push(group.key);
-    for (const key of group.columns) row.values[key] = definition.metrics[key]!.window?.(log.games) ?? null;
+    for (const key of group.columns) row.values[key] = definition.metrics[key].window?.(log.games) ?? null;
     rows.set(log.id, row);
     samples.set(`${log.id}|${log.group}`, log.games);
   }
   const leaders = definition.leaders.map((leader): LeaderBoard => {
-    const metric = definition.metrics[leader.metric]!;
+    const metric = definition.metrics[leader.metric];
     const ranked = [...rows.values()]
       .filter((row) => row.groups.includes(leader.group))
       .map((row) => ({ row, games: samples.get(`${row.id}|${leader.group}`) ?? [], value: row.values[leader.metric] ?? null }))
@@ -376,7 +376,7 @@ export async function getLeagueStats(league: League, window: StatsWindow = "seas
     nextRefreshAt: new Date(base.fetchedAt.getTime() + REFRESH_MS).toISOString(),
     refreshMinutes: REFRESH_MINUTES,
     stale: base.stale,
-    groups: definition.groups.map((group) => ({ key: group.key, label: group.label, primary: group.primary, columns: group.columns.map((key) => columnMeta(definition.metrics[key]!)) })),
+    groups: definition.groups.map((group) => ({ key: group.key, label: group.label, primary: group.primary, columns: group.columns.map((key) => columnMeta(definition.metrics[key])) })),
     leaders,
     players,
     teams: base.data.teams,
@@ -462,7 +462,7 @@ export async function getPlayerProfile(league: League, athleteId: string, window
     player: { ...bio.data, teamRecord: team?.record ?? null, conference: team?.conference ?? null, division: team?.division ?? null },
     group: { key: group.key, label: group.label, unit },
     seasonStats: group.columns.map((key) => {
-      const metric = definition.metrics[key]!;
+      const metric = definition.metrics[key];
       return {
         ...columnMeta(metric),
         season: row?.values[key] ?? metric.window?.(games) ?? null,
@@ -536,7 +536,7 @@ export async function getTeamProfile(league: League, teamId: string, options: { 
     ],
     insights: generateTeamInsights(team.shortName || team.name, definition.pointsLabel, games, pf, pa),
     topPlayers: definition.groups.map((group) => {
-      const metric = definition.metrics[group.primary]!;
+      const metric = definition.metrics[group.primary];
       return {
         group: group.key,
         label: group.label,
@@ -642,7 +642,7 @@ export async function getPlayerGames(league: League, athleteId: string, groupKey
   const base = await getBase(league);
   const row = base.data.players.find((player) => player.id === athleteId);
   const group = definition.groups.find((item) => item.key === groupKey)
-    ?? (row ? primaryGroup(definition, { id: row.id, position: row.position, tags: row.tags, stats: {} }) : definition.groups[0]!);
+    ?? (row ? primaryGroup(definition, { id: row.id, position: row.position, tags: row.tags, stats: {} }) : definition.groups[0]);
   const log = await getGameLog(league, athleteId, base.data.season.year, group);
   return log.data.games;
 }

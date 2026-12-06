@@ -212,7 +212,7 @@ export function buildPropRows(selections: Selection[], games: Map<string, OddsGa
   for (const [pairId, pair] of byPair) {
     const over = pair.find((item) => /^(over|yes)$/i.test(item.selection));
     const under = pair.find((item) => /^(under|no)$/i.test(item.selection));
-    const first = over ?? under ?? pair[0]!;
+    const first = over ?? under ?? pair[0];
     const game = games.get(first.gameId);
     const reference = (over ?? under)?.books.find((price) => price.atLine && price.open && price.open.point !== null);
     rows.push({
@@ -251,7 +251,7 @@ async function pool<T>(items: T[], limit: number, worker: (item: T) => Promise<v
   let index = 0;
   await Promise.all(Array.from({ length: Math.min(limit, items.length) }, async () => {
     while (index < items.length) {
-      const item = items[index++]!;
+      const item = items[index++];
       await worker(item);
     }
   }));

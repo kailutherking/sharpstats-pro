@@ -285,8 +285,8 @@ export function aggregate(input: AggregateInput): { selections: Selection[]; arb
         const ordered = sides.map((side) => sideQuotes.get(side)!);
         const fair = removeVig(ordered.map((quote) => quote.decimal));
         if (!fair) continue;
-        if (book === input.sharpBook) sharpFair = new Map(sides.map((side, index) => [side, fair[index]!]));
-        else sides.forEach((side, index) => fairBySide.set(side, [...(fairBySide.get(side) ?? []), fair[index]!]));
+        if (book === input.sharpBook) sharpFair = new Map(sides.map((side, index) => [side, fair[index]]));
+        else sides.forEach((side, index) => fairBySide.set(side, [...(fairBySide.get(side) ?? []), fair[index]]));
       }
     }
     const consensusBooks = Math.max(0, ...[...fairBySide.values()].map((values) => values.length));
@@ -295,9 +295,9 @@ export function aggregate(input: AggregateInput): { selections: Selection[]; arb
     const sideSelections: Selection[] = [];
     for (const side of sides) {
       const sideQuotes = quotes.filter((quote) => quote.selection === side);
-      const participant = sideQuotes[0]!.participant;
+      const participant = sideQuotes[0].participant;
       const point = sidePoint(mainLine, side, game, def.type);
-      const id = lineIdentity({ gameId: sideQuotes[0]!.gameId, market: def.key, participant, selection: side, point }, def.category);
+      const id = lineIdentity({ gameId: sideQuotes[0].gameId, market: def.key, participant, selection: side, point }, def.category);
       const consensus = average(fairBySide.get(side) ?? []);
       const fair: FairValue | null = sharpFair?.has(side)
         ? { probability: sharpFair.get(side)!, american: probabilityToAmerican(sharpFair.get(side)!), source: "sharp", sourceLabel: `${sharpName} no-vig`, books: 1 + consensusBooks }
@@ -313,7 +313,7 @@ export function aggregate(input: AggregateInput): { selections: Selection[]; arb
           const pricedBook = isPricedBook(quote.book);
           const open = state ? { american: state.openAmerican, point: state.openPoint, at: state.openAt } : null;
           const openImplied = open ? 1 / americanToDecimal(open.american) : null;
-          const ev = trusted && pricedBook && atLine(quote) ? expectedValue(fair!.probability, quote.decimal) : null;
+          const ev = trusted && pricedBook && atLine(quote) ? expectedValue(fair.probability, quote.decimal) : null;
           return {
             book: quote.book,
             american: quote.american,
@@ -353,8 +353,8 @@ export function aggregate(input: AggregateInput): { selections: Selection[]; arb
       sideSelections.push({
         id,
         pairId,
-        gameId: sideQuotes[0]!.gameId,
-        sport: sideQuotes[0]!.sport,
+        gameId: sideQuotes[0].gameId,
+        sport: sideQuotes[0].sport,
         market: def.key,
         marketLabel: def.label,
         category: def.category,
@@ -370,7 +370,7 @@ export function aggregate(input: AggregateInput): { selections: Selection[]; arb
         average: averageImplied === null ? null : { american: probabilityToAmerican(averageImplied), implied: averageImplied },
         fair,
         ev: bestEv,
-        edge: trusted && bestPrice ? fair!.probability - bestPrice.implied : null,
+        edge: trusted && bestPrice ? fair.probability - bestPrice.implied : null,
         kelly: bestPrice?.kelly ?? null,
         tier: evTier(bestEv),
         risk: bestEv !== null && bestPrice
@@ -407,11 +407,11 @@ export function aggregate(input: AggregateInput): { selections: Selection[]; arb
           ?? leg.selection.books.find((price) => price.book === leg.best.book)?.lastSeenAt ?? new Date(now).toISOString());
         arbitrage.push({
           id: `${pairId}|${mainLine ?? ""}`,
-          gameId: sideSelections[0]!.gameId,
-          sport: sideSelections[0]!.sport,
+          gameId: sideSelections[0].gameId,
+          sport: sideSelections[0].sport,
           market: def.key,
           marketLabel: def.label,
-          participant: sideSelections[0]!.participant,
+          participant: sideSelections[0].participant,
           profitPct,
           guaranteedReturn: 100 / totalImplied,
           legs: legs.map((leg, index) => ({
@@ -421,7 +421,7 @@ export function aggregate(input: AggregateInput): { selections: Selection[]; arb
             american: leg.best.american,
             decimal: leg.best.decimal,
             stakeShare: (1 / leg.best.decimal) / totalImplied,
-            updatedAt: legUpdates[index]!,
+            updatedAt: legUpdates[index],
           })),
           books: [...new Set(legs.map((leg) => leg.best.book))],
           rating: profitPct >= 0.03 ? "strong" : profitPct >= 0.01 ? "solid" : "thin",

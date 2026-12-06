@@ -99,7 +99,7 @@ export function BookComparison({ selections, games, books, sportsbooks, onToggle
                     )}
                     {ordered.map((selection, index) => {
                       const topEv = selection.books.reduce<number | null>((best, price) => price.ev !== null && price.ev > 0 && (best === null || price.ev > best) ? price.ev : best, null);
-                      const newPair = index > 0 && ordered[index - 1]!.pairId !== selection.pairId;
+                      const newPair = index > 0 && ordered[index - 1].pairId !== selection.pairId;
                       return (
                         <tr key={selection.id} className={`text-xs ${newPair ? "border-t border-line/70" : ""}`}>
                           <td className="sticky left-0 z-10 bg-panel px-4 py-2.5">

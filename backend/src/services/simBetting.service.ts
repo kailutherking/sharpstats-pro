@@ -158,18 +158,18 @@ export async function bankrollOverview(userId: number, db: Queryable = pool, loc
   const open = await db.query<{ exposure: string; pending: string; payout: string }>(
     "SELECT COALESCE(SUM(stake),0) AS exposure, COUNT(*) AS pending, COALESCE(SUM(potential_payout),0) AS payout FROM simulated_bets WHERE user_id=$1 AND status='open'", [userId],
   );
-  const row = bankroll.rows[0]!;
+  const row = bankroll.rows[0];
   const current = Number(row.current_bankroll);
   const unit = Number(row.unit_size) || 1;
-  const exposure = Number(open.rows[0]!.exposure);
+  const exposure = Number(open.rows[0].exposure);
   return {
     startingBankroll: Number(row.starting_bankroll),
     currentBankroll: current,
     unitSize: unit,
     exposure,
     available: round2(Math.max(0, current - exposure)),
-    pendingBets: Number(open.rows[0]!.pending),
-    potentialPayout: Number(open.rows[0]!.payout),
+    pendingBets: Number(open.rows[0].pending),
+    potentialPayout: Number(open.rows[0].payout),
     riskPct: current > 0 ? round2(exposure / current * 100) : 0,
     exposureUnits: round2(exposure / unit),
   };
@@ -282,7 +282,7 @@ async function priceFutureLeg(input: Extract<SlipLegInput, { kind: "future" }>, 
 
 function wagerFrom(legs: PricedLeg[], stake: number, bankroll: BankrollOverview, slipType: "single" | "parlay" | "sgp"): PricedWager {
   const decimal = combineDecimal(legs.map((leg) => leg.decimal));
-  const first = legs[0]!;
+  const first = legs[0];
   const fair = legs.every((leg) => leg.fairProbability !== null) ? legs.reduce((total, leg) => total * leg.fairProbability!, 1) : null;
   const payout = round2(stake * decimal);
   const conferences = [...new Set(legs.map((leg) => leg.conference).filter(Boolean))];
@@ -290,7 +290,7 @@ function wagerFrom(legs: PricedLeg[], stake: number, bankroll: BankrollOverview,
     betType: slipType === "single" ? betTypeOf(first.marketType) : slipType,
     description: slipType === "single" ? first.label : `${legs.length}-leg ${slipType === "sgp" ? "same game parlay" : "parlay"}: ${legs.map((leg) => leg.label).join(" + ")}`.slice(0, 400),
     sport: first.sport,
-    conference: conferences.length === 1 ? conferences[0]! : "",
+    conference: conferences.length === 1 ? conferences[0] : "",
     book: first.book,
     bookName: first.bookName,
     stake: round2(stake),
@@ -333,10 +333,10 @@ export async function quoteSlip(userId: number, input: SlipInput, db: Queryable 
     if (slipType === "sgp") notes.push("Same game parlay legs are correlated. Sportsbooks price them below the product of the legs; this simulation pays the uncorrelated product, so treat the payout as a ceiling.");
     wagers = [wagerFrom(legs, input.stake ?? 0, bankroll, slipType)];
   } else {
-    wagers = legs.map((leg, index) => wagerFrom([leg], input.legs[index]!.stake ?? input.stake ?? 0, bankroll, "single"));
+    wagers = legs.map((leg, index) => wagerFrom([leg], input.legs[index].stake ?? input.stake ?? 0, bankroll, "single"));
   }
   for (const wager of wagers) {
-    if (!(wager.stake > 0)) problems.push(input.mode === "parlay" ? "Enter a stake." : `Enter a stake for ${wager.legs[0]!.label}.`);
+    if (!(wager.stake > 0)) problems.push(input.mode === "parlay" ? "Enter a stake." : `Enter a stake for ${wager.legs[0].label}.`);
     if (wager.payout > MAX_PAYOUT) problems.push(`Payouts are capped at $${MAX_PAYOUT.toLocaleString()} per wager. Lower the stake.`);
   }
   const totalStake = round2(wagers.reduce((total, wager) => total + wager.stake, 0));
@@ -367,7 +367,7 @@ export async function placeSlip(userId: number, input: SlipInput): Promise<Place
     await client.query("BEGIN");
     // The bankroll row is locked for the whole placement so two slips cannot spend the same balance.
     const quote = await quoteSlip(userId, input, client, true);
-    if (quote.problems.length) throw new SlipError(quote.problems[0]!, 400, { problems: quote.problems });
+    if (quote.problems.length) throw new SlipError(quote.problems[0], 400, { problems: quote.problems });
     if (quote.oddsChanged && !input.acceptOddsChanges) {
       throw new SlipError("Odds changed since you built the slip. Review the new prices and submit again.", 409, { quote });
     }
@@ -376,11 +376,11 @@ export async function placeSlip(userId: number, input: SlipInput): Promise<Place
       "INSERT INTO bet_slips(user_id, slip_type, wager_count, leg_count, total_stake, potential_payout) VALUES($1,$2,$3,$4,$5,$6) RETURNING id",
       [userId, quote.slipType, quote.wagers.length, legCount, quote.totalStake, quote.totalPayout],
     );
-    const slipId = slip.rows[0]!.id;
+    const slipId = slip.rows[0].id;
     const wagerIds: string[] = [];
     const betIds: number[] = [];
     for (const wager of quote.wagers) {
-      const single = wager.legs.length === 1 ? wager.legs[0]! : null;
+      const single = wager.legs.length === 1 ? wager.legs[0] : null;
       const label = SPORT_CONFIG[wager.sport].label;
       const bet = await client.query<{ id: number }>(
         `INSERT INTO bets (user_id, sport, league, event, bet_type, team_player, odds, stake, result, profit_loss, sportsbook, bet_date,
@@ -392,7 +392,7 @@ export async function placeSlip(userId: number, input: SlipInput): Promise<Place
           single ? single.marketKey : wager.betType, wager.description.slice(0, 180), single?.point ?? null, single && single.marketType !== "future" ? single.gameId : null,
           "Graded automatically from final scores"],
       );
-      const betId = bet.rows[0]!.id;
+      const betId = bet.rows[0].id;
       const sim = await client.query<{ id: string }>(
         `INSERT INTO simulated_bets(slip_id, user_id, bet_id, bet_type, sport, conference, sportsbook, book_key, description, stake, odds_decimal, odds_american,
            potential_payout, units, risk_pct, bankroll_before, fair_probability, ev_pct)
@@ -400,7 +400,7 @@ export async function placeSlip(userId: number, input: SlipInput): Promise<Place
         [slipId, userId, betId, wager.betType, wager.sport, wager.conference, wager.bookName, wager.book, wager.description, wager.stake, wager.decimal, wager.american,
           wager.payout, wager.units, wager.riskPct, quote.bankroll.available, wager.fairProbability, wager.evPct],
       );
-      const simId = sim.rows[0]!.id;
+      const simId = sim.rows[0].id;
       for (const leg of wager.legs) {
         await client.query(
           `INSERT INTO simulated_bet_legs(sim_bet_id, leg_index, sport, game_id, espn_event_id, event, home_team, away_team, commence_time, market_key, market_type, period,
@@ -623,7 +623,7 @@ async function findGame(leg: LegRow): Promise<ProviderLiveGame | null> {
     // Books and score providers spell college teams differently ("Florida St" / "Florida State").
     const ranked = games.map((game) => ({ game, score: gameMatchScore(mine, { home: game.home.name, away: game.away.name, start: Date.parse(game.startTime) }) }))
       .filter((item) => item.score > 0).sort((a, b) => b.score - a.score);
-    if (ranked[0] && (ranked.length === 1 || ranked[0].score > ranked[1]!.score)) return ranked[0].game;
+    if (ranked[0] && (ranked.length === 1 || ranked[0].score > ranked[1].score)) return ranked[0].game;
   }
   return null;
 }
@@ -806,7 +806,7 @@ export async function simAnalytics(userId: number) {
   let cumulative = 0;
   return {
     bankroll,
-    totals: groupView(totals.rows[0]!, bankroll.unitSize),
+    totals: groupView(totals.rows[0], bankroll.unitSize),
     bySport,
     byConference,
     byBetType: byBetType.map((row) => ({ ...row, label: BET_TYPE_LABEL[row.label as BetType] ?? row.label })),

@@ -126,7 +126,7 @@ export function BetSlip() {
               <Row label="Payout" value={usd(quote.totalPayout)} strong />
               {risk && quote.totalStake > 0 && <div className="flex items-center justify-between gap-3"><span className="text-muted">Risk level</span><span className={`font-semibold ${risk.tone}`}>{risk.label}</span></div>}
               <Row label="Bankroll at risk" value={`${(quote.bankroll.currentBankroll > 0 ? quote.totalStake / quote.bankroll.currentBankroll * 100 : 0).toFixed(1)}% of bankroll · ${(quote.totalStake / quote.bankroll.unitSize).toFixed(2)}u`} />
-              {quote.wagers.length === 1 && quote.wagers[0]!.evPct !== null && <Row label="Expected value" value={`${quote.wagers[0]!.evPct! >= 0 ? "+" : ""}${quote.wagers[0]!.evPct!.toFixed(1)}% vs no-vig price`} />}
+              {quote.wagers.length === 1 && quote.wagers[0].evPct !== null && <Row label="Expected value" value={`${quote.wagers[0].evPct >= 0 ? "+" : ""}${quote.wagers[0].evPct.toFixed(1)}% vs no-vig price`} />}
               <Row label="Available bankroll" value={`${usd(quote.bankroll.available)} → ${usd(Math.max(0, quote.availableAfter))}`} />
               {quote.notes.map((note) => <p key={note} className="pt-1 text-[10px] leading-relaxed text-muted">{note}</p>)}
             </div>}

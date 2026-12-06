@@ -24,7 +24,7 @@ export const TOPIC_PATTERN = /^game:(nba|nfl|mlb|nhl|ncaab):\d{1,14}$/;
 export function openRealtime(res: Response, userId: number, topic: string | null): void {
   const mine = [...clients].filter((client) => client.userId === userId);
   if (mine.length >= MAX_PER_USER) {
-    const oldest = mine[0]!;
+    const oldest = mine[0];
     clearInterval(oldest.heartbeat);
     oldest.res.end();
     clients.delete(oldest);

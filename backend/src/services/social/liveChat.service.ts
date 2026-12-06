@@ -41,8 +41,8 @@ export async function postChat(userId: number, league: League, eventId: string, 
     "INSERT INTO live_game_events(league, event_id, user_id, kind, body) VALUES($1,$2,$3,'chat',$4) RETURNING id, created_at", [league, eventId, userId, text]);
   const author = await pool.query<{ handle: string; username: string; avatar_url: string | null }>("SELECT p.handle, u.username, p.avatar_url FROM user_profiles p JOIN users u ON u.id=p.user_id WHERE p.user_id=$1", [userId]);
   const message: ChatMessage = {
-    id: Number(inserted.rows[0]!.id), author: { userId, handle: author.rows[0]?.handle ?? "", name: author.rows[0]?.username ?? "", avatarUrl: author.rows[0]?.avatar_url ?? null },
-    body: text, createdAt: inserted.rows[0]!.created_at.toISOString(), isMine: true,
+    id: Number(inserted.rows[0].id), author: { userId, handle: author.rows[0]?.handle ?? "", name: author.rows[0]?.username ?? "", avatarUrl: author.rows[0]?.avatar_url ?? null },
+    body: text, createdAt: inserted.rows[0].created_at.toISOString(), isMine: true,
   };
   publishToTopic(gameTopic(league, eventId), "chat", { ...message, isMine: false });
   return message;

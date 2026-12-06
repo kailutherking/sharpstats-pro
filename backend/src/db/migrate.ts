@@ -17,7 +17,7 @@ export interface Migration { version: string; name: string; sql: string; checksu
 export function parseMigrationFile(file: string, sql: string): Migration | null {
   const match = /^(\d{3,})_([a-z0-9_]+)\.sql$/i.exec(file);
   if (!match) return null;
-  return { version: match[1]!, name: match[2]!, sql, checksum: createHash("sha256").update(sql).digest("hex") };
+  return { version: match[1], name: match[2], sql, checksum: createHash("sha256").update(sql).digest("hex") };
 }
 
 export async function loadMigrations(dir = MIGRATIONS_DIR): Promise<Migration[]> {

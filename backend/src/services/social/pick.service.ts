@@ -175,7 +175,7 @@ export async function sharePick(userId: number, betId: number, input: { body: st
     [userId, input.body, input.visibility, betId, row.sport, row.league, row.event, row.event_id, row.market_key, row.bet_type, row.selection || row.team_player, row.line_value, row.odds, units,
       row.sportsbook, start, locked, row.result, settledUnits, false, row.result === "pending" ? null : new Date()],
   );
-  const postId = Number(inserted.rows[0]!.id);
+  const postId = Number(inserted.rows[0].id);
   if (input.visibility !== "private") {
     const author = await authorName(userId);
     const followers = await followersOf(userId);
@@ -189,7 +189,7 @@ export class AlreadySharedError extends Error {}
 
 export async function createPost(userId: number, input: { body: string; visibility: Visibility }): Promise<PostView> {
   const inserted = await pool.query<{ id: string }>("INSERT INTO posts(user_id, kind, body, visibility) VALUES($1,'post',$2,$3) RETURNING id", [userId, input.body, input.visibility]);
-  return getPost(userId, Number(inserted.rows[0]!.id));
+  return getPost(userId, Number(inserted.rows[0].id));
 }
 
 export async function deletePost(userId: number, postId: number): Promise<boolean> {
@@ -232,11 +232,11 @@ export async function addComment(userId: number, postId: number, body: string): 
   const inserted = await pool.query<{ id: string }>("INSERT INTO comments(post_id, user_id, body) VALUES($1,$2,$3) RETURNING id", [postId, userId, body]);
   if (post.author.userId !== userId) {
     const me = await authorName(userId);
-    await notify([{ userId: post.author.userId, type: "comment", title: `${me.name} commented on your ${post.kind}`, body: body.slice(0, 200), link: { page: "Community", postId }, dedupeKey: `comment:${inserted.rows[0]!.id}` }]);
+    await notify([{ userId: post.author.userId, type: "comment", title: `${me.name} commented on your ${post.kind}`, body: body.slice(0, 200), link: { page: "Community", postId }, dedupeKey: `comment:${inserted.rows[0].id}` }]);
     void evaluateUser(post.author.userId);
   }
   const comments = await listComments(userId, postId);
-  return comments.find((comment) => comment.id === Number(inserted.rows[0]!.id))!;
+  return comments.find((comment) => comment.id === Number(inserted.rows[0].id))!;
 }
 
 export async function deleteComment(userId: number, commentId: number): Promise<boolean> {

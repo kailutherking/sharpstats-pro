@@ -50,7 +50,7 @@ export function OddsSearch({ value, onChange, onPick }: { value: string; onChang
         onKeyDown={(event) => {
           if (event.key === "ArrowDown") { event.preventDefault(); setActive((index) => Math.min(index + 1, results.length - 1)); }
           if (event.key === "ArrowUp") { event.preventDefault(); setActive((index) => Math.max(index - 1, 0)); }
-          if (event.key === "Enter" && open && results[active]) { event.preventDefault(); pick(results[active]!); }
+          if (event.key === "Enter" && open && results[active]) { event.preventDefault(); pick(results[active]); }
           if (event.key === "Escape") setOpen(false);
         }}
         placeholder="Search game, player, team, market, book…"

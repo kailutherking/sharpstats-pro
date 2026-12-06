@@ -18,7 +18,7 @@ export function currentStreak(results: SettledResult[]): { type: "win" | "loss";
   if (!last) return null;
   let length = 0;
   for (let index = decisions.length - 1; index >= 0 && decisions[index] === last; index--) length++;
-  return { type: last as "win" | "loss", length };
+  return { type: last, length };
 }
 
 export interface GroupRow { name: string; decisions: string | number; wins: string | number; profit_loss: string | number }

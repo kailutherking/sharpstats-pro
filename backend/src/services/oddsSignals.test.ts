@@ -68,7 +68,7 @@ describe("reverse line movement (estimated)", () => {
       q({ market: "h2h", book: "draftkings", selection: "New York Knicks", american: 120 }),
       q({ market: "h2h", book: "fanduel", selection: "New York Knicks", american: 122 }),
     ];
-    const { selections } = run(quotes, [opened(quotes[0]!, -180), opened(quotes[1]!, -175), opened(quotes[2]!, 150), opened(quotes[3]!, 148)]);
+    const { selections } = run(quotes, [opened(quotes[0], -180), opened(quotes[1], -175), opened(quotes[2], 150), opened(quotes[3], 148)]);
     expect(selections.find((selection) => selection.selection === "New York Knicks")!.signals.reverse).toBe(true);
     expect(selections.find((selection) => selection.selection === "Boston Celtics")!.signals.reverse).toBe(false);
   });
@@ -78,7 +78,7 @@ describe("reverse line movement (estimated)", () => {
       q({ market: "totals", book: "draftkings", selection: "Over", american: -110, point: 221.5 }),
       q({ market: "totals", book: "draftkings", selection: "Under", american: -110, point: 221.5 }),
     ];
-    const { selections } = run(quotes, [opened(quotes[0]!, -110, 224.5), opened(quotes[1]!, -110, 224.5)]);
+    const { selections } = run(quotes, [opened(quotes[0], -110, 224.5), opened(quotes[1], -110, 224.5)]);
     expect(selections.find((selection) => selection.selection === "Under")!.signals.reverse).toBe(true);
   });
 
@@ -87,7 +87,7 @@ describe("reverse line movement (estimated)", () => {
       q({ market: "spreads", book: "draftkings", selection: "Boston Celtics", american: -110, point: -7 }),
       q({ market: "spreads", book: "draftkings", selection: "New York Knicks", american: -110, point: 7 }),
     ];
-    const toFavorite = run(quotes, [opened(quotes[0]!, -110, -5.5), opened(quotes[1]!, -110, 5.5)]);
+    const toFavorite = run(quotes, [opened(quotes[0], -110, -5.5), opened(quotes[1], -110, 5.5)]);
     expect(toFavorite.selections.some((selection) => selection.signals.reverse)).toBe(false);
     expect(reverseLineSide(run(quotes, []).selections)).toBeNull();
   });

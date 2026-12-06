@@ -9,7 +9,7 @@ import type { Selection } from "./oddsAggregator.service";
 import { getBoard, getPlayerProps, oddsSnapshot, providerMode } from "./odds.service";
 import type { OddsGame } from "./oddsTypes";
 import { blendProbability, calibrated, calibrateToMarket, coverProbability, INJURY_PRICED_IN, LEAGUE_PARAMS, overProbability, parseRecord, projectGame, projectProp, type GameProjection, type MarketCalibration, type TeamInput } from "./projectionEngine";
-import { attachResearch, buildPropRows, type PropRow } from "./propResearch.service";
+import { attachResearch, buildPropRows } from "./propResearch.service";
 import { rewardDay } from "./rewards.service";
 import { cached } from "./statsCache";
 import { getLeagueStats, type TeamRow } from "./stats.service";
@@ -330,7 +330,7 @@ async function bestProp(league: League, slateIds: Set<string>, games: Map<string
   if (!rows.length) return { pick: null, note: "No player prop with two-sided prices to compare yet." };
   await attachResearch(league, rows, games, 20).catch(() => undefined);
   let best: BetPick | null = null;
-  for (const row of rows as PropRow[]) {
+  for (const row of rows) {
     if (!row.research || row.line === null) continue;
     const proj = projectProp({ recent: row.research.recent, averageL10: row.research.averageL10, averageSeason: row.research.averageSeason, line: row.line });
     if (!proj) continue;
@@ -403,7 +403,7 @@ export function slateGames(games: OddsGame[], now = Date.now()): { date: string 
     byDay.set(day, [...(byDay.get(day) ?? []), game]);
   }
   const days = [...byDay.entries()];
-  const chosen = days.find(([, list]) => list.length >= 3) ?? days.slice(0, 2).sort((a, b) => b[1].length - a[1].length)[0]!;
+  const chosen = days.find(([, list]) => list.length >= 3) ?? days.slice(0, 2).sort((a, b) => b[1].length - a[1].length)[0];
   return { date: chosen[0], games: chosen[1] };
 }
 
@@ -477,7 +477,7 @@ async function buildLeague(league: League, options: { props: boolean; loadOdds: 
     const quality = Math.max(-1, Math.min(1, (e.projection.home.rating + e.projection.away.rating) / params.marginSigma));
     return bestScore + closeness * 2 + quality;
   };
-  const featured = [...evals].sort((a, b) => gameScore(b) - gameScore(a))[0]!;
+  const featured = [...evals].sort((a, b) => gameScore(b) - gameScore(a))[0];
   const recommendedCandidate = featured.candidates.filter((c) => qualifies(c.pick)).sort((a, b) => b.pick.score - a.pick.score)[0] ?? null;
   const recommended = recommendedCandidate ? withReasons({ e: featured, c: recommendedCandidate }) : null;
   const spreadSel = featured.selections.find((s) => s.type === "spread" && s.category === "game" && s.period === "game" && s.point !== null && s.point < 0);
@@ -511,7 +511,7 @@ async function buildLeague(league: League, options: { props: boolean; loadOdds: 
       game: { id: featured.game.id, label: `${featured.game.awayTeam} @ ${featured.game.homeTeam}`, start: featured.game.commenceTime },
       home: teamSide(featured.home, featured.homeInput, "home", context, league, featured.projection),
       away: teamSide(featured.away, featured.awayInput, "away", context, league, featured.projection),
-      currentLine: spreadSel?.point !== null && spreadSel ? `${nick(spreadSel.selection)} ${fmtPoint(spreadSel.point!)}` : null,
+      currentLine: spreadSel?.point !== null && spreadSel ? `${nick(spreadSel.selection)} ${fmtPoint(spreadSel.point)}` : null,
       total: totalSel?.point ?? null,
       modelLine: `${nick(fav)} -${Math.abs(featured.projection.margin).toFixed(1)}`,
       modelTotal: featured.projection.total,

@@ -121,8 +121,8 @@ export async function getProfile(viewerId: number, handle: string): Promise<Publ
     return { date: (pick.settled_at ?? pick.created_at).toISOString(), units: Math.round(running * 100) / 100 };
   });
   const level = levelFor(row.xp);
-  const c = counts.rows[0]!;
-  const tf = tailFade.rows[0]!;
+  const c = counts.rows[0];
+  const tf = tailFade.rows[0];
   return {
     ...summaryOf(row),
     bio: row.bio,
@@ -136,7 +136,7 @@ export async function getProfile(viewerId: number, handle: string): Promise<Publ
     isFollowing: c.is_following,
     isMe,
     record: pickRecord(settled),
-    bySport: sports.map((sport) => ({ sport, record: pickRecord(picks.rows.map((pick, index) => ({ pick, item: settled[index]! })).filter(({ pick }) => (pick.sport ?? "Other") === sport).map(({ item }) => item)) })),
+    bySport: sports.map((sport) => ({ sport, record: pickRecord(picks.rows.map((pick, index) => ({ pick, item: settled[index] })).filter(({ pick }) => (pick.sport ?? "Other") === sport).map(({ item }) => item)) })),
     performance,
     badges: badges.rows.map((badge) => ({ key: badge.key, name: badge.name, icon: badge.icon, earnedAt: badge.earned_at.toISOString() })),
     favorites: {

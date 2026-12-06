@@ -179,7 +179,7 @@ export async function recordActivity(userId: number, kind: RewardKind, ref: stri
        FROM bankroll_rewards WHERE user_id=$1 AND kind=$2`,
       [userId, kind, day, cleanRef],
     );
-    const amount = payoutFor(rule, Number(counts.rows[0]!.today), Number(counts.rows[0]!.ever));
+    const amount = payoutFor(rule, Number(counts.rows[0].today), Number(counts.rows[0].ever));
     if (amount > 0) {
       await client.query("UPDATE bankroll_rewards SET amount=$2 WHERE id=$1", [inserted.rows[0].id, amount]);
       await credit(client, userId, amount, label);
@@ -297,9 +297,9 @@ export async function rewardsSummary(userId: number) {
     timeZone: REWARD_TIME_ZONE,
     resetsAt: nextReset(),
     earnedToday: today.reduce((sum, row) => sum + Number(row.amount), 0),
-    lifetimeEarned: Number(totals.rows[0]!.lifetime),
-    lifetimeRewards: Number(totals.rows[0]!.count),
-    researchActions: Number(totals.rows[0]!.actions),
+    lifetimeEarned: Number(totals.rows[0].lifetime),
+    lifetimeRewards: Number(totals.rows[0].count),
+    researchActions: Number(totals.rows[0].actions),
     activities,
     objectives,
     session: {
@@ -315,7 +315,7 @@ export async function rewardsSummary(userId: number) {
       researchedToday: days.includes(day),
       week: week.map((date) => ({ date, researched: days.includes(date) })),
       nextMilestone,
-      nextBonus: nextMilestone ? STREAK_BONUSES[nextMilestone]! : null,
+      nextBonus: nextMilestone ? STREAK_BONUSES[nextMilestone] : null,
       weekStart,
     },
     progression: { xp, level: level.level, rank: level.rank, current: level.current, next: level.next, nextRank: nextRankFor(level.level) },

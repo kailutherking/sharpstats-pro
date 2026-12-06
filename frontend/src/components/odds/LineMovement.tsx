@@ -41,7 +41,7 @@ export function LineHistoryDrawer({ sport, selection, books, onClose }: { sport:
       bestLabel: `${american(point.bestAmerican)} ${bookShort(point.bestBook)}`,
       worstLabel: point.worstAmerican === null ? "—" : `${american(point.worstAmerican)} ${point.worstBook ? bookShort(point.worstBook) : ""}`,
     }));
-    if (rows.length) rows.push({ ...rows[rows.length - 1]!, at: new Date().toISOString(), label: "Now" });
+    if (rows.length) rows.push({ ...rows[rows.length - 1], at: new Date().toISOString(), label: "Now" });
     return rows;
   }, [history.data]);
   const chart = useMemo(() => {
@@ -54,7 +54,7 @@ export function LineHistoryDrawer({ sport, selection, books, onClose }: { sport:
       return { at, label: new Date(at).toLocaleString(undefined, { month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" }), ...Object.fromEntries([...last.entries()]) };
     });
     const now = new Date().toISOString();
-    if (rows.length) rows.push({ ...rows[rows.length - 1]!, at: now, label: "Now" });
+    if (rows.length) rows.push({ ...rows[rows.length - 1], at: now, label: "Now" });
     return { rows, bookKeys };
   }, [history.data]);
 

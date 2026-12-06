@@ -114,7 +114,7 @@ export async function researchFacts(userId: number): Promise<ResearchFacts> {
        COUNT(*) FILTER (WHERE kind='book_compare') AS book_comparisons,
        COUNT(*) FILTER (WHERE kind='prop_research') AS props,
        COUNT(*) FILTER (WHERE kind='team_research') AS teams
-     FROM bankroll_rewards WHERE user_id=$1`, [userId])).rows[0]!;
+     FROM bankroll_rewards WHERE user_id=$1`, [userId])).rows[0];
   return {
     actions: Number(row.actions), objectives: Number(row.objectives), fullSessions: Number(row.full_sessions), liveGames: Number(row.live_games),
     injuryDays: Number(row.injury_days), lineMovement: Number(row.line_movement), bookComparisons: Number(row.book_comparisons), props: Number(row.props), teams: Number(row.teams),
@@ -149,9 +149,9 @@ export async function bettingFacts(userId: number): Promise<BettingFacts> {
          (SELECT COUNT(*) FROM comments c JOIN posts p ON p.id=c.post_id WHERE p.user_id=$1 AND c.user_id<>$1) AS comments`, [userId]),
     pool.query<{ visit_days: number; best_streak: number }>("SELECT visit_days, best_streak FROM user_profiles WHERE user_id=$1", [userId]),
   ]);
-  const t = totals.rows[0]!;
+  const t = totals.rows[0];
   const streaks = winStreaks(results.rows.map((row) => row.result));
-  const s = social.rows[0]!;
+  const s = social.rows[0];
   return {
     bets: Number(t.bets), settled: Number(t.settled), wins: Number(t.wins), staked: Number(t.staked), profit: Number(t.profit),
     longestWinStreak: streaks.longest, currentWinStreak: streaks.current,

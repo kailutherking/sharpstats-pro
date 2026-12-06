@@ -290,7 +290,7 @@ export interface LineImpact {
 const median = (values: number[]) => {
   const sorted = [...values].sort((a, b) => a - b);
   const mid = Math.floor(sorted.length / 2);
-  return sorted.length % 2 ? sorted[mid]! : (sorted[mid - 1]! + sorted[mid]!) / 2;
+  return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
 };
 const fmtPoint = (point: number) => (point > 0 ? `+${point}` : point === 0 ? "PK" : String(point));
 
@@ -353,7 +353,7 @@ export async function lineImpact(league: League, team: { name: string; nickname:
     return { gameId: game.id, game: label, commenceTime: game.commence_time.toISOString(), team: oddsTeam, market: "spreads", before: null, current: null, move: null, direction: null, baseline: null, affectedBooks: [], message: "No earlier spread is recorded for this game." };
   }
   const move = round(median(pairs.map((pair) => pair.current.point - pair.before.point)), 1);
-  const reference = pairs.find((pair) => pair.book === "draftkings") ?? pairs[0]!;
+  const reference = pairs.find((pair) => pair.book === "draftkings") ?? pairs[0];
   const affected = pairs.map((pair) => ({ book: pair.book, name: pair.name, before: pair.before.point, current: pair.current.point, delta: round(pair.current.point - pair.before.point, 1) })).filter((pair) => Math.abs(pair.delta) >= 0.5);
   const direction = Math.abs(move) < 0.5 ? "none" : move > 0 ? "against" : "toward";
   const size = Math.abs(move);

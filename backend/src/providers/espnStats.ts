@@ -211,11 +211,11 @@ async function fetchByAthlete(league: League, params: string, maxPages = 1): Pro
 export async function fetchAthletePool(league: League): Promise<{ season: SeasonInfo; athletes: ProviderAthlete[] }> {
   const queries = ATHLETE_POOL_QUERIES[league];
   let seasonParam = "";
-  let first = await fetchByAthlete(league, queries[0]!.params, queries[0]!.maxPages);
+  let first = await fetchByAthlete(league, queries[0].params, queries[0].maxPages);
   let season = seasonFrom(first);
   if (!first.athletes.length && season) {
     seasonParam = `&season=${season.year - 1}`;
-    first = await fetchByAthlete(league, `${queries[0]!.params}${seasonParam}`, queries[0]!.maxPages);
+    first = await fetchByAthlete(league, `${queries[0].params}${seasonParam}`, queries[0].maxPages);
     season = seasonFrom(first);
   } else if (season) {
     seasonParam = `&season=${season.year}`;
@@ -225,12 +225,12 @@ export async function fetchAthletePool(league: League): Promise<{ season: Season
   const merged = new Map<string, ProviderAthlete>();
   const payloads = [first, ...rest.map((result, index) => {
     if (result.status === "fulfilled") return result.value;
-    console.warn(`Stats pool query skipped for ${league}: ${queries[index + 1]!.params}`, result.reason instanceof Error ? result.reason.message : result.reason);
+    console.warn(`Stats pool query skipped for ${league}: ${queries[index + 1].params}`, result.reason instanceof Error ? result.reason.message : result.reason);
     return null;
   })];
   payloads.forEach((payload, index) => {
     if (!payload) return;
-    for (const athlete of normalizeAthletes(payload, queries[index]!.tag)) {
+    for (const athlete of normalizeAthletes(payload, queries[index].tag)) {
       const existing = merged.get(athlete.id);
       if (existing) existing.tags = [...new Set([...existing.tags, ...athlete.tags])];
       else merged.set(athlete.id, athlete);

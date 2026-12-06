@@ -55,7 +55,7 @@ export function teamSimilarity(a: string, b: string): number {
   return shared / new Set([...left, ...right]).size;
 }
 
-const sum = (values: Array<number | null>): number | null => values.length && values.every((value) => typeof value === "number") ? (values as number[]).reduce((a, b) => a + b, 0) : null;
+const sum = (values: Array<number | null>): number | null => values.length && values.every((value) => typeof value === "number") ? (values).reduce((a, b) => a + b, 0) : null;
 
 /** Score for the part of the game a market covers. Null when the provider did not publish period scores. */
 export function periodScore(sport: string, period: string, score: FinalScore): { home: number; away: number } | null {

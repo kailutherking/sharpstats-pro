@@ -21,7 +21,7 @@ const pct = (value: number) => `${value >= 0 ? "+" : ""}${(value * 100).toFixed(
 
 export function MarketLab() {
   const [view, setView] = useState<View>("Best odds");
-  const [sport, setSport] = useState(sports[0]!.key);
+  const [sport, setSport] = useState(sports[0].key);
   const [includeProps, setIncludeProps] = useState(false);
   const [data, setData] = useState<ResearchData | null>(null);
   const [movements, setMovements] = useState<OddsMovement[]>([]);

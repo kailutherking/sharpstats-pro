@@ -9,7 +9,7 @@ const ALIASES: Record<string, League> = { ncaa: "ncaab", ncaab: "ncaab" };
 export function leagueParam(value: string): League | null {
   const key = value.toLowerCase();
   const league = ALIASES[key] ?? key;
-  return (GOTD_LEAGUES as string[]).includes(league) ? league as League : null;
+  return (GOTD_LEAGUES as string[]).includes(league) ? league : null;
 }
 
 export async function allGamesOfDay(req: ProfileRequest, res: Response, next: NextFunction) {

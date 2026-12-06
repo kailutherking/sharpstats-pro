@@ -97,9 +97,9 @@ router.get("/odds/scan", rateLimit({
       const overround = legs.length > 1 ? legs.reduce((sum, line) => sum + 1 / line.decimalOdds, 0) : 1;
       if (legs.length === expectedOutcomes.size && overround < 1) {
         arbitrage.push({
-          event: legs[0]!.event,
-          market: legs[0]!.market,
-          point: legs[0]!.point ?? null,
+          event: legs[0].event,
+          market: legs[0].market,
+          point: legs[0].point ?? null,
           overround,
           legs: legs.map((line) => ({ outcome: line.outcome, sportsbook: line.sportsbook, odds: line.decimalOdds, stakeFraction: (1 / line.decimalOdds) / overround })),
         });

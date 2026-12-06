@@ -134,7 +134,7 @@ async function mapLimit<T, R>(items: T[], limit: number, task: (item: T) => Prom
   await Promise.all(Array.from({ length: Math.min(limit, items.length) }, async () => {
     while (next < items.length) {
       const index = next++;
-      results[index] = await task(items[index]!);
+      results[index] = await task(items[index]);
     }
   }));
   return results;
@@ -356,7 +356,7 @@ export interface LiveGameDetailResponse {
 export function sampleSeries<T>(points: T[], max = 120): T[] {
   if (points.length <= max) return points;
   const step = (points.length - 1) / (max - 1);
-  return Array.from({ length: max }, (_, index) => points[Math.round(index * step)]!);
+  return Array.from({ length: max }, (_, index) => points[Math.round(index * step)]);
 }
 
 export async function getLiveGame(league: League, eventId: string, options: { force?: boolean } = {}): Promise<LiveGameDetailResponse> {
@@ -571,7 +571,7 @@ export async function getLivePlayer(league: League, eventId: string, playerId: s
   const data = detail.data;
   const appearances = data.box.flatMap((team) => team.groups.flatMap((group) => group.players.filter((player) => player.id === playerId).map((player) => ({ team, group, player }))));
   if (!appearances.length) throw new NotFoundError("This player has no box score line in this game yet.");
-  const first = appearances[0]!;
+  const first = appearances[0];
   const teamAbbr = first.team.teamId === data.game.home.id ? data.game.home.abbr : data.game.away.abbr;
   const values: Record<string, number | null> = {};
   for (const appearance of appearances) Object.assign(values, appearance.player.values);

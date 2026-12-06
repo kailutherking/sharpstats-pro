@@ -62,7 +62,7 @@ router.get("/summary", async (req: ProfileRequest, res, next) => {
       best_sport: group("sport"),
       best_market: group("market"),
       best_sportsbook: group("book"),
-      rewards_earned: Number(rewards.rows[0]!.total),
+      rewards_earned: Number(rewards.rows[0].total),
       available: overview.available,
       bankroll: bankroll.rows[0],
     });

@@ -77,6 +77,6 @@ describe("BetSlip", () => {
     expect(await screen.findByText("Price moved to -120.", {}, { timeout: 3000 })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Place bet/ })).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "Accept new odds" }));
-    expect(useBetSlip.getState().legs[0]!.american).toBe(-120);
+    expect(useBetSlip.getState().legs[0].american).toBe(-120);
   });
 });

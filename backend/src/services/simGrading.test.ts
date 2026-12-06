@@ -37,9 +37,9 @@ describe("simulated wager grading", () => {
 
   it("grades player props and voids players who did not play", () => {
     const box = { points: 22, rebounds: 11, assists: 4, threePointFieldGoalsMade: 3, steals: 1, blocks: 0 };
-    expect(gradePropLeg({ marketType: "prop_ou", selection: "Over", point: 20.5 }, BASKETBALL_PROP_STATS.player_points!(box), true)?.status).toBe("won");
-    expect(gradePropLeg({ marketType: "prop_ou", selection: "Under", point: 36.5 }, BASKETBALL_PROP_STATS.player_points_rebounds_assists!(box), true)?.status).toBe("lost");
-    expect(gradePropLeg({ marketType: "prop_yes", selection: "Yes", point: null }, BASKETBALL_PROP_STATS.player_double_double!(box), true)?.status).toBe("won");
+    expect(gradePropLeg({ marketType: "prop_ou", selection: "Over", point: 20.5 }, BASKETBALL_PROP_STATS.player_points(box), true)?.status).toBe("won");
+    expect(gradePropLeg({ marketType: "prop_ou", selection: "Under", point: 36.5 }, BASKETBALL_PROP_STATS.player_points_rebounds_assists(box), true)?.status).toBe("lost");
+    expect(gradePropLeg({ marketType: "prop_yes", selection: "Yes", point: null }, BASKETBALL_PROP_STATS.player_double_double(box), true)?.status).toBe("won");
     expect(gradePropLeg({ marketType: "prop_ou", selection: "Over", point: 20.5 }, null, false)).toMatchObject({ status: "void" });
   });
 

@@ -442,7 +442,7 @@ const nhlMetrics = index([
     (games) => games.length ? total(games, ["powerPlayGoals", "powerPlayAssists"]) : null),
   metric("sog", "Shots on goal", "SOG", "int", stat("offensive.shotsTotal"), sumG("shotsTotal")),
   metric("shPct", "Shooting percentage", "SH%", "pct1", stat("offensive.shootingPct"), ratioG(["goals"], ["shotsTotal"], 100)),
-  metric("toi", "Time on ice per game", "TOI/G", "minutes", (s) => s["general.timeOnIcePerGame"] === null || s["general.timeOnIcePerGame"] === undefined ? null : s["general.timeOnIcePerGame"]! / 60, avgG("timeOnIcePerGame")),
+  metric("toi", "Time on ice per game", "TOI/G", "minutes", (s) => s["general.timeOnIcePerGame"] === null || s["general.timeOnIcePerGame"] === undefined ? null : s["general.timeOnIcePerGame"] / 60, avgG("timeOnIcePerGame")),
   metric("pim", "Penalty minutes", "PIM", "int", stat("penalties.penaltyMinutes"), sumG("penaltyMinutes"), "asc"),
   metric("ggp", "Games played", "GP", "int", stat("general.games"), countG),
   metric("gw", "Wins", "W", "int", stat("general.wins"), sumG("wins")),
@@ -578,7 +578,7 @@ const ncaab: LeagueDefinition = {
   name: "NCAA Men's Basketball",
   metrics: ncaabMetrics,
   groups: [{
-    ...nba.groups[0]!,
+    ...nba.groups[0],
     columns: ["gp", "min", "pts", "reb", "ast", "stl", "blk", "tov", "fgPct", "tpPct", "ftPct", "tpm", "pra", "usg", "per", "efgPct", "tsPct"],
     props: [
       prop("points", "Points", "PTS", gameValue("points"), [8, 10, 12, 15, 18, 20, 25, 30]),
@@ -635,5 +635,5 @@ export function primaryGroup(definition: LeagueDefinition, athlete: Pick<Provide
   if (definition.league === "mlb") return PITCHER_POSITIONS.has(position) ? find("pitching") : find("batting");
   if (definition.league === "nhl") return position === "G" ? find("goalies") : find("skaters");
   const matching = definition.groups.filter((group) => group.includes(athlete as ProviderAthlete));
-  return matching[0] ?? definition.groups[0]!;
+  return matching[0] ?? definition.groups[0];
 }

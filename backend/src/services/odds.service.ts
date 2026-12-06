@@ -303,7 +303,7 @@ async function refreshSlice(sport: OddsSport, key: string, markets: string[], ga
       let index = 0;
       await Promise.all(Array.from({ length: Math.min(3, gameIds.length) }, async () => {
         while (index < gameIds.length) {
-          const gameId = gameIds[index++]!;
+          const gameId = gameIds[index++];
           const result = await fetchEventMarkets(sport, gameId, markets);
           if (result.game && !st.games.has(gameId)) st.games.set(gameId, result.game);
           if (result.quotes.length) seenGames.push(gameId);
@@ -313,12 +313,12 @@ async function refreshSlice(sport: OddsSport, key: string, markets: string[], ga
       const previous = st.slices.get(key);
       st.slices.set(key, { quotes, fetchedAt: Date.now(), requestedAt: previous?.requestedAt ?? Date.now(), markets, gameIds });
       await afterSnapshot(sport, quotes, key);
-      void logRefresh(sport, key.split(":")[0]!, "ok", quotes.length, startedAt);
+      void logRefresh(sport, key.split(":")[0], "ok", quotes.length, startedAt);
       void syncMarketSupport(sport);
     } catch (error) {
       const message = errorMessage(error);
       st.lastError = message;
-      void logRefresh(sport, key.split(":")[0]!, "error", 0, startedAt, message);
+      void logRefresh(sport, key.split(":")[0], "error", 0, startedAt, message);
       throw new OddsProviderError(message, error instanceof OddsProviderError ? error.status : 502);
     }
   })().finally(() => st.inflight.delete(key));

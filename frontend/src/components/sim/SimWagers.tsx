@@ -52,7 +52,7 @@ export function SimWagers() {
       : <ul className="divide-y divide-line">{wagers.map((wager) => <li key={wager.id} className="px-5 py-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-semibold leading-snug">{wager.legs.length === 1 ? wager.legs[0]!.label : `${wager.legs.length}-leg ${wager.betTypeLabel.toLowerCase()}`} <span className={`ml-1 rounded-md px-2 py-0.5 text-[9px] font-semibold capitalize ${STATUS_STYLE[wager.status]}`}>{wager.status}</span></p>
+            <p className="text-xs font-semibold leading-snug">{wager.legs.length === 1 ? wager.legs[0].label : `${wager.legs.length}-leg ${wager.betTypeLabel.toLowerCase()}`} <span className={`ml-1 rounded-md px-2 py-0.5 text-[9px] font-semibold capitalize ${STATUS_STYLE[wager.status]}`}>{wager.status}</span></p>
             <p className="mt-1 text-[10px] text-muted">{wager.sport.toUpperCase()}{wager.conference ? ` · ${wager.conference}` : ""} · {wager.betTypeLabel} · {wager.sportsbook} · placed {when(wager.placedAt)}{wager.startsAt && wager.status === "open" ? ` · starts ${when(wager.startsAt)}` : ""}</p>
             <ul className="mt-2 space-y-1">{wager.legs.map((leg) => <li key={leg.id} className="flex flex-wrap items-center gap-x-2 text-[11px] text-[#a2abad]">
               {wager.legs.length > 1 && <span className={`h-1.5 w-1.5 rounded-full ${leg.status === "won" ? "bg-lime" : leg.status === "lost" ? "bg-rose-400" : leg.status === "open" ? "bg-amber-300" : "bg-slate-400"}`} />}

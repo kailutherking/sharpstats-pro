@@ -99,7 +99,7 @@ export function buildAlerts(raw: {
     const significant = moves.filter((move) => Math.abs(move.probabilityDelta) >= ALERT_THRESHOLDS.lineMoveProbability
       || (move.fromPoint !== null && move.toPoint !== null && Math.abs(move.toPoint - move.fromPoint) >= ALERT_THRESHOLDS.lineMovePoints));
     if (!significant.length || !selection) continue;
-    const lead = significant[0]!;
+    const lead = significant[0];
     const detail = lead.fromPoint !== lead.toPoint && lead.fromPoint !== null && lead.toPoint !== null
       ? `${lead.fromPoint} → ${lead.toPoint}`
       : `${american(lead.fromAmerican)} → ${american(lead.toAmerican)}`;
@@ -176,7 +176,7 @@ export function buildAlerts(raw: {
     if (movedToward.length >= 2 && stale.length) {
       clv.add(selection.id);
       if (!state.clv.has(selection.id)) {
-        const target = stale.sort((a, b) => b.decimal - a.decimal)[0]!;
+        const target = stale.sort((a, b) => b.decimal - a.decimal)[0];
         drafts.push({
           ...base(selection, selection.gameId), type: "clv", book: target.book,
           title: `CLV opportunity · ${selection.label}`,
@@ -298,7 +298,7 @@ export async function createRule(userId: number, rule: Omit<AlertRule, "id" | "c
      RETURNING id, name, alert_type, sport, market_key, book_key, query, min_value::text, active, created_at`,
     [userId, rule.name, rule.type, rule.sport, rule.market, rule.book, rule.query, rule.minValue],
   );
-  return ruleFromRow(result.rows[0]!);
+  return ruleFromRow(result.rows[0]);
 }
 
 export async function updateRule(userId: number, id: number, active: boolean): Promise<AlertRule | null> {

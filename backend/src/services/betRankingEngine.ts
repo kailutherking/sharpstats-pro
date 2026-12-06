@@ -108,7 +108,7 @@ export function rateBet(candidate: BetCandidate): BetRating {
   if (gap > 0.8 && tier.stars > 3) tier = STAR_SCALE[2]!;
   else if (gap > 0.6 && tier.stars > 4) tier = STAR_SCALE[1]!;
   // Never call a negative-EV bet anything better than a pass.
-  const final = ev <= 0 ? STAR_SCALE[STAR_SCALE.length - 1]! : tier;
+  const final = ev <= 0 ? STAR_SCALE[STAR_SCALE.length - 1] : tier;
   return { ev: round(ev), edge: round(edge), winProbability: round(candidate.probability), confidence, risk, score: round(score, 2), stars: final.stars, rating: final.rating };
 }
 
