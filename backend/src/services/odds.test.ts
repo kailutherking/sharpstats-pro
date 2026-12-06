@@ -22,7 +22,7 @@ function q(partial: Partial<RawQuote> & Pick<RawQuote, "market" | "book" | "sele
   };
 }
 
-function run(quotes: RawQuote[], sharpBook: string | null = null) {
+function run(quotes: Array<RawQuote>, sharpBook: string | null = null) {
   return aggregate({ games: new Map([["g1", game]]), quotes, lineStates: new Map(), signals: noSignals, sharpBook });
 }
 
@@ -158,7 +158,7 @@ describe("line movement", () => {
 });
 
 describe("prop research", () => {
-  const log = (values: number[], homes: boolean[], opponents: string[]): ProviderGame[] => values.map((points, index) => ({
+  const log = (values: Array<number>, homes: Array<boolean>, opponents: Array<string>): Array<ProviderGame> => values.map((points, index) => ({
     eventId: String(index), date: `2026-11-${String(20 - index).padStart(2, "0")}`, week: null, home: homes[index], opponentId: "",
     opponentAbbr: opponents[index], opponentName: "", opponentLogo: null, result: "W", score: "", values: { points, totalRebounds: 5, assists: 7 }, display: {},
   }));

@@ -90,7 +90,7 @@ export function InjuryReportPage() {
   }
 
 
-  const count = (statuses: InjuryStatus[]) => statuses.reduce((total, status) => total + (data?.counts[status] ?? 0), 0);
+  const count = (statuses: Array<InjuryStatus>) => statuses.reduce((total, status) => total + (data?.counts[status] ?? 0), 0);
   return (
     <section>
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">

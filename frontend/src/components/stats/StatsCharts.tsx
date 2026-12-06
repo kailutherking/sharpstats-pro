@@ -19,7 +19,7 @@ export interface TrendPoint {
 }
 
 /** Game-by-game bars coloured by whether they cleared the line, with a rolling 5-game average. */
-export function PropTrendChart({ points, line, direction, format, label }: { points: TrendPoint[]; line: number | null; direction: "over" | "under"; format: StatFormat; label: string }) {
+export function PropTrendChart({ points, line, direction, format, label }: { points: Array<TrendPoint>; line: number | null; direction: "over" | "under"; format: StatFormat; label: string }) {
   if (!points.some((point) => point.value !== null)) {return <EmptyState>No games logged in this window.</EmptyState>;}
   const hit = (value: number | null) => value !== null && line !== null && (direction === "over" ? value >= line : value <= line);
   return (

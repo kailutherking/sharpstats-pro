@@ -38,7 +38,7 @@ const TEAM_NOISE = new Set(["university", "univ", "the", "of"]);
  * "Florida St Seminoles" and "Florida State Seminoles" both become florida/state/seminoles,
  * while a leading "St." stays a saint ("St. John's", "Saint Mary's").
  */
-export function teamTokens(name: string): string[] {
+export function teamTokens(name: string): Array<string> {
   const words = name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\(.*?\)/g, " ").replace(/&/g, " and ").replace(/['’.]/g, "")
     .split(/[^a-z0-9]+/).filter(Boolean);
   return words.map((word, index) => word === "saint" ? "st" : word === "st" && index > 0 ? "state" : word).filter((word) => !TEAM_NOISE.has(word));
@@ -121,9 +121,9 @@ export function gradeGameLeg(leg: GradableLeg, score: FinalScore): LegGrade | nu
 
 type Box = Record<string, number | null>;
 const pick = (key: string) => (box: Box) => box[key] ?? null;
-const add = (...keys: string[]) => (box: Box) => {
+const add = (...keys: Array<string>) => (box: Box) => {
   const parts = keys.map((key) => box[key]);
-  return parts.some((part) => part === null || part === undefined) ? null : (parts as number[]).reduce((a, b) => a + b, 0);
+  return parts.some((part) => part === null || part === undefined) ? null : (parts as Array<number>).reduce((a, b) => a + b, 0);
 };
 const doubles = (box: Box) => ["points", "rebounds", "assists", "steals", "blocks"].filter((key) => (box[key] ?? 0) >= 10).length;
 
@@ -167,7 +167,7 @@ export function toAmerican(decimal: number): number {
 }
 
 /** Parlay price: the product of its legs' decimal odds. */
-export function combineDecimal(decimals: number[]): number {
+export function combineDecimal(decimals: Array<number>): number {
   return decimals.reduce((total, decimal) => total * decimal, 1);
 }
 

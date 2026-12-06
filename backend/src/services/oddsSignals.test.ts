@@ -24,7 +24,7 @@ function opened(quote: RawQuote, openAmerican: number, openPoint: number | null 
   }];
 }
 
-function run(quotes: RawQuote[], states: Array<[string, LineState]>) {
+function run(quotes: Array<RawQuote>, states: Array<[string, LineState]>) {
   return aggregate({ games: new Map([["g1", game]]), quotes, lineStates: new Map(states), signals: noSignals, sharpBook: null });
 }
 

@@ -11,7 +11,7 @@ import { EmptyState, inputClass, LoadingBlock, Panel, Segmented, StatTile, thCla
 
 const HISTORY_PREFERENCE = ["avgPoints", "passingYards", "rushingYards", "receivingYards", "totalTackles", "homeRuns", "OPS", "ERA", "strikeouts", "points", "savePct"];
 
-function guessFormat(key: string, values: number[]): StatFormat {
+function guessFormat(key: string, values: Array<number>): StatFormat {
   if (/^(ERA|WHIP|avgGoalsAgainst)$/.test(key)) {return "dec2";}
   if (key === "innings") {return "innings";}
   if (/(Pct|^avg$|^OPS$|onBase|slug)/i.test(key) && values.every((value) => value <= 1.5)) {return "rate3";}
@@ -37,7 +37,7 @@ function HitCell({ hits, games }: { hits: number; games: number }) {
 }
 
 /** Prop research table. Lines start at the milestone nearest the recent median and can be edited. */
-function PropResearch({ metrics, unit, lines, setLine }: { metrics: PropMetric[]; unit: string; lines: Record<string, number>; setLine: (key: string, value: number) => void }) {
+function PropResearch({ metrics, unit, lines, setLine }: { metrics: Array<PropMetric>; unit: string; lines: Record<string, number>; setLine: (key: string, value: number) => void }) {
   if (!metrics.length) {return <EmptyState>No prop-relevant stats are logged for this player yet.</EmptyState>;}
   return (
     <div className="overflow-x-auto">
@@ -99,7 +99,7 @@ function PropResearch({ metrics, unit, lines, setLine }: { metrics: PropMetric[]
   );
 }
 
-function SplitTable({ rows, metrics, firstLabel }: { rows: PlayerProfile["splits"]["homeAway"]; metrics: PropMetric[]; firstLabel: string }) {
+function SplitTable({ rows, metrics, firstLabel }: { rows: PlayerProfile["splits"]["homeAway"]; metrics: Array<PropMetric>; firstLabel: string }) {
   if (!rows.length) {return <EmptyState>No games in this window.</EmptyState>;}
   return (
     <div className="overflow-x-auto">
@@ -224,7 +224,7 @@ export function PlayerProfileView({ league, playerId, window, onWindow, isFavori
       <div className="flex flex-wrap items-center justify-between gap-3">
         {back}
         <div className="mb-4 flex flex-wrap items-center gap-2">
-          <Segmented label="Season window" value={window} onChange={onWindow} options={(Object.keys(WINDOW_LABELS) as StatsWindow[]).map((key) => ({ value: key, label: WINDOW_LABELS[key] }))} />
+          <Segmented label="Season window" value={window} onChange={onWindow} options={(Object.keys(WINDOW_LABELS) as Array<StatsWindow>).map((key) => ({ value: key, label: WINDOW_LABELS[key] }))} />
         </div>
       </div>
       <PlayerProfileCard

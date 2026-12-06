@@ -33,7 +33,7 @@ const GamesOfDayPage = lazy(() => import("./pages/GamesOfDayPage").then((module)
 const LiveGamesScreen = lazy(() => import("./pages/LiveGamesPage").then((module) => ({ default: module.LiveGamesScreen })));
 
 type Page = "Overview" | "Make A Bet" | "Analytics" | "Community" | "Research" | "Odds screen" | "Stats" | "Injury report" | "Games of the Day" | "Live games" | "Market lab" | "Parlay builder" | "Pick analysis" | "Bankroll" | "Settings";
-const navigation: { name: Page; icon: typeof LayoutDashboard; section: string }[] = [
+const navigation: Array<{ name: Page; icon: typeof LayoutDashboard; section: string }> = [
   { name: "Overview", icon: LayoutDashboard, section: "WORKSPACE" },
   { name: "Make A Bet", icon: FileSpreadsheet, section: "WORKSPACE" },
   { name: "Analytics", icon: BarChart3, section: "WORKSPACE" },
@@ -50,7 +50,7 @@ const navigation: { name: Page; icon: typeof LayoutDashboard; section: string }[
   { name: "Bankroll", icon: Wallet, section: "TOOLS" },
   { name: "Settings", icon: Settings2, section: "TOOLS" },
 ];
-const LEAGUES: League[] = ["nba", "nfl", "mlb", "nhl", "ncaab"];
+const LEAGUES: Array<League> = ["nba", "nfl", "mlb", "nhl", "ncaab"];
 const currency = (value: number | string) => `${Number(value) < 0 ? "-" : ""}$${Math.abs(Number(value) || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const percent = (value: number) => `${value >= 0 ? "+" : ""}${value.toFixed(1)}%`;
 const THEME_KEY = "sharpstats:theme";
@@ -261,7 +261,7 @@ function useGamesToday() {
 }
 
 function Overview({ name, summary, bets, rewards, growth, onGo, onTail, onProfile, onProfileBadges }: {
-  name: string; summary: Summary | null; bets: Bet[]; rewards: ReturnType<typeof useRewards>["data"]; growth: number;
+  name: string; summary: Summary | null; bets: Array<Bet>; rewards: ReturnType<typeof useRewards>["data"]; growth: number;
   onGo: (page: string) => void; onTail: (post: PostView) => void; onProfile: (handle: string) => void; onProfileBadges: () => void;
 }) {
   const games = useGamesToday();
@@ -409,7 +409,7 @@ function BankrollPage({ summary, refresh }: { summary: Summary | null; refresh: 
   </section>;
 }
 
-const HELP_TOPICS: { page: Page; title: string; body: string }[] = [
+const HELP_TOPICS: Array<{ page: Page; title: string; body: string }> = [
   { page: "Games of the Day", title: "Games of the Day", body: "Each league's best game and best bets (overall, underdog, total, player prop, same game parlay) from live odds, stats, injuries and line movement." },
   { page: "Research", title: "Research objectives and credits", body: "Six daily objectives that follow a pre-game workflow. Each research action earns credits for your Research Bankroll and XP toward your research level." },
   { page: "Make A Bet", title: "Test your reads", body: "Tap a real line to add it to the slip, set a stake and confirm. Bets are graded automatically from final scores." },
@@ -514,7 +514,7 @@ function ResearchShortcuts({ onGo }: { onGo: (page: string) => void }) {
 
 function SettingsPage({ user, onUpdated, onResetBankroll, onResetAll }: { user: User | null; onUpdated: (user: User) => void; onResetBankroll: () => void; onResetAll: () => void }) {
   const [name, setName] = useState(user?.username ?? "");
-  const [books, setBooks] = useState<{ id: number; name: string; favorite: boolean }[]>([]);
+  const [books, setBooks] = useState<Array<{ id: number; name: string; favorite: boolean }>>([]);
   const [message, setMessage] = useState("");
   // The profile can load after this page opens.
   useEffect(() => { if (user) {setName((current) => current || user.username);} }, [user]);

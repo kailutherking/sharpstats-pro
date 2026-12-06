@@ -20,7 +20,7 @@ function impliedFromAmerican(value: number): number {
 }
 
 /** Drawer with the price history of one selection across books, plus open / current / peak / low per book. */
-export function LineHistoryDrawer({ sport, selection, books, onClose }: { sport: OddsSport; selection: Selection; books: BookInfo[]; onClose: () => void }) {
+export function LineHistoryDrawer({ sport, selection, books, onClose }: { sport: OddsSport; selection: Selection; books: Array<BookInfo>; onClose: () => void }) {
   const history = useQuery({ queryKey: ["odds-history", sport, selection.id], queryFn: () => api.oddsHistory(sport, selection.id), refetchInterval: 30_000 });
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") {onClose();} };
@@ -156,7 +156,7 @@ function Tile({ label, value, sub }: { label: string; value: string; sub?: strin
 }
 
 /** Movement tab: biggest movers since open, steam and sharp flags, and the live movement feed. */
-export function MovementView({ data, books, onOpen, loading }: { data: MovementData | undefined; books: BookInfo[]; onOpen: (selectionId: string) => void; loading: boolean }) {
+export function MovementView({ data, books, onOpen, loading }: { data: MovementData | undefined; books: Array<BookInfo>; onOpen: (selectionId: string) => void; loading: boolean }) {
   if (loading && !data) {return <LoadingBlock label="Loading line movement…" />;}
   if (!data) {return <Panel><EmptyState>Line movement is unavailable right now.</EmptyState></Panel>;}
   return (

@@ -14,7 +14,7 @@ const GROUPS: Array<{ value: MarketCategory | "all"; label: string }> = [
 ];
 
 /** Every market for one game: full game, halves/quarters/periods, team totals, alternates and props. */
-export function GameDrawer({ sport, gameId, books, keyless, onClose, onHistory }: { sport: OddsSport; gameId: string; books: BookInfo[]; keyless: boolean; onClose: () => void; onHistory: (selection: Selection) => void }) {
+export function GameDrawer({ sport, gameId, books, keyless, onClose, onHistory }: { sport: OddsSport; gameId: string; books: Array<BookInfo>; keyless: boolean; onClose: () => void; onHistory: (selection: Selection) => void }) {
   const [group, setGroup] = useState<MarketCategory | "all">("all");
   const detail = useQuery({
     queryKey: ["odds-game", sport, gameId, group === "prop"],

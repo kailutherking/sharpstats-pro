@@ -13,7 +13,7 @@ export interface MetricDef {
   direction: "asc" | "desc";
   season: (stats: Stats) => number | null;
   /** Recomputes the metric from a window of game-log rows (Last 10 games / Last 30 days). */
-  window?: (games: ProviderGame[]) => number | null;
+  window?: (games: Array<ProviderGame>) => number | null;
 }
 
 export interface PropStatDef {
@@ -23,7 +23,7 @@ export interface PropStatDef {
   format: StatFormat;
   value: (game: GameValues) => number | null;
   /** Common sportsbook milestone lines, ascending. */
-  lines: number[];
+  lines: Array<number>;
   /** "under" props count a hit when the value is at or below the line (e.g. earned runs allowed). */
   direction: "over" | "under";
 }
@@ -33,11 +33,11 @@ export interface PlayerGroupDef {
   label: string;
   includes: (athlete: ProviderAthlete) => boolean;
   primary: string;
-  columns: string[];
+  columns: Array<string>;
   gameLogCategory?: "batting" | "pitching";
   /** What one game-log row is called in insights. */
   unit: (athlete: Pick<ProviderAthlete, "position">) => "games" | "starts" | "appearances";
-  props: PropStatDef[];
+  props: Array<PropStatDef>;
 }
 
 export interface LeaderDef {
@@ -46,7 +46,7 @@ export interface LeaderDef {
   /** Season qualification, e.g. ESPN's qualified-player flag for rate stats. */
   qualify?: (athlete: ProviderAthlete) => boolean;
   /** Minimum sample inside a Last 10 / Last 30 window. */
-  windowQualify?: (games: ProviderGame[]) => boolean;
+  windowQualify?: (games: Array<ProviderGame>) => boolean;
 }
 
 export interface TeamContext {
@@ -69,54 +69,54 @@ export interface LeagueDefinition {
   league: League;
   name: string;
   metrics: Record<string, MetricDef>;
-  groups: PlayerGroupDef[];
-  leaders: LeaderDef[];
-  teamMetrics: TeamMetricDef[];
+  groups: Array<PlayerGroupDef>;
+  leaders: Array<LeaderDef>;
+  teamMetrics: Array<TeamMetricDef>;
   offenseMetric: string;
   defenseMetric: string;
   /** Team names/labels of advanced metrics the provider does not publish. */
-  unavailableMetrics: string[];
+  unavailableMetrics: Array<string>;
   conferenceLabel: string;
   pointsLabel: string;
 }
 
 const stat = (key: string) => (stats: Stats) => stats[key] ?? null;
-const valuesOf = (games: ProviderGame[], key: string) => games.map((game) => game.values[key]).filter((value): value is number => typeof value === "number");
-const sumG = (key: string) => (games: ProviderGame[]) => games.length ? valuesOf(games, key).reduce((sum, value) => sum + value, 0) : null;
-const avgG = (key: string) => (games: ProviderGame[]) => {
+const valuesOf = (games: Array<ProviderGame>, key: string) => games.map((game) => game.values[key]).filter((value): value is number => typeof value === "number");
+const sumG = (key: string) => (games: Array<ProviderGame>) => games.length ? valuesOf(games, key).reduce((sum, value) => sum + value, 0) : null;
+const avgG = (key: string) => (games: Array<ProviderGame>) => {
   const values = valuesOf(games, key);
   return values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null;
 };
-const total = (games: ProviderGame[], keys: string[]) => keys.reduce((sum, key) => sum + (valuesOf(games, key).reduce((a, b) => a + b, 0)), 0);
-const ratioG = (numerator: string[], denominator: string[], scale = 1) => (games: ProviderGame[]) => {
+const total = (games: Array<ProviderGame>, keys: Array<string>) => keys.reduce((sum, key) => sum + (valuesOf(games, key).reduce((a, b) => a + b, 0)), 0);
+const ratioG = (numerator: Array<string>, denominator: Array<string>, scale = 1) => (games: Array<ProviderGame>) => {
   const bottom = total(games, denominator);
   return bottom > 0 ? total(games, numerator) / bottom * scale : null;
 };
-const countG = (games: ProviderGame[]) => games.length;
+const countG = (games: Array<ProviderGame>) => games.length;
 const gameValue = (key: string) => (game: GameValues) => game[key] ?? null;
-const gameSum = (...keys: string[]) => (game: GameValues) => {
+const gameSum = (...keys: Array<string>) => (game: GameValues) => {
   const parts = keys.map((key) => game[key]);
-  return parts.some((part) => part === null || part === undefined) ? null : (parts as number[]).reduce((a, b) => a + b, 0);
+  return parts.some((part) => part === null || part === undefined) ? null : (parts as Array<number>).reduce((a, b) => a + b, 0);
 };
 const always = () => "games" as const;
-const sumStats = (...keys: string[]) => (stats: Stats) => {
+const sumStats = (...keys: Array<string>) => (stats: Stats) => {
   const parts = keys.map((key) => stats[key]);
   return parts.every((part) => part === null || part === undefined) ? null : parts.reduce<number>((sum, part) => sum + (part ?? 0), 0);
 };
 const hasTag = (tag: string) => (athlete: ProviderAthlete) => athlete.tags.includes(tag);
-const minGames = (count: number) => (games: ProviderGame[]) => games.length >= count;
-const minTotal = (key: string, count: number) => (games: ProviderGame[]) => total(games, [key]) >= count;
+const minGames = (count: number) => (games: Array<ProviderGame>) => games.length >= count;
+const minTotal = (key: string, count: number) => (games: Array<ProviderGame>) => total(games, [key]) >= count;
 
 function metric(key: string, label: string, short: string, format: StatFormat, season: MetricDef["season"], window?: MetricDef["window"], direction: "asc" | "desc" = "desc"): MetricDef {
   return { key, label, short, format, direction, season, window };
 }
-function prop(key: string, label: string, short: string, value: PropStatDef["value"], lines: number[], format: StatFormat = "dec1", direction: "over" | "under" = "over"): PropStatDef {
+function prop(key: string, label: string, short: string, value: PropStatDef["value"], lines: Array<number>, format: StatFormat = "dec1", direction: "over" | "under" = "over"): PropStatDef {
   return { key, label, short, format, value, lines, direction };
 }
-const index = (metrics: MetricDef[]) => Object.fromEntries(metrics.map((item) => [item.key, item]));
+const index = (metrics: Array<MetricDef>) => Object.fromEntries(metrics.map((item) => [item.key, item]));
 
 /* NFL passer rating from game totals. */
-function passerRating(games: ProviderGame[]): number | null {
+function passerRating(games: Array<ProviderGame>): number | null {
   const attempts = total(games, ["passingAttempts"]);
   if (!attempts) {return null;}
   const clamp = (value: number) => Math.max(0, Math.min(2.375, value));
@@ -131,16 +131,16 @@ const totalBases = (game: GameValues) => {
   if ([hits, doubles, triples, homeRuns].some((value) => value === null || value === undefined)) {return null;}
   return hits! + doubles! + 2 * triples! + 3 * homeRuns!;
 };
-function slugging(games: ProviderGame[]) {
+function slugging(games: Array<ProviderGame>) {
   const atBats = total(games, ["atBats"]);
   if (!atBats) {return null;}
   return games.reduce((sum, game) => sum + (totalBases(game.values) ?? 0), 0) / atBats;
 }
-function onBase(games: ProviderGame[]) {
+function onBase(games: Array<ProviderGame>) {
   const denominator = total(games, ["atBats", "walks", "hitByPitch"]);
   return denominator ? total(games, ["hits", "walks", "hitByPitch"]) / denominator : null;
 }
-const pitchingRate = (numerator: string[], scale: number) => (games: ProviderGame[]) => {
+const pitchingRate = (numerator: Array<string>, scale: number) => (games: Array<ProviderGame>) => {
   const innings = total(games, ["innings"]);
   return innings > 0 ? total(games, numerator) / innings * scale : null;
 };
@@ -555,11 +555,11 @@ function reboundPct(context: TeamContext, kind: "offensive" | "total") {
   const oppReb = opponent["general.avgRebounds"];
   return reb === null || reb === undefined || oppReb === null || oppReb === undefined ? null : ratio(reb, reb + oppReb);
 }
-const windowEfg = (games: ProviderGame[]) => {
+const windowEfg = (games: Array<ProviderGame>) => {
   const attempts = total(games, ["fieldGoalsAttempted"]);
   return attempts > 0 ? (total(games, ["fieldGoalsMade"]) + 0.5 * total(games, ["threePointFieldGoalsMade"])) / attempts * 100 : null;
 };
-const windowTs = (games: ProviderGame[]) => {
+const windowTs = (games: Array<ProviderGame>) => {
   const bottom = 2 * (total(games, ["fieldGoalsAttempted"]) + 0.44 * total(games, ["freeThrowsAttempted"]));
   return bottom > 0 ? total(games, ["points"]) / bottom * 100 : null;
 };

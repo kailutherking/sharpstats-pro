@@ -50,7 +50,7 @@ export type SlipLegInput =
 
 export interface SlipInput {
   mode: "single" | "parlay";
-  legs: SlipLegInput[];
+  legs: Array<SlipLegInput>;
   /** Parlay stake. Singles carry their own stake per leg. */
   stake?: number;
   /** Place at the current price when it moved since the slip was built. */
@@ -102,7 +102,7 @@ export interface PricedWager {
   evPct: number | null;
   units: number;
   riskPct: number;
-  legs: PricedLeg[];
+  legs: Array<PricedLeg>;
 }
 
 export interface BankrollOverview {
@@ -123,15 +123,15 @@ export interface BankrollOverview {
 export interface SlipQuote {
   mode: "single" | "parlay";
   slipType: "single" | "parlay" | "sgp";
-  wagers: PricedWager[];
+  wagers: Array<PricedWager>;
   totalStake: number;
   totalPayout: number;
   bankroll: BankrollOverview;
   availableAfter: number;
   oddsChanged: boolean;
   /** Reasons the slip cannot be placed as it stands (empty when it is ready). */
-  problems: string[];
-  notes: string[];
+  problems: Array<string>;
+  notes: Array<string>;
 }
 
 const BET_TYPE_LABEL: Record<BetType, string> = {
@@ -280,7 +280,7 @@ async function priceFutureLeg(input: Extract<SlipLegInput, { kind: "future" }>, 
   };
 }
 
-function wagerFrom(legs: PricedLeg[], stake: number, bankroll: BankrollOverview, slipType: "single" | "parlay" | "sgp"): PricedWager {
+function wagerFrom(legs: Array<PricedLeg>, stake: number, bankroll: BankrollOverview, slipType: "single" | "parlay" | "sgp"): PricedWager {
   const decimal = combineDecimal(legs.map((leg) => leg.decimal));
   const first = legs[0];
   const fair = legs.every((leg) => leg.fairProbability !== null) ? legs.reduce((total, leg) => total * leg.fairProbability!, 1) : null;
@@ -315,13 +315,13 @@ export async function quoteSlip(userId: number, input: SlipInput, db: Queryable 
   const conferenceOf = input.legs.some((leg) => leg.kind === "market" && leg.sport === "ncaab") ? await conferenceLookup() : () => "";
   const legs = await Promise.all(input.legs.map((leg, index) => leg.kind === "future" ? priceFutureLeg(leg, index) : priceMarketLeg(leg, index, conferenceOf)));
   const bankroll = await bankrollOverview(userId, db, lock);
-  const problems: string[] = [];
-  const notes: string[] = [];
+  const problems: Array<string> = [];
+  const notes: Array<string> = [];
   const keys = legs.map((leg) => `${leg.gameId}|${leg.marketKey}|${leg.participant}|${leg.selection}|${leg.point ?? ""}`);
   if (new Set(keys).size !== keys.length) {problems.push("The same selection is on the slip twice.");}
 
   let slipType: SlipQuote["slipType"] = "single";
-  let wagers: PricedWager[];
+  let wagers: Array<PricedWager>;
   if (input.mode === "parlay") {
     const games = new Set(legs.map((leg) => leg.gameId));
     slipType = games.size < legs.length ? "sgp" : "parlay";
@@ -359,7 +359,7 @@ export async function quoteSlip(userId: number, input: SlipInput, db: Queryable 
 
 /* ---------- Placement ---------- */
 
-export interface PlacedSlip { slipId: string; wagerIds: string[]; betIds: number[]; quote: SlipQuote; bankroll: BankrollOverview }
+export interface PlacedSlip { slipId: string; wagerIds: Array<string>; betIds: Array<number>; quote: SlipQuote; bankroll: BankrollOverview }
 
 export async function placeSlip(userId: number, input: SlipInput): Promise<PlacedSlip> {
   const client = await pool.connect();
@@ -377,8 +377,8 @@ export async function placeSlip(userId: number, input: SlipInput): Promise<Place
       [userId, quote.slipType, quote.wagers.length, legCount, quote.totalStake, quote.totalPayout],
     );
     const slipId = slip.rows[0].id;
-    const wagerIds: string[] = [];
-    const betIds: number[] = [];
+    const wagerIds: Array<string> = [];
+    const betIds: Array<number> = [];
     for (const wager of quote.wagers) {
       const single = wager.legs.length === 1 ? wager.legs[0] : null;
       const label = SPORT_CONFIG[wager.sport].label;
@@ -442,7 +442,7 @@ interface WagerRow {
 
 const numberOrNull = (value: string | number | null) => (value === null ? null : Number(value));
 
-function wagerView(row: WagerRow, legs: LegRow[]) {
+function wagerView(row: WagerRow, legs: Array<LegRow>) {
   const mine = legs.filter((leg) => leg.sim_bet_id === row.id).sort((a, b) => a.leg_index - b.leg_index);
   const starts = mine.map((leg) => leg.commence_time?.getTime()).filter((time): time is number => typeof time === "number");
   const firstStart = starts.length ? Math.min(...starts) : null;
@@ -487,7 +487,7 @@ function wagerView(row: WagerRow, legs: LegRow[]) {
 }
 export type WagerView = ReturnType<typeof wagerView>;
 
-async function loadWagers(where: string, params: unknown[], db: Queryable = pool): Promise<WagerView[]> {
+async function loadWagers(where: string, params: Array<unknown>, db: Queryable = pool): Promise<Array<WagerView>> {
   const wagers = await db.query<WagerRow>(`SELECT * FROM simulated_bets s WHERE ${where}`, params);
   if (!wagers.rows.length) {return [];}
   const legs = await db.query<LegRow>("SELECT * FROM simulated_bet_legs WHERE sim_bet_id = ANY($1::bigint[])", [wagers.rows.map((row) => row.id)]);
@@ -501,7 +501,7 @@ export async function listOpenWagers(userId: number) {
 
 export async function listWagerHistory(userId: number, filters: { status?: "open" | "settled" | WagerStatus; sport?: string; limit?: number } = {}) {
   const status = filters.status === "settled" ? "s.status <> 'open'" : filters.status ? "s.status = $3" : "TRUE";
-  const params: unknown[] = [userId, filters.sport ?? null];
+  const params: Array<unknown> = [userId, filters.sport ?? null];
   if (filters.status && filters.status !== "settled") {params.push(filters.status);}
   const limit = Math.min(500, Math.max(1, filters.limit ?? 100));
   return { wagers: await loadWagers(`s.user_id=$1 AND ($2::text IS NULL OR s.sport=$2) AND ${status} ORDER BY COALESCE(s.settled_at, s.placed_at) DESC LIMIT ${limit}`, params) };
@@ -509,13 +509,13 @@ export async function listWagerHistory(userId: number, filters: { status?: "open
 
 /* ---------- Settlement ---------- */
 
-function closingDecimal(legs: LegRow[]): number | null {
+function closingDecimal(legs: Array<LegRow>): number | null {
   if (!legs.length || legs.some((leg) => leg.closing_american === null)) {return null;}
   return combineDecimal(legs.map((leg) => americanToDecimal(leg.closing_american!)));
 }
 
 /** Applies a settlement to the wager, its mirrored bet, the bankroll and the ledger. Runs inside a transaction. */
-async function applySettlement(client: PoolClient, wager: WagerRow, legs: LegRow[], settlement: Settlement, note: string): Promise<void> {
+async function applySettlement(client: PoolClient, wager: WagerRow, legs: Array<LegRow>, settlement: Settlement, note: string): Promise<void> {
   const closing = closingDecimal(legs);
   const clv = clvPct(Number(wager.odds_decimal), closing);
   const updated = await client.query(
@@ -535,7 +535,7 @@ async function applySettlement(client: PoolClient, wager: WagerRow, legs: LegRow
   else if (settlement.status !== "lost") {await recordTransaction(client, wager.user_id, "refund", settlement.payout, wager.id, `${settlement.status === "push" ? "Push" : "Void"}: ${wager.description}`);}
 }
 
-async function withWager<T>(userId: number, wagerId: string, work: (client: PoolClient, wager: WagerRow, legs: LegRow[]) => Promise<T>): Promise<T> {
+async function withWager<T>(userId: number, wagerId: string, work: (client: PoolClient, wager: WagerRow, legs: Array<LegRow>) => Promise<T>): Promise<T> {
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
@@ -592,7 +592,7 @@ function finalScore(game: ProviderLiveGame): FinalScore | null {
   return { home: game.home.score, away: game.away.score, homeLines: game.home.linescores, awayLines: game.away.linescores };
 }
 
-const isLeague = (sport: string): sport is League => (ODDS_SPORTS as string[]).includes(sport);
+const isLeague = (sport: string): sport is League => (ODDS_SPORTS as Array<string>).includes(sport);
 
 function scoreboard(league: League, date: string) {
   return cached(`sim:scoreboard:${league}:${date}`, 60_000, () => fetchScoreboardForDate(league, date)).then((result) => result.data);
@@ -614,7 +614,7 @@ async function findGame(leg: LegRow): Promise<ProviderLiveGame | null> {
   const mine = { home: leg.home_team, away: leg.away_team, start: leg.commence_time.getTime() };
   // The provider files a game under its US Eastern date; a rescheduled game can slip a day either way.
   for (const offset of [0, -1, 1]) {
-    const games = await scoreboard(leg.sport, easternDateOf(leg.commence_time.getTime() + offset * 86_400_000)).catch(() => [] as ProviderLiveGame[]);
+    const games = await scoreboard(leg.sport, easternDateOf(leg.commence_time.getTime() + offset * 86_400_000)).catch(() => [] as Array<ProviderLiveGame>);
     if (leg.espn_event_id) {
       const exact = games.find((game) => game.id === leg.espn_event_id);
       if (exact) {return exact;}

@@ -75,7 +75,7 @@ export function OddsPage() {
   const [propFilters, setPropFilters] = useState<PropFilterState>(EMPTY_PROP_FILTERS);
   const [arbTotal, setArbTotal] = useState(100);
   const [alertsMine, setAlertsMine] = useState(false);
-  const [toasts, setToasts] = useState<OddsAlert[]>([]);
+  const [toasts, setToasts] = useState<Array<OddsAlert>>([]);
   const [message, setMessage] = useState("");
   const [refreshing, setRefreshing] = useState(false);
   const invalidateTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -202,13 +202,13 @@ export function OddsPage() {
 
   async function toggleFavoriteBook(book: SportsbookRow) {
     if (book.id === null) {return;}
-    queryClient.setQueryData(["odds-sportsbooks"], (current: { mode: string; sportsbooks: SportsbookRow[] } | undefined) => current ? { ...current, sportsbooks: current.sportsbooks.map((item) => item.key === book.key ? { ...item, favorite: !book.favorite } : item) } : current);
+    queryClient.setQueryData(["odds-sportsbooks"], (current: { mode: string; sportsbooks: Array<SportsbookRow> } | undefined) => current ? { ...current, sportsbooks: current.sportsbooks.map((item) => item.key === book.key ? { ...item, favorite: !book.favorite } : item) } : current);
     try { await api.favorite(book.id, !book.favorite); } catch (error) { setMessage(error instanceof Error ? error.message : "Could not update favorite"); }
     void queryClient.invalidateQueries({ queryKey: ["odds-sportsbooks"] });
   }
 
   async function toggleFavorite(favorite: OddsFavorite, enabled: boolean) {
-    queryClient.setQueryData(["odds-favorites"], (current: { favorites: OddsFavorite[] } | undefined) => ({
+    queryClient.setQueryData(["odds-favorites"], (current: { favorites: Array<OddsFavorite> } | undefined) => ({
       favorites: enabled ? [favorite, ...(current?.favorites ?? [])] : (current?.favorites ?? []).filter((item) => !(item.kind === favorite.kind && item.itemKey === favorite.itemKey)),
     }));
     try { await api.setOddsFavorite(favorite, enabled); } catch (error) { setMessage(error instanceof Error ? error.message : "Could not update favorite"); }

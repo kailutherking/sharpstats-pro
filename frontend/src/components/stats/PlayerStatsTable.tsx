@@ -5,7 +5,7 @@ import { Avatar, CompareToggle, EmptyState, FavoriteButton, SortHeader, thClass 
 
 const PAGE_SIZE = 25;
 
-export function sortPlayers(players: PlayerRow[], key: string, direction: "asc" | "desc"): PlayerRow[] {
+export function sortPlayers(players: Array<PlayerRow>, key: string, direction: "asc" | "desc"): Array<PlayerRow> {
   return [...players].sort((a, b) => {
     if (key === "name") {return direction === "asc" ? a.name.localeCompare(b.name) : b.name.localeCompare(a.name);}
     const left = a.values[key];
@@ -18,14 +18,14 @@ export function sortPlayers(players: PlayerRow[], key: string, direction: "asc" 
 
 export function PlayerStatsTable({ group, players, favorites, onFavorite, compare, onCompare, onPlayer, showSample, onSorted }: {
   group: PlayerGroup;
-  players: PlayerRow[];
+  players: Array<PlayerRow>;
   favorites: Set<string>;
   onFavorite: (player: PlayerRow) => void;
-  compare: string[];
+  compare: Array<string>;
   onCompare: (id: string) => void;
   onPlayer: (id: string) => void;
   showSample: boolean;
-  onSorted?: (rows: PlayerRow[]) => void;
+  onSorted?: (rows: Array<PlayerRow>) => void;
 }) {
   const primary = group.columns.find((column) => column.key === group.primary);
   const [sort, setSort] = useState<{ key: string; direction: "asc" | "desc" }>({ key: group.primary, direction: primary?.direction ?? "desc" });

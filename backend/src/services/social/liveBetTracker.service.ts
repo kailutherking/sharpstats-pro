@@ -42,7 +42,7 @@ function evaluate(league: League, bet: BetRow, detail: Awaited<ReturnType<typeof
   return { ...base, player: null, current: margin, status, detail: `${pickTeam.abbr} ${pickTeam.score}-${other.score}${bet.market_key === "spreads" && line !== null ? ` (${line > 0 ? "+" : ""}${line})` : ""} · ${(game.statusDetail || game.status)}` };
 }
 
-async function pendingBetsFor(where: string, params: unknown[]): Promise<Array<BetRow & { league: string; espn_event_id: string }>> {
+async function pendingBetsFor(where: string, params: Array<unknown>): Promise<Array<BetRow & { league: string; espn_event_id: string }>> {
   const rows = await pool.query<BetRow & { league: string; espn_event_id: string }>(
     `SELECT b.id, b.user_id, b.event, b.selection, b.team_player, b.market_key, b.bet_type, b.line_value::text, b.odds::text, b.sportsbook, g.league, g.event_id AS espn_event_id
      FROM bets b JOIN games g ON g.odds_game_id=b.event_id
@@ -51,7 +51,7 @@ async function pendingBetsFor(where: string, params: unknown[]): Promise<Array<B
 }
 
 /** The signed-in user's pending bets on one live game, with live status. */
-export async function myLiveBets(userId: number, league: League, eventId: string): Promise<LiveBet[]> {
+export async function myLiveBets(userId: number, league: League, eventId: string): Promise<Array<LiveBet>> {
   const bets = await pendingBetsFor("b.user_id=$1 AND g.league=$2 AND g.event_id=$3", [userId, league, eventId]);
   if (!bets.length) {return [];}
   const detail = await detailCached(league, eventId);

@@ -21,7 +21,7 @@ const CORE_PATH = "basketball/leagues/mens-college-basketball";
 
 type Json = Record<string, unknown>;
 const obj = (value: unknown): Json => (value && typeof value === "object" && !Array.isArray(value) ? value as Json : {});
-const arr = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
+const arr = (value: unknown): Array<unknown> => (Array.isArray(value) ? value : []);
 const str = (value: unknown): string => (typeof value === "string" ? value.trim() : typeof value === "number" ? String(value) : "");
 
 async function fetchJson<T>(url: string, headers: Record<string, string> = {}): Promise<T> {
@@ -62,9 +62,9 @@ export interface Poll {
   season: number | null;
   updatedAt: string | null;
   source: string;
-  teams: RankedTeam[];
+  teams: Array<RankedTeam>;
   /** Teams receiving votes outside the top 25 (AP and Coaches). */
-  others: RankedTeam[];
+  others: Array<RankedTeam>;
 }
 
 function espnRank(raw: unknown): RankedTeam | null {
@@ -89,8 +89,8 @@ function espnRank(raw: unknown): RankedTeam | null {
   };
 }
 
-export function normalizeEspnPolls(payload: unknown): Poll[] {
-  const polls: Poll[] = [];
+export function normalizeEspnPolls(payload: unknown): Array<Poll> {
+  const polls: Array<Poll> = [];
   for (const raw of arr(obj(payload).rankings).map(obj)) {
     const type = str(raw.type).toLowerCase();
     const key: PollKey | null = type === "ap" ? "ap" : type === "usa" ? "coaches" : null;
@@ -112,7 +112,7 @@ export function normalizeEspnPolls(payload: unknown): Poll[] {
   return polls;
 }
 
-export async function fetchEspnPolls(): Promise<Poll[]> {
+export async function fetchEspnPolls(): Promise<Array<Poll>> {
   return normalizeEspnPolls(await fetchJson(`${SITE_API}/apis/site/v2/sports/${PATH}/rankings`));
 }
 
@@ -150,7 +150,7 @@ export async function fetchNetRankings(): Promise<Poll | null> {
 export const kenpomConfigured = () => Boolean(process.env.KENPOM_API_KEY?.trim());
 
 /** Reads a field regardless of the provider's key casing (TeamName, teamName, team_name). */
-function field(row: Json, ...names: string[]): unknown {
+function field(row: Json, ...names: Array<string>): unknown {
   const index = new Map(Object.keys(row).map((key) => [key.toLowerCase().replace(/_/g, ""), key]));
   for (const name of names) {
     const key = index.get(name.toLowerCase().replace(/_/g, ""));
@@ -213,7 +213,7 @@ export interface FutureMarket {
   /** Sportsbook key in the odds catalog. */
   book: string;
   bookName: string;
-  outcomes: FutureOutcome[];
+  outcomes: Array<FutureOutcome>;
 }
 
 const refId = (value: unknown, kind: "teams" | "athletes") => new RegExp(`/${kind}/(\\d+)`).exec(str(obj(value).$ref))?.[1] ?? null;
@@ -227,8 +227,8 @@ export function parseFutureName(name: string): { label: string; category: Future
   return { label: text, category: "award", conference: null };
 }
 
-export function normalizeFutures(payload: unknown, names: { team: (id: string) => string | null }): FutureMarket[] {
-  const markets: FutureMarket[] = [];
+export function normalizeFutures(payload: unknown, names: { team: (id: string) => string | null }): Array<FutureMarket> {
+  const markets: Array<FutureMarket> = [];
   for (const item of arr(obj(payload).items).map(obj)) {
     const parsed = parseFutureName(str(item.name));
     for (const future of arr(item.futures).map(obj)) {
@@ -247,11 +247,11 @@ export function normalizeFutures(payload: unknown, names: { team: (id: string) =
       markets.push({ id: str(item.id), name: parsed.label, category: parsed.category, conference: parsed.conference, book: provider.toLowerCase().replace(/[^a-z]/g, ""), bookName: provider, outcomes });
     }
   }
-  const order: FutureCategory[] = ["championship", "tournament", "conference", "award"];
+  const order: Array<FutureCategory> = ["championship", "tournament", "conference", "award"];
   return markets.sort((a, b) => order.indexOf(a.category) - order.indexOf(b.category) || a.name.localeCompare(b.name));
 }
 
-export async function fetchFutures(season: number, names: { team: (id: string) => string | null }): Promise<FutureMarket[]> {
+export async function fetchFutures(season: number, names: { team: (id: string) => string | null }): Promise<Array<FutureMarket>> {
   return normalizeFutures(await fetchJson(`${CORE_API}/v2/sports/${CORE_PATH}/seasons/${season}/futures?limit=200`), names);
 }
 

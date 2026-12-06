@@ -9,8 +9,8 @@ export interface BoardRow { selection: Selection; price: BookPrice; game: OddsGa
 type SortKey = "start" | "ev" | "arb" | "move" | "kelly" | "updated" | "market";
 const PAGE = 60;
 
-export function boardRows(selections: Selection[], games: Map<string, OddsGame>, mode: "best" | "all", book: string): BoardRow[] {
-  const rows: BoardRow[] = [];
+export function boardRows(selections: Array<Selection>, games: Map<string, OddsGame>, mode: "best" | "all", book: string): Array<BoardRow> {
+  const rows: Array<BoardRow> = [];
   for (const selection of selections) {
     const game = games.get(selection.gameId);
     const prices = book
@@ -21,7 +21,7 @@ export function boardRows(selections: Selection[], games: Map<string, OddsGame>,
   return rows;
 }
 
-function sortRows(rows: BoardRow[], key: SortKey, direction: "asc" | "desc"): BoardRow[] {
+function sortRows(rows: Array<BoardRow>, key: SortKey, direction: "asc" | "desc"): Array<BoardRow> {
   const value = (row: BoardRow): number | string => {
     switch (key) {
       case "start": return row.game?.commenceTime ?? "";
@@ -43,9 +43,9 @@ function sortRows(rows: BoardRow[], key: SortKey, direction: "asc" | "desc"): Bo
 }
 
 export function MarketBoard({ selections, games, books, sizing, bookFilter, onHistory, onSlip, onGame }: {
-  selections: Selection[];
+  selections: Array<Selection>;
   games: Map<string, OddsGame>;
-  books: BookInfo[];
+  books: Array<BookInfo>;
   sizing: Sizing | undefined;
   bookFilter: string;
   onHistory: (selection: Selection) => void;

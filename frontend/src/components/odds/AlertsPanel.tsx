@@ -25,11 +25,11 @@ const SEVERITY = { info: "border-line", notice: "border-[#34412a]", high: "borde
 const VALUE_HINT: Partial<Record<AlertType, string>> = { positive_ev: "Min EV % (e.g. 3)", arbitrage: "Min profit % (e.g. 1)", line_move: "Min implied move % (e.g. 3)", best_price: "Min edge vs avg %" };
 
 export function AlertsPanel({ alerts, rules, sport, markets, books, mine, onMine, onCreate, onToggle, onDelete, onOpen }: {
-  alerts: OddsAlert[];
-  rules: AlertRule[];
+  alerts: Array<OddsAlert>;
+  rules: Array<AlertRule>;
   sport: OddsSport;
-  markets: MarketInfo[];
-  books: BookInfo[];
+  markets: Array<MarketInfo>;
+  books: Array<BookInfo>;
   mine: boolean;
   onMine: (value: boolean) => void;
   onCreate: (rule: AlertRuleInput) => Promise<void>;
@@ -45,7 +45,7 @@ export function AlertsPanel({ alerts, rules, sport, markets, books, mine, onMine
   async function submit(event: FormEvent) {
     event.preventDefault();
     setError("");
-    const percentTypes: AlertType[] = ["positive_ev", "arbitrage", "line_move", "best_price"];
+    const percentTypes: Array<AlertType> = ["positive_ev", "arbitrage", "line_move", "best_price"];
     const raw = draft.minValue.trim() === "" ? null : Number(draft.minValue);
     if (raw !== null && !Number.isFinite(raw)) { setError("Enter a number for the threshold."); return; }
     try {
@@ -101,7 +101,7 @@ export function AlertsPanel({ alerts, rules, sport, markets, books, mine, onMine
             <input aria-label="Rule name" value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} placeholder="Rule name (optional)" maxLength={60} className={inputClass} />
             <div className="grid grid-cols-2 gap-2.5">
               <select aria-label="Alert type" value={draft.type} onChange={(event) => setDraft({ ...draft, type: event.target.value as AlertType })} className={inputClass}>
-                {(Object.keys(ALERT_LABELS) as AlertType[]).map((key) => <option key={key} value={key}>{ALERT_LABELS[key]}</option>)}
+                {(Object.keys(ALERT_LABELS) as Array<AlertType>).map((key) => <option key={key} value={key}>{ALERT_LABELS[key]}</option>)}
               </select>
               <select aria-label="Market" value={draft.market} onChange={(event) => setDraft({ ...draft, market: event.target.value })} className={inputClass}>
                 <option value="">Any market</option>

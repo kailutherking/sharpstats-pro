@@ -7,7 +7,7 @@ const KIND_LABELS: Record<SearchResult["kind"], string> = { game: "Game", team: 
 
 /** Global search across games, teams, players, props, markets and sportsbooks in every loaded league. */
 export function OddsSearch({ value, onChange, onPick }: { value: string; onChange: (value: string) => void; onPick: (result: SearchResult) => void }) {
-  const [results, setResults] = useState<SearchResult[]>([]);
+  const [results, setResults] = useState<Array<SearchResult>>([]);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const box = useRef<HTMLDivElement>(null);

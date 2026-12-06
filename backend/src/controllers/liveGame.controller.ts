@@ -7,7 +7,7 @@ import type { ProfileRequest } from "../types";
 import { getLiveGame, getLivePlayer, listLiveGames } from "../services/liveGame.service";
 import { NotFoundError } from "../services/stats.service";
 
-const leagueSchema = z.enum(LEAGUES as [League, ...League[]]).default("nba");
+const leagueSchema = z.enum(LEAGUES as [League, ...Array<League>]).default("nba");
 const idSchema = z.string().regex(/^\d{1,14}$/, "Invalid ID");
 const playerQuery = z.object({
   league: leagueSchema,

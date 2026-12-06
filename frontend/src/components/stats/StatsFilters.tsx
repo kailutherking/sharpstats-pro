@@ -22,7 +22,7 @@ export function StatsFilters({ data, value, onChange, showPosition = true }: { d
   return (
     <div className="flex flex-wrap items-center gap-2">
       <select aria-label="Season window" value={value.window} onChange={(event) => set("window", event.target.value as StatsWindow)} className={inputClass}>
-        {(Object.keys(WINDOW_LABELS) as StatsWindow[]).map((key) => <option key={key} value={key}>{WINDOW_LABELS[key]}</option>)}
+        {(Object.keys(WINDOW_LABELS) as Array<StatsWindow>).map((key) => <option key={key} value={key}>{WINDOW_LABELS[key]}</option>)}
       </select>
       <select aria-label={data?.conferenceLabel ?? "Conference"} value={value.conference} onChange={(event) => onChange({ ...value, conference: event.target.value, division: "", team: "" })} className={inputClass}>
         <option value="">All {(data?.conferenceLabel ?? "Conference").toLowerCase()}s</option>

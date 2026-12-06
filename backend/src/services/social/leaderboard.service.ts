@@ -18,7 +18,7 @@ export const MIN_PICKS: Record<LeaderPeriod, number> = { "7d": 5, "30d": 10, all
  * Leaderboards from shared, settled picks only (private bet tracker records never appear).
  * Units are at the odds and size each pick was shared with.
  */
-export async function leaderboard(viewerId: number, options: { metric: LeaderMetric; period: LeaderPeriod; scope: "global" | "following"; limit?: number }): Promise<{ rows: LeaderRow[]; minPicks: number; me: LeaderRow | null }> {
+export async function leaderboard(viewerId: number, options: { metric: LeaderMetric; period: LeaderPeriod; scope: "global" | "following"; limit?: number }): Promise<{ rows: Array<LeaderRow>; minPicks: number; me: LeaderRow | null }> {
   const minPicks = options.metric === "units" ? 3 : MIN_PICKS[options.period];
   const propFilter = options.metric === "props" ? "AND (p.market_key ~ '^(player_|batter_|pitcher_)' OR p.bet_type ILIKE '%prop%')" : "";
   const order = options.metric === "winrate" ? "win_rate DESC NULLS LAST, units DESC" : options.metric === "units" ? "units DESC" : "roi DESC NULLS LAST, units DESC";
@@ -41,7 +41,7 @@ export async function leaderboard(viewerId: number, options: { metric: LeaderMet
   );
   const key = `${options.metric}:${options.period}`;
   const previous = await previousRanks(options.metric, options.period);
-  const rows: LeaderRow[] = result.rows.map((row, index) => {
+  const rows: Array<LeaderRow> = result.rows.map((row, index) => {
     const roi = row.roi === null ? null : Math.round(Number(row.roi) * 10_000) / 10_000;
     const winRate = row.win_rate === null ? null : Math.round(Number(row.win_rate) * 10_000) / 10_000;
     const units = Math.round(Number(row.units) * 100) / 100;
@@ -64,7 +64,7 @@ async function previousRanks(metric: LeaderMetric, period: LeaderPeriod): Promis
 }
 
 /** Saves global ranks at most every 6 hours, so "rank change" compares against roughly a day ago. */
-async function snapshot(key: string, metric: LeaderMetric, period: LeaderPeriod, rows: LeaderRow[]): Promise<void> {
+async function snapshot(key: string, metric: LeaderMetric, period: LeaderPeriod, rows: Array<LeaderRow>): Promise<void> {
   await cached(`leaderboard:snapshot:${key}`, 6 * 3_600_000, async () => {
     if (!rows.length) {return true;}
     await pool.query(
@@ -80,7 +80,7 @@ async function snapshot(key: string, metric: LeaderMetric, period: LeaderPeriod,
 export interface BookRow { sportsbook: string; picks: number; wins: number; losses: number; units: number; roi: number | null; bettors: number }
 
 /** How shared picks have done by sportsbook (where the community's winners place bets). */
-export async function sportsbookLeaderboard(period: LeaderPeriod): Promise<BookRow[]> {
+export async function sportsbookLeaderboard(period: LeaderPeriod): Promise<Array<BookRow>> {
   const rows = await pool.query<{ sportsbook: string; picks: string; wins: string; losses: string; units: string; risked: string; bettors: string }>(
     `SELECT p.sportsbook, COUNT(*) AS picks, COUNT(*) FILTER (WHERE p.result='win') AS wins, COUNT(*) FILTER (WHERE p.result='loss') AS losses,
        COALESCE(SUM(p.result_units), 0) AS units, COALESCE(SUM(p.units) FILTER (WHERE p.result <> 'push'), 0) AS risked, COUNT(DISTINCT p.user_id) AS bettors

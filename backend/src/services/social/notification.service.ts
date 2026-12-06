@@ -24,7 +24,7 @@ export interface Notification {
 
 export interface NotificationDraft { userId: number; type: NotificationType; title: string; body?: string; link?: NotificationLink; dedupeKey?: string }
 
-export async function preferencesFor(userIds: number[]): Promise<Map<number, Record<NotificationType, boolean>>> {
+export async function preferencesFor(userIds: Array<number>): Promise<Map<number, Record<NotificationType, boolean>>> {
   const map = new Map<number, Record<NotificationType, boolean>>(userIds.map((id) => [id, { ...DEFAULT_PREFERENCES }]));
   if (!userIds.length) {return map;}
   const rows = await pool.query<{ user_id: number; notifications: Partial<Record<NotificationType, boolean>> }>(
@@ -35,7 +35,7 @@ export async function preferencesFor(userIds: number[]): Promise<Map<number, Rec
 }
 
 /** Creates notifications (respecting each user's switches and dedupe keys) and pushes them live. */
-export async function notify(drafts: NotificationDraft[]): Promise<Notification[]> {
+export async function notify(drafts: Array<NotificationDraft>): Promise<Array<Notification>> {
   if (!drafts.length) {return [];}
   try {
     const prefs = await preferencesFor([...new Set(drafts.map((draft) => draft.userId))]);
@@ -70,7 +70,7 @@ export async function listNotifications(userId: number, options: { limit: number
   return { notifications: rows.rows.map(fromRow), unread: Number(unread.rows[0]?.count ?? 0) };
 }
 
-export async function markRead(userId: number, ids: number[] | "all"): Promise<number> {
+export async function markRead(userId: number, ids: Array<number> | "all"): Promise<number> {
   const result = ids === "all"
     ? await pool.query("UPDATE notifications SET read_at=NOW() WHERE user_id=$1 AND read_at IS NULL", [userId])
     : await pool.query("UPDATE notifications SET read_at=NOW() WHERE user_id=$1 AND id = ANY($2::bigint[]) AND read_at IS NULL", [userId, ids]);

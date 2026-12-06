@@ -20,7 +20,7 @@ function Metric({ icon, label, value, note, tone = "lime", onClick }: { icon: Re
   );
 }
 
-export function OddsDashboard({ metrics, books, onOpen }: { metrics: BoardMetrics; books: BookInfo[]; onOpen: (tab: "board" | "ev" | "arbitrage" | "movement" | "shop") => void }) {
+export function OddsDashboard({ metrics, books, onOpen }: { metrics: BoardMetrics; books: Array<BookInfo>; onOpen: (tab: "board" | "ev" | "arbitrage" | "movement" | "shop") => void }) {
   const best = metrics.bestAvailable;
   return (
     <div className="mb-4 grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-4">

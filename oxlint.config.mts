@@ -32,7 +32,6 @@ export default defineConfig({
     "react/purity": "off",
     "react/refs": "off",
     "react/set-state-in-effect": "off",
-    "typescript/array-type": "off",
     "typescript/consistent-type-imports": "off",
     "typescript/no-misused-promises": "off",
     "typescript/no-misused-spread": "off",

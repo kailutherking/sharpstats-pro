@@ -60,7 +60,7 @@ export interface Objective { key: string; title: string; description: string; ki
  * Daily research objectives: the workflow of a pre-game research session. Progress counts distinct
  * items (games, teams, props) researched today. Completing all six adds a session bonus.
  */
-export const OBJECTIVES: Objective[] = [
+export const OBJECTIVES: Array<Objective> = [
   { key: "injury_review", title: "Review the injury report", description: "Check who's out and how much it moves each team.", kind: "injury_view", target: 1, reward: 25 },
   { key: "line_movement", title: "Analyze line movement", description: "Open Line movement, or a market's price history, on the Odds screen.", kind: "line_movement", target: 1, reward: 25 },
   { key: "book_compare_3", title: "Compare sportsbook prices on 3 games", description: "Open a game on the Odds screen to see every book's price side by side.", kind: "book_compare", target: 3, reward: 50 },
@@ -105,7 +105,7 @@ export function objectiveProgress(objective: Pick<Objective, "target">, distinct
 }
 
 /** Consecutive research days ending today or yesterday (a streak survives until today's research). */
-export function streakFrom(days: string[], today: string): number {
+export function streakFrom(days: Array<string>, today: string): number {
   const set = new Set(days);
   const step = (day: string) => rewardDay(new Date(Date.parse(`${day}T12:00:00Z`) - 86_400_000));
   let cursor = set.has(today) ? today : step(today);
@@ -156,14 +156,14 @@ async function bonus(client: PoolClient, userId: number, kind: "mission" | "stre
  * Records one research activity and pays its reward (and any mission it completes).
  * Returns what was awarded, or null when this activity was already counted today.
  */
-export async function recordActivity(userId: number, kind: RewardKind, ref: string, details: { league?: string | null; label?: string } = {}): Promise<RewardAward[] | null> {
+export async function recordActivity(userId: number, kind: RewardKind, ref: string, details: { league?: string | null; label?: string } = {}): Promise<Array<RewardAward> | null> {
   const rule = REWARD_RULES[kind];
   const day = rewardDay();
   const cleanRef = ref.trim().slice(0, 160);
   if (alreadySeen(`${userId}|${kind}|${day}|${cleanRef}`)) {return null;}
   const label = (details.label?.trim() || rule.label).slice(0, 200);
   const client = await pool.connect();
-  const awards: RewardAward[] = [];
+  const awards: Array<RewardAward> = [];
   try {
     await client.query("BEGIN");
     await client.query("SELECT pg_advisory_xact_lock($1, $2)", [LOCK_NAMESPACE, userId]);

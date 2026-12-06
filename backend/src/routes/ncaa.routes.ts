@@ -12,7 +12,7 @@ const router = Router();
 router.use(requireProfile);
 
 const text = (max: number) => z.string().trim().min(1).max(max).optional();
-const windowSchema = z.enum(STATS_WINDOWS as [StatsWindow, ...StatsWindow[]]).default("season");
+const windowSchema = z.enum(STATS_WINDOWS as [StatsWindow, ...Array<StatsWindow>]).default("season");
 const flag = z.enum(["true", "false"]).optional().transform((value) => value === "true");
 
 function fail(error: unknown, res: Response, next: NextFunction) {

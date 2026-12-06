@@ -116,7 +116,7 @@ export function projectGame(league: League, home: TeamInput, away: TeamInput): G
 
 export interface MarketCalibration { scale: number; totalOffset: number; games: number }
 
-const median = (values: number[]) => {
+const median = (values: Array<number>) => {
   const sorted = [...values].sort((a, b) => a - b);
   const mid = Math.floor(sorted.length / 2);
   return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
@@ -184,7 +184,7 @@ export interface PropProjection { projection: number; sigma: number; overProbabi
  * Player prop projection from real game logs: last-5 average, last-10 average and season average
  * (whichever exist), with spread from the recent games.
  */
-export function projectProp(input: { recent: number[]; averageL10: number | null; averageSeason: number | null; line: number }): PropProjection | null {
+export function projectProp(input: { recent: Array<number>; averageL10: number | null; averageSeason: number | null; line: number }): PropProjection | null {
   const last5 = input.recent.slice(0, 5);
   const parts: Array<[number | null, number]> = [
     [last5.length >= 3 ? last5.reduce((a, b) => a + b, 0) / last5.length : null, 0.3],

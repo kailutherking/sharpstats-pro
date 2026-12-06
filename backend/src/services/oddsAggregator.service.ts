@@ -80,7 +80,7 @@ export interface Selection {
   participant: string;
   point: number | null;
   label: string;
-  books: BookPrice[];
+  books: Array<BookPrice>;
   best: { book: string; american: number; decimal: number } | null;
   /** Lowest comparable price on this side, for line-shopping spread. */
   worst: { book: string; american: number; decimal: number } | null;
@@ -116,15 +116,15 @@ export interface ArbitrageOpportunity {
   participant: string;
   profitPct: number;
   guaranteedReturn: number;
-  legs: ArbitrageLeg[];
-  books: string[];
+  legs: Array<ArbitrageLeg>;
+  books: Array<string>;
   rating: "strong" | "solid" | "thin";
   oldestLegAt: string;
 }
 
 export interface AggregateInput {
   games: Map<string, OddsGame>;
-  quotes: RawQuote[];
+  quotes: Array<RawQuote>;
   lineStates: Map<string, LineState>;
   signals: (sideId: string) => SideSignals;
   sharpBook: string | null;
@@ -246,9 +246,9 @@ function fallbackDef(market: string): MarketDef {
  * line, the best and average price, a no-vig fair probability (sharp reference book when it hangs
  * the main line, otherwise the consensus of every priced book), EV/Kelly per price and arbitrage.
  */
-export function aggregate(input: AggregateInput): { selections: Selection[]; arbitrage: ArbitrageOpportunity[] } {
+export function aggregate(input: AggregateInput): { selections: Array<Selection>; arbitrage: Array<ArbitrageOpportunity> } {
   const now = input.now ?? Date.now();
-  const pairs = new Map<string, { def: MarketDef; game: OddsGame | undefined; quotes: RawQuote[] }>();
+  const pairs = new Map<string, { def: MarketDef; game: OddsGame | undefined; quotes: Array<RawQuote> }>();
   for (const quote of input.quotes) {
     const game = input.games.get(quote.gameId);
     const def = marketDef(quote.sport, quote.market) ?? fallbackDef(quote.market);
@@ -259,8 +259,8 @@ export function aggregate(input: AggregateInput): { selections: Selection[]; arb
     pairs.set(pairKey, entry);
   }
 
-  const selections: Selection[] = [];
-  const arbitrage: ArbitrageOpportunity[] = [];
+  const selections: Array<Selection> = [];
+  const arbitrage: Array<ArbitrageOpportunity> = [];
 
   for (const [pairId, { def, game, quotes }] of pairs) {
     const priced = quotes.filter((quote) => isPricedBook(quote.book));
@@ -277,7 +277,7 @@ export function aggregate(input: AggregateInput): { selections: Selection[]; arb
       if (!existing || quote.decimal > existing.decimal) {book.set(quote.selection, quote);}
       byBook.set(quote.book, book);
     }
-    const fairBySide = new Map<string, number[]>();
+    const fairBySide = new Map<string, Array<number>>();
     let sharpFair: Map<string, number> | null = null;
     if (sides.length >= 2) {
       for (const [book, sideQuotes] of byBook) {
@@ -292,7 +292,7 @@ export function aggregate(input: AggregateInput): { selections: Selection[]; arb
     const consensusBooks = Math.max(0, ...[...fairBySide.values()].map((values) => values.length));
     const sharpName = input.sharpBook ? bookByKey(input.sharpBook)?.name ?? input.sharpBook : "";
 
-    const sideSelections: Selection[] = [];
+    const sideSelections: Array<Selection> = [];
     for (const side of sides) {
       const sideQuotes = quotes.filter((quote) => quote.selection === side);
       const participant = sideQuotes[0].participant;
@@ -306,7 +306,7 @@ export function aggregate(input: AggregateInput): { selections: Selection[]; arb
           : null;
       const trusted = fair !== null && (fair.source === "sharp" || fair.books >= 2);
 
-      const books: BookPrice[] = sideQuotes
+      const books: Array<BookPrice> = sideQuotes
         .filter((quote) => bookByKey(quote.book)?.kind !== "reference" || quote.book === input.sharpBook)
         .map((quote) => {
           const state = input.lineStates.get(lineId(quote, def.category));

@@ -9,7 +9,7 @@ import { TeamScoringChart } from "./StatsCharts";
 import { Avatar, EmptyState, LoadingBlock, Panel, StatTile, thClass } from "./StatsUi";
 import { RankBadge } from "./TeamStatsTable";
 
-function leagueRank(teams: TeamRow[], key: string, direction: "asc" | "desc", teamId: string): number | null {
+function leagueRank(teams: Array<TeamRow>, key: string, direction: "asc" | "desc", teamId: string): number | null {
   const ranked = teams.filter((team) => team.values[key] !== null && team.values[key] !== undefined)
     .sort((a, b) => direction === "asc" ? a.values[key]! - b.values[key]! : b.values[key]! - a.values[key]!);
   const index = ranked.findIndex((team) => team.id === teamId);
@@ -19,7 +19,7 @@ function leagueRank(teams: TeamRow[], key: string, direction: "asc" | "desc", te
 export function TeamProfileView({ league, teamId, allTeams, isFavorite, onFavorite, inCompare, onCompare, onBack, onPlayer }: {
   league: League;
   teamId: string;
-  allTeams: TeamRow[];
+  allTeams: Array<TeamRow>;
   isFavorite: boolean;
   onFavorite: (profile: TeamProfile) => void;
   inCompare: boolean;

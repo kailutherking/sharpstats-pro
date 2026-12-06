@@ -16,7 +16,7 @@ function InsightIcon({ insight }: { insight: Insight }) {
 }
 
 /** Plain-language notes generated on the server from game logs and splits. */
-export function BettingInsightsPanel({ insights, subtitle = "Generated from game logs, hit rates and splits" }: { insights: Insight[]; subtitle?: string }) {
+export function BettingInsightsPanel({ insights, subtitle = "Generated from game logs, hit rates and splits" }: { insights: Array<Insight>; subtitle?: string }) {
   return (
     <Panel
       title="Betting insights"

@@ -48,7 +48,7 @@ router.get("/odds/scan", rateLimit({
       Number(item.decimal_odds),
     ]));
     const calibration = await trainOddsCalibration(req.user!.id);
-    const markets = new Map<string, NormalizedOdds[]>();
+    const markets = new Map<string, Array<NormalizedOdds>>();
     for (const line of rawLines) {
       const propPlayer = line.market.startsWith("player_")
         ? line.outcome.replace(/\s+(over|under)$/i, "").trim()
@@ -57,12 +57,12 @@ router.get("/odds/scan", rateLimit({
       markets.set(key, [...(markets.get(key) ?? []), line]);
     }
     const probabilities = new Map<string, { fairProbability: number; bookCount: number }>();
-    const arbitrage: { event: string; market: string; point: number | null; overround: number; legs: { outcome: string; sportsbook: string; odds: number; stakeFraction: number }[] }[] = [];
+    const arbitrage: Array<{ event: string; market: string; point: number | null; overround: number; legs: Array<{ outcome: string; sportsbook: string; odds: number; stakeFraction: number }> }> = [];
     for (const group of markets.values()) {
-      const books = new Map<string, NormalizedOdds[]>();
+      const books = new Map<string, Array<NormalizedOdds>>();
       for (const line of group) {books.set(line.sportsbook, [...(books.get(line.sportsbook) ?? []), line]);}
       const expectedOutcomes = new Set(group.map((line) => line.outcome));
-      const outcomeProbabilities = new Map<string, number[]>();
+      const outcomeProbabilities = new Map<string, Array<number>>();
       for (const bookLines of books.values()) {
         const bestByOutcome = new Map<string, NormalizedOdds>();
         for (const line of bookLines) {
@@ -132,7 +132,7 @@ router.get("/odds/scan", rateLimit({
       const stored = rawLines.slice(0, 1000);
       for (let offset = 0; offset < stored.length; offset += 200) {
         const batch = stored.slice(offset, offset + 200);
-        const values: unknown[] = [];
+        const values: Array<unknown> = [];
         const tuples = batch.map((line, index) => {
           const base = index * 10;
           values.push(req.user!.id, line.eventId, line.sport, line.event, line.commenceTime, line.market,

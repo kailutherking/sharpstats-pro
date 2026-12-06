@@ -21,7 +21,7 @@ import { getLeagueStats, type TeamRow } from "./stats.service";
  * model, line-movement signals and prop game logs. Nothing is shown when the data isn't there.
  */
 
-export const GOTD_LEAGUES: League[] = ["nba", "nfl", "mlb", "nhl", "ncaab"];
+export const GOTD_LEAGUES: Array<League> = ["nba", "nfl", "mlb", "nhl", "ncaab"];
 export const GOTD_REFRESH_MINUTES = 15;
 export const NO_PICKS_MESSAGE = "No qualifying Games of the Day available.";
 const LEAGUE_LABEL: Record<League, string> = { nba: "NBA", nfl: "NFL", mlb: "MLB", nhl: "NHL", ncaab: "NCAA Men's Basketball" };
@@ -29,7 +29,7 @@ const LEAGUE_LABEL: Record<League, string> = { nba: "NBA", nfl: "NFL", mlb: "MLB
 const MAX_DAYS_AHEAD = 4;
 
 /** What each league's model actually uses, and what the brief asked for that no integration provides. */
-const MODEL_INPUTS: Record<League, { used: string[]; unavailable: string[] }> = {
+const MODEL_INPUTS: Record<League, { used: Array<string>; unavailable: Array<string> }> = {
   nba: { used: ["Scoring margin", "Last 10 form", "Offensive, defensive and net rating", "Pace", "Home/away splits", "Rest (back-to-backs)", "Injury impact", "Line movement (steam, sharp book, reverse moves)", "No-vig market consensus"], unavailable: ["ATS record", "Public betting %", "Sharp money % (line-movement signals are used instead)"] },
   nfl: { used: ["Scoring margin", "Last 10 form", "Yards per play (offense and defense)", "Turnover differential", "Home/away splits", "Injury impact", "Line movement (steam, sharp book, reverse moves)", "No-vig market consensus"], unavailable: ["EPA", "DVOA", "Success rate", "Public vs sharp %"] },
   mlb: { used: ["Run differential", "Last 10 form", "Team ERA", "Bullpen ERA", "OPS", "Home/away splits", "Injury impact", "Line movement (steam, sharp book, reverse moves)", "No-vig market consensus"], unavailable: ["Probable pitching matchup", "FIP", "wRC+", "Weather"] },
@@ -55,14 +55,14 @@ export interface BetPick extends BetRating {
   modelProbability: number;
   marketProbability: number | null;
   edgePoints: number | null;
-  reasons: string[];
-  comparison: BookQuote[];
-  legs: SlipLegOut[];
+  reasons: Array<string>;
+  comparison: Array<BookQuote>;
+  legs: Array<SlipLegOut>;
 }
 
 export interface TeamSide {
   name: string; abbr: string | null; logo: string | null; record: string; last10: string; venueRecord: string;
-  ratingPerGame: number; injuryAdjustment: number; injuredPlayers: string[]; backToBack: boolean; rank: number | null;
+  ratingPerGame: number; injuryAdjustment: number; injuredPlayers: Array<string>; backToBack: boolean; rank: number | null;
   metrics: Array<{ label: string; value: string }>;
 }
 
@@ -76,7 +76,7 @@ export interface GameOfDay {
   modelTotal: number;
   homeWinProbability: number;
   recommended: BetPick | null;
-  reasons: string[];
+  reasons: Array<string>;
 }
 
 export interface LeagueGamesOfDay {
@@ -89,7 +89,7 @@ export interface LeagueGamesOfDay {
   gameOfDay: GameOfDay | null;
   bestBets: { overall: BetPick | null; underdog: BetPick | null; total: BetPick | null; prop: BetPick | null; sgp: BetPick | null };
   propNote: string | null;
-  inputs: { used: string[]; unavailable: string[] };
+  inputs: { used: Array<string>; unavailable: Array<string> };
   oddsSource: string | null;
   oddsUpdatedAt: string | null;
   updatedAt: string;
@@ -104,14 +104,14 @@ const nick = (name: string) => name.split(" ").at(-1) ?? name;
 
 /* ---------- Team matching and inputs ---------- */
 
-export function findTeam(teams: TeamRow[], oddsName: string): TeamRow | undefined {
+export function findTeam(teams: Array<TeamRow>, oddsName: string): TeamRow | undefined {
   const lower = oddsName.toLowerCase().trim();
   return teams.find((team) => team.name.toLowerCase() === lower)
     ?? teams.find((team) => teamNameMatches(oddsName, team.shortName, team.name))
     ?? teams.find((team) => lower.startsWith(`${team.shortName.toLowerCase()} `) && team.shortName.length > 3);
 }
 
-interface TeamContext { injuries: Map<string, { adjustment: number; players: string[] }>; backToBack: Set<string>; ranks: Map<string, number> }
+interface TeamContext { injuries: Map<string, { adjustment: number; players: Array<string> }>; backToBack: Set<string>; ranks: Map<string, number> }
 
 function teamInput(team: TeamRow, venue: "home" | "away", context: TeamContext, league: League): TeamInput | null {
   const pf = team.values.pointsForPerGame;
@@ -172,7 +172,7 @@ function movement(selection: Selection): { toward: boolean; against: boolean } {
   return { toward: selection.signals.steam || selection.signals.sharp || selection.signals.reverse, against: average < -0.015 };
 }
 
-function comparison(selection: Selection, probabilityAt: (point: number | null) => number | null): BookQuote[] {
+function comparison(selection: Selection, probabilityAt: (point: number | null) => number | null): Array<BookQuote> {
   return selection.books.filter((book) => book.priced)
     .map((book) => {
       const p = probabilityAt(book.point);
@@ -188,16 +188,16 @@ function slipLeg(league: League, selection: Selection, label: string, event: str
 
 interface GameEval {
   game: OddsGame; home: TeamRow; away: TeamRow; homeInput: TeamInput; awayInput: TeamInput; projection: GameProjection;
-  candidates: Candidate[]; selections: Selection[];
+  candidates: Array<Candidate>; selections: Array<Selection>;
 }
 
-function evaluateGame(league: League, game: OddsGame, selections: Selection[], home: TeamRow, away: TeamRow, homeInput: TeamInput, awayInput: TeamInput, hasInjuryData: boolean, calibration: MarketCalibration): GameEval {
+function evaluateGame(league: League, game: OddsGame, selections: Array<Selection>, home: TeamRow, away: TeamRow, homeInput: TeamInput, awayInput: TeamInput, hasInjuryData: boolean, calibration: MarketCalibration): GameEval {
   const params = LEAGUE_PARAMS[league];
   const projection = calibrated(league, projectGame(league, homeInput, awayInput), calibration);
   const label = `${game.awayTeam} @ ${game.homeTeam}`;
   const gameRef = { id: game.id, label, start: game.commenceTime };
   const lines = selections.filter((s) => s.category === "game" && s.period === "game" && (s.type === "moneyline" || s.type === "spread" || s.type === "total") && s.best && s.fair);
-  const candidates: Candidate[] = [];
+  const candidates: Array<Candidate> = [];
   for (const selection of lines) {
     const isHome = selection.selection === game.homeTeam;
     const sideMargin = isHome ? projection.margin : -projection.margin;
@@ -265,10 +265,10 @@ function evaluateGame(league: League, game: OddsGame, selections: Selection[], h
 
 /* ---------- Reasons ---------- */
 
-function reasonsFor(league: League, evalGame: GameEval, pick: BetPick | null, context: TeamContext): string[] {
+function reasonsFor(league: League, evalGame: GameEval, pick: BetPick | null, context: TeamContext): Array<string> {
   const { game, home, away, projection, homeInput, awayInput } = evalGame;
   const params = LEAGUE_PARAMS[league];
-  const reasons: string[] = [];
+  const reasons: Array<string> = [];
   const sideIsHome = pick ? pick.label.startsWith(game.homeTeam) : projection.margin >= 0;
   const [side, other, sideInput, otherInput] = sideIsHome ? [home, away, homeInput, awayInput] : [away, home, awayInput, homeInput];
   const isTotal = pick?.kind === "total";
@@ -315,7 +315,7 @@ function reasonsFor(league: League, evalGame: GameEval, pick: BetPick | null, co
 
 /* ---------- Props ---------- */
 
-async function bestProp(league: League, slateIds: Set<string>, games: Map<string, OddsGame>, selections: Selection[], attempt: { tried: boolean; error: string | null }): Promise<{ pick: BetPick | null; note: string | null }> {
+async function bestProp(league: League, slateIds: Set<string>, games: Map<string, OddsGame>, selections: Array<Selection>, attempt: { tried: boolean; error: string | null }): Promise<{ pick: BetPick | null; note: string | null }> {
   const propSelections = selections.filter((s) => s.category === "prop" && s.type === "prop_ou" && slateIds.has(s.gameId));
   if (!propSelections.length) {
     if (providerMode() !== "the-odds-api") {return { pick: null, note: "Player props need The Odds API (ODDS_API_KEY)." };}
@@ -392,12 +392,12 @@ function sgpFor(league: League, evalGame: GameEval): BetPick | null {
   };
 }
 
-export function slateGames(games: OddsGame[], now = Date.now()): { date: string | null; games: OddsGame[] } {
+export function slateGames(games: Array<OddsGame>, now = Date.now()): { date: string | null; games: Array<OddsGame> } {
   const upcoming = games.filter((game) => game.status === "pregame" && Date.parse(game.commenceTime) > now && Date.parse(game.commenceTime) - now < MAX_DAYS_AHEAD * 86_400_000)
     .sort((a, b) => a.commenceTime.localeCompare(b.commenceTime));
   if (!upcoming.length) {return { date: null, games: [] };}
   // The first day (US Eastern) with a real slate: at least 3 games left, else whichever early day has most.
-  const byDay = new Map<string, OddsGame[]>();
+  const byDay = new Map<string, Array<OddsGame>>();
   for (const game of upcoming) {
     const day = rewardDay(new Date(game.commenceTime));
     byDay.set(day, [...(byDay.get(day) ?? []), game]);
@@ -431,7 +431,7 @@ async function buildLeague(league: League, options: { props: boolean; loadOdds: 
     league === "nfl" ? Promise.resolve([]) : cached(`gotd:yesterday:${league}:${yesterday}`, 60 * 60_000, () => fetchScoreboardForDate(league, yesterday)).then((r) => r.data).catch(() => []),
     league === "ncaab" ? teamRanks().catch(() => new Map()) : Promise.resolve(new Map()),
   ]);
-  const injuryMap = new Map<string, { adjustment: number; players: string[] }>();
+  const injuryMap = new Map<string, { adjustment: number; players: Array<string> }>();
   for (const row of injuries?.injuries ?? []) {
     const entry = injuryMap.get(row.teamId) ?? { adjustment: 0, players: [] };
     entry.adjustment += row.impact.expectedRatingChange;
@@ -457,7 +457,7 @@ async function buildLeague(league: League, options: { props: boolean; loadOdds: 
     return [{ game, home, away, homeInput, awayInput, selections, raw: projectGame(league, homeInput, awayInput) }];
   });
   // Fit the model's scale to this slate's market so only relative disagreements count as edges.
-  const mainLine = (list: Selection[], type: "spread" | "total", side?: string) => list.find((s) => s.category === "game" && s.period === "game" && s.type === type && s.point !== null && (!side || s.selection === side))?.point ?? null;
+  const mainLine = (list: Array<Selection>, type: "spread" | "total", side?: string) => list.find((s) => s.category === "game" && s.period === "game" && s.type === type && s.point !== null && (!side || s.selection === side))?.point ?? null;
   const calibration = calibrateToMarket(league,
     matched.flatMap((m) => { const point = mainLine(m.selections, "spread", m.game.homeTeam); return point === null ? [] : [{ model: m.raw.margin, market: -point }]; }),
     matched.flatMap((m) => { const point = mainLine(m.selections, "total"); return point === null ? [] : [{ model: m.raw.total, market: point }]; }));

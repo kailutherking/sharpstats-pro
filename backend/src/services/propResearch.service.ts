@@ -13,9 +13,9 @@ type Values = Record<string, number | null>;
 type StatFn = (values: Values) => number | null;
 
 const v = (key: string): StatFn => (values) => values[key] ?? null;
-const sum = (...keys: string[]): StatFn => (values) => {
+const sum = (...keys: Array<string>): StatFn => (values) => {
   const parts = keys.map((key) => values[key]);
-  return parts.some((part) => part === null || part === undefined) ? null : (parts as number[]).reduce((a, b) => a + b, 0);
+  return parts.some((part) => part === null || part === undefined) ? null : (parts as Array<number>).reduce((a, b) => a + b, 0);
 };
 /** Weighted sum where missing categories count as zero, as long as at least one is present. */
 const weighted = (weights: Record<string, number>): StatFn => (values) => {
@@ -127,17 +127,17 @@ export interface PropResearch {
   vsOpponent: HitRateWindow;
   averageL10: number | null;
   averageSeason: number | null;
-  recent: number[];
+  recent: Array<number>;
 }
 
-export function hitWindow(values: number[], line: number): HitRateWindow {
+export function hitWindow(values: Array<number>, line: number): HitRateWindow {
   const hits = values.filter((value) => value > line).length;
   return { hits, games: values.length, rate: values.length ? hits / values.length : null };
 }
 
-const mean = (values: number[]) => values.length ? Math.round(values.reduce((a, b) => a + b, 0) / values.length * 10) / 10 : null;
+const mean = (values: Array<number>) => values.length ? Math.round(values.reduce((a, b) => a + b, 0) / values.length * 10) / 10 : null;
 
-export function researchFromGames(games: ProviderGame[], stat: StatFn, line: number, opponentAbbr: string | null): Omit<PropResearch, "playerId" | "headshot" | "team" | "opponent" | "line"> {
+export function researchFromGames(games: Array<ProviderGame>, stat: StatFn, line: number, opponentAbbr: string | null): Omit<PropResearch, "playerId" | "headshot" | "team" | "opponent" | "line"> {
   const rows = games
     .map((game) => ({ game, value: stat(game.values) }))
     .filter((row): row is { game: ProviderGame; value: number } => row.value !== null && Number.isFinite(row.value));
@@ -180,7 +180,7 @@ export interface PropRow {
   line: number | null;
   over: PropSide | null;
   under: PropSide | null;
-  books: string[];
+  books: Array<string>;
   openLine: number | null;
   lineMove: number | null;
   research: PropResearch | null;
@@ -202,13 +202,13 @@ function side(selection: Selection | undefined): PropSide | null {
 }
 
 /** Groups Over/Under (or Yes/No) selections into one row per player market. */
-export function buildPropRows(selections: Selection[], games: Map<string, OddsGame>): PropRow[] {
-  const byPair = new Map<string, Selection[]>();
+export function buildPropRows(selections: Array<Selection>, games: Map<string, OddsGame>): Array<PropRow> {
+  const byPair = new Map<string, Array<Selection>>();
   for (const selection of selections) {
     if (selection.category !== "prop") {continue;}
     byPair.set(selection.pairId, [...(byPair.get(selection.pairId) ?? []), selection]);
   }
-  const rows: PropRow[] = [];
+  const rows: Array<PropRow> = [];
   for (const [pairId, pair] of byPair) {
     const over = pair.find((item) => /^(over|yes)$/i.test(item.selection));
     const under = pair.find((item) => /^(under|no)$/i.test(item.selection));
@@ -247,7 +247,7 @@ function teamMatches(team: LeagueDirectory["teams"][number], name: string, abbr:
   return full === target || (nickname.length > 2 && target.endsWith(` ${nickname}`));
 }
 
-async function pool<T>(items: T[], limit: number, worker: (item: T) => Promise<void>): Promise<void> {
+async function pool<T>(items: Array<T>, limit: number, worker: (item: T) => Promise<void>): Promise<void> {
   let index = 0;
   await Promise.all(Array.from({ length: Math.min(limit, items.length) }, async () => {
     while (index < items.length) {
@@ -258,7 +258,7 @@ async function pool<T>(items: T[], limit: number, worker: (item: T) => Promise<v
 }
 
 /** Attaches hit-rate research to the first `limit` rows (provider-friendly; logs are cached by the stats service). */
-export async function attachResearch(sport: OddsSport, rows: PropRow[], games: Map<string, OddsGame>, limit: number): Promise<{ researched: number; unmatched: number }> {
+export async function attachResearch(sport: OddsSport, rows: Array<PropRow>, games: Map<string, OddsGame>, limit: number): Promise<{ researched: number; unmatched: number }> {
   let directory: LeagueDirectory;
   try {
     directory = await getLeagueDirectory(sport);

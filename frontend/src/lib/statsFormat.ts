@@ -42,18 +42,18 @@ function csvCell(value: unknown): string {
   return /[",\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
 }
 
-export function toCsv(headers: string[], rows: unknown[][]): string {
+export function toCsv(headers: Array<string>, rows: Array<Array<unknown>>): string {
   return [headers, ...rows].map((row) => row.map(csvCell).join(",")).join("\n");
 }
 
 
-export function median(values: number[]): number | null {
+export function median(values: Array<number>): number | null {
   if (!values.length) {return null;}
   const sorted = [...values].sort((a, b) => a - b);
   const middle = Math.floor(sorted.length / 2);
   return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
 }
 
-export function average(values: number[]): number | null {
+export function average(values: Array<number>): number | null {
   return values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null;
 }

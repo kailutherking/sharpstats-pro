@@ -94,7 +94,7 @@ export function researchBadgeProgress(r: ResearchFacts, bestStreak: number) {
 }
 
 /** Longest and current run of consecutive wins (pushes don't break or extend a run). */
-export function winStreaks(results: string[]): { longest: number; current: number } {
+export function winStreaks(results: Array<string>): { longest: number; current: number } {
   let longest = 0;
   let run = 0;
   for (const result of results) {
@@ -163,8 +163,8 @@ export async function bettingFacts(userId: number): Promise<BettingFacts> {
   };
 }
 
-let catalog: BadgeDef[] | null = null;
-export async function badgeCatalog(): Promise<BadgeDef[]> {
+let catalog: Array<BadgeDef> | null = null;
+export async function badgeCatalog(): Promise<Array<BadgeDef>> {
   if (!catalog) {catalog = (await pool.query<BadgeDef>("SELECT key, name, description, icon, xp FROM badges ORDER BY sort_order")).rows;}
   return catalog;
 }
@@ -199,7 +199,7 @@ export function evaluateUser(userId: number): Promise<void> {
   return task;
 }
 
-export async function achievementsFor(userId: number): Promise<{ xp: number; level: ReturnType<typeof levelFor>; badges: BadgeProgress[]; facts: BettingFacts; streak: { days: number; best: number } }> {
+export async function achievementsFor(userId: number): Promise<{ xp: number; level: ReturnType<typeof levelFor>; badges: Array<BadgeProgress>; facts: BettingFacts; streak: { days: number; best: number } }> {
   const [facts, badges, earned, profile] = await Promise.all([
     bettingFacts(userId), badgeCatalog(),
     pool.query<{ badge_key: string; earned_at: Date }>("SELECT badge_key, earned_at FROM achievements WHERE user_id=$1", [userId]),

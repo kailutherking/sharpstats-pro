@@ -3,11 +3,11 @@ import { ArrowDownRight, ArrowUpRight, Flame, Minus, Repeat, Zap } from "lucide-
 import type { BookInfo, Confidence, EvTier, RiskRating, SideSignals } from "../../lib/oddsTypes";
 import { bookShort, pct, TIER_LABELS } from "../../lib/oddsFormat";
 
-export function bookName(books: BookInfo[] | undefined, key: string): string {
+export function bookName(books: Array<BookInfo> | undefined, key: string): string {
   return books?.find((book) => book.key === key)?.name ?? key;
 }
 
-export function BookTag({ book, books, compact = false }: { book: string; books?: BookInfo[]; compact?: boolean }) {
+export function BookTag({ book, books, compact = false }: { book: string; books?: Array<BookInfo>; compact?: boolean }) {
   const info = books?.find((item) => item.key === book);
   return (
     <span title={info?.name ?? book} className="inline-flex items-center gap-1.5 whitespace-nowrap">

@@ -7,7 +7,7 @@ const usd = (value: number) => `${value < 0 ? "-" : ""}$${Math.abs(value).toLoca
 const signedPct = (value: number | null) => value === null ? "—" : `${value >= 0 ? "+" : ""}${value.toFixed(1)}%`;
 const day = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 
-function GroupTable({ title, note, rows, empty }: { title: string; note?: string; rows: SimGroup[]; empty: string }) {
+function GroupTable({ title, note, rows, empty }: { title: string; note?: string; rows: Array<SimGroup>; empty: string }) {
   return <div className="overflow-hidden rounded-2xl border border-line bg-panel">
     <div className="border-b border-line px-5 py-4"><p className="text-sm font-semibold">{title}</p>{note && <p className="mt-1 text-[11px] text-muted">{note}</p>}</div>
     {!rows.length ? <p className="px-5 py-6 text-xs text-muted">{empty}</p> : <div className="overflow-x-auto"><table className="w-full min-w-[440px] text-left text-xs">

@@ -54,7 +54,7 @@ export async function recordResearchDay(userId: number, today: string, db: Pick<
   return { streak, newDay };
 }
 
-interface ProfileRow { user_id: number; handle: string; username: string; bio: string; avatar_url: string | null; favorite_sports: string[]; is_public: boolean; xp: number; streak_days: number; best_streak: number; onboarding_dismissed: boolean; created_at: Date }
+interface ProfileRow { user_id: number; handle: string; username: string; bio: string; avatar_url: string | null; favorite_sports: Array<string>; is_public: boolean; xp: number; streak_days: number; best_streak: number; onboarding_dismissed: boolean; created_at: Date }
 
 async function profileRow(where: string, value: unknown): Promise<ProfileRow | null> {
   const result = await pool.query<ProfileRow>(
@@ -72,7 +72,7 @@ export function summaryOf(row: Pick<ProfileRow, "user_id" | "handle" | "username
 
 export interface PublicProfile extends ProfileSummary {
   bio: string;
-  favoriteSports: string[];
+  favoriteSports: Array<string>;
   isPublic: boolean;
   joinedAt: string;
   streak: { days: number; best: number };
@@ -85,9 +85,9 @@ export interface PublicProfile extends ProfileSummary {
   bySport: Array<{ sport: string; record: PickRecord }>;
   performance: Array<{ date: string; units: number }>;
   badges: Array<{ key: string; name: string; icon: string; earnedAt: string }>;
-  favorites: { teams: Array<{ id: string; league: string; name: string; imageUrl: string | null }>; players: Array<{ id: string; league: string; name: string; imageUrl: string | null }>; sportsbooks: string[] };
+  favorites: { teams: Array<{ id: string; league: string; name: string; imageUrl: string | null }>; players: Array<{ id: string; league: string; name: string; imageUrl: string | null }>; sportsbooks: Array<string> };
   tailFade: { tails: number; fades: number; tailNetUnits: number; fadeNetUnits: number };
-  recentPicks: PostView[];
+  recentPicks: Array<PostView>;
 }
 
 export async function getProfile(viewerId: number, handle: string): Promise<PublicProfile> {
@@ -180,7 +180,7 @@ export async function getMe(userId: number) {
   };
 }
 
-export async function updateProfile(userId: number, changes: { handle?: string; bio?: string; avatarUrl?: string | null; favoriteSports?: string[]; isPublic?: boolean; onboardingDismissed?: boolean }) {
+export async function updateProfile(userId: number, changes: { handle?: string; bio?: string; avatarUrl?: string | null; favoriteSports?: Array<string>; isPublic?: boolean; onboardingDismissed?: boolean }) {
   await ensureProfile(userId);
   if (changes.handle) {
     const taken = await pool.query("SELECT 1 FROM user_profiles WHERE handle=$1 AND user_id<>$2", [changes.handle.toLowerCase(), userId]);
@@ -214,7 +214,7 @@ export async function follow(userId: number, handle: string, enabled: boolean): 
   return { following: true };
 }
 
-export async function followList(viewerId: number, handle: string, direction: "followers" | "following"): Promise<ProfileSummary[]> {
+export async function followList(viewerId: number, handle: string, direction: "followers" | "following"): Promise<Array<ProfileSummary>> {
   const target = await profileRow("p.handle=$1", handle.toLowerCase());
   if (!target || (!target.is_public && target.user_id !== viewerId)) {throw new NotFoundError("Profile not found");}
   const rows = await pool.query<ProfileRow>(
@@ -226,7 +226,7 @@ export async function followList(viewerId: number, handle: string, direction: "f
   return rows.rows.map(summaryOf);
 }
 
-export async function searchProfiles(query: string): Promise<ProfileSummary[]> {
+export async function searchProfiles(query: string): Promise<Array<ProfileSummary>> {
   const q = `%${query.trim().toLowerCase().replace(/[%_]/g, "")}%`;
   const rows = await pool.query<ProfileRow>(
     `SELECT p.user_id, p.handle, u.username, p.avatar_url, p.xp FROM user_profiles p JOIN users u ON u.id=p.user_id

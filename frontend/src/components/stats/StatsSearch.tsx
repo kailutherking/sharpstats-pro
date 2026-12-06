@@ -13,8 +13,8 @@ export function matchesQuery(query: string, ...fields: Array<string | null | und
 export function StatsSearch({ value, onChange, players, teams, onPlayer, onTeam }: {
   value: string;
   onChange: (value: string) => void;
-  players: PlayerRow[];
-  teams: TeamRow[];
+  players: Array<PlayerRow>;
+  teams: Array<TeamRow>;
   onPlayer: (id: string) => void;
   onTeam: (id: string) => void;
 }) {

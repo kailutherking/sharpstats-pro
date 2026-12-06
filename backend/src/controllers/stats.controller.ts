@@ -7,8 +7,8 @@ import {
   getLeagueStats, getPlayerProfile, getTeamProfile, listFavorites, NotFoundError, setFavorite, STATS_WINDOWS, type StatsWindow,
 } from "../services/stats.service";
 
-const leagueSchema = z.enum(LEAGUES as [League, ...League[]]);
-const windowSchema = z.enum(STATS_WINDOWS as [StatsWindow, ...StatsWindow[]]).default("season");
+const leagueSchema = z.enum(LEAGUES as [League, ...Array<League>]);
+const windowSchema = z.enum(STATS_WINDOWS as [StatsWindow, ...Array<StatsWindow>]).default("season");
 const idSchema = z.string().regex(/^\d{1,12}$/, "Invalid ID");
 const favoriteSchema = z.object({
   league: leagueSchema,

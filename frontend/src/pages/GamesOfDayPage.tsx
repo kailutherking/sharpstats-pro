@@ -22,7 +22,7 @@ function emptyReason(data: LeagueGamesOfDay): string {
   return `${data.gamesEvaluated} game${data.gamesEvaluated === 1 ? "" : "s"} analyzed; no bet clears the model at current prices.`;
 }
 
-function LeagueSection({ data, retired }: { data: LeagueGamesOfDay; retired: string[] }) {
+function LeagueSection({ data, retired }: { data: LeagueGamesOfDay; retired: Array<string> }) {
   const [showInputs, setShowInputs] = useState(false);
   const bets = data.bestBets;
   const hasContent = data.gameOfDay || Object.values(bets).some(Boolean);

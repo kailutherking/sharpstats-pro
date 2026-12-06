@@ -39,7 +39,7 @@ const states = new Map<string, LineState & { sideId: string }>();
 /** Latest observed price per line (the provider's current number). */
 const currentPrices = new Map<string, { american: number; point: number | null }>();
 const hydratedGames = new Set<string>();
-const recentMoves = new Map<OddsSport, MoveEvent[]>();
+const recentMoves = new Map<OddsSport, Array<MoveEvent>>();
 
 function categoryOf(quote: RawQuote) {
   return marketDef(quote.sport, quote.market)?.category;
@@ -90,7 +90,7 @@ interface LineRow {
 
 const num = (value: string | null) => value === null ? null : Number(value);
 
-async function hydrate(gameIds: string[]): Promise<void> {
+async function hydrate(gameIds: Array<string>): Promise<void> {
   const missing = [...new Set(gameIds)].filter((id) => !hydratedGames.has(id));
   if (!missing.length) {return;}
   try {
@@ -132,11 +132,11 @@ const minPoint = (a: number | null, b: number | null) => a === null ? b : b === 
  * Applies a provider snapshot: creates state for new prices, records changes, and persists
  * new/changed lines plus history. Returns the price changes detected in this snapshot.
  */
-export async function recordQuotes(sport: OddsSport, quotes: RawQuote[], now = Date.now()): Promise<MoveEvent[]> {
+export async function recordQuotes(sport: OddsSport, quotes: Array<RawQuote>, now = Date.now()): Promise<Array<MoveEvent>> {
   await hydrate(quotes.map((quote) => quote.gameId));
   const nowIso = new Date(now).toISOString();
   const changedLines: Array<{ quote: RawQuote; id: string; sideId: string; state: LineState }> = [];
-  const moves: MoveEvent[] = [];
+  const moves: Array<MoveEvent> = [];
 
   for (const quote of quotes) {
     const id = lineIdOf(quote);
@@ -196,7 +196,7 @@ export async function recordQuotes(sport: OddsSport, quotes: RawQuote[], now = D
   return moves;
 }
 
-async function persist(lines: Array<{ quote: RawQuote; id: string; sideId: string; state: LineState }>, moves: MoveEvent[], nowIso: string): Promise<void> {
+async function persist(lines: Array<{ quote: RawQuote; id: string; sideId: string; state: LineState }>, moves: Array<MoveEvent>, nowIso: string): Promise<void> {
   if (!lines.length && !moves.length) {return;}
   try {
     for (let offset = 0; offset < lines.length; offset += 1000) {
@@ -251,7 +251,7 @@ async function persist(lines: Array<{ quote: RawQuote; id: string; sideId: strin
 
 /** Steam: several books moving the same side the same way inside the window. Sharp: the reference book leads or joins it. */
 export function signalsFor(sport: OddsSport, sharpBook: string | null, now = Date.now()): (sideId: string) => SideSignals {
-  const bySide = new Map<string, MoveEvent[]>();
+  const bySide = new Map<string, Array<MoveEvent>>();
   for (const move of recentMoves.get(sport) ?? []) {
     if (now - move.at > STEAM_WINDOW_MS) {continue;}
     bySide.set(move.sideId, [...(bySide.get(move.sideId) ?? []), move]);
@@ -269,7 +269,7 @@ export function signalsFor(sport: OddsSport, sharpBook: string | null, now = Dat
   };
 }
 
-export function recentMoveEvents(sport: OddsSport, sinceMs: number, now = Date.now()): MoveEvent[] {
+export function recentMoveEvents(sport: OddsSport, sinceMs: number, now = Date.now()): Array<MoveEvent> {
   return (recentMoves.get(sport) ?? []).filter((move) => now - move.at <= sinceMs);
 }
 
@@ -289,7 +289,7 @@ export interface MovementRow {
   movedAt: string;
 }
 
-export async function listMovements(filters: { sport: OddsSport; gameId?: string; market?: string; hours: number; limit: number }): Promise<MovementRow[]> {
+export async function listMovements(filters: { sport: OddsSport; gameId?: string; market?: string; hours: number; limit: number }): Promise<Array<MovementRow>> {
   const result = await pool.query<{
     side_id: string; game_id: string; market_key: string; book_key: string; selection: string; participant: string;
     from_american: number; to_american: number; from_point: string | null; to_point: string | null; probability_delta: string; direction: number; moved_at: Date;
@@ -322,7 +322,7 @@ export async function listMovements(filters: { sport: OddsSport; gameId?: string
 export interface HistoryPoint { book: string; american: number; point: number | null; at: string }
 
 /** Change-only price history for one side across every book (or one book). */
-export async function priceHistory(sideId: string, book?: string): Promise<HistoryPoint[]> {
+export async function priceHistory(sideId: string, book?: string): Promise<Array<HistoryPoint>> {
   const result = await pool.query<{ book_key: string; price_american: number; point: string | null; observed_at: Date }>(
     `SELECT book_key, price_american, point::text, observed_at FROM odds_history
      WHERE side_id=$1 AND ($2::text IS NULL OR book_key=$2) ORDER BY observed_at ASC LIMIT 5000`,
@@ -352,7 +352,7 @@ function rangeSignature(selection: Selection): string {
 }
 
 /** Change-only snapshot of each selection's best and worst price, market average and fair value. */
-export async function recordSelectionRanges(sport: OddsSport, selections: Selection[], now = Date.now()): Promise<number> {
+export async function recordSelectionRanges(sport: OddsSport, selections: Array<Selection>, now = Date.now()): Promise<number> {
   const changed = selections.filter((selection) => {
     if (!selection.best) {return false;}
     const signature = rangeSignature(selection);
@@ -386,7 +386,7 @@ export async function recordSelectionRanges(sport: OddsSport, selections: Select
   return changed.length;
 }
 
-export async function rangeHistory(sideId: string, limit = 2000): Promise<RangePoint[]> {
+export async function rangeHistory(sideId: string, limit = 2000): Promise<Array<RangePoint>> {
   const result = await pool.query<{ recorded_at: Date; best_american: number; best_book: string; worst_american: number | null; worst_book: string | null; average_implied: string | null; fair_probability: string | null; books: number }>(
     `SELECT recorded_at, best_american, best_book, worst_american, worst_book, average_implied::text, fair_probability::text, books
      FROM (SELECT * FROM odds_selection_history WHERE side_id = $1 ORDER BY recorded_at DESC LIMIT $2) recent ORDER BY recorded_at`,

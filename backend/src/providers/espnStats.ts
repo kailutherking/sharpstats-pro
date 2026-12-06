@@ -9,7 +9,7 @@
  */
 
 export type League = "nba" | "nfl" | "mlb" | "nhl" | "ncaab";
-export const LEAGUES: League[] = ["nba", "nfl", "mlb", "nhl", "ncaab"];
+export const LEAGUES: Array<League> = ["nba", "nfl", "mlb", "nhl", "ncaab"];
 /** ESPN group 50 is NCAA Division I; without it the college scoreboard only lists ranked teams. */
 export const NCAAB_SCOREBOARD_PARAMS = "groups=50&limit=400";
 
@@ -90,14 +90,14 @@ export interface ProviderAthlete {
   teamLogo: string | null;
   /** Keyed `${category}.${statName}`, e.g. `offensive.avgPoints`. */
   stats: Record<string, number | null>;
-  tags: string[];
+  tags: Array<string>;
 }
 
 interface ByAthleteResponse {
   pagination?: { count: number };
   requestedSeason?: { year: number; displayName: string; type?: { name?: string } };
   currentSeason?: { year: number; displayName: string; type?: { name?: string } };
-  categories: Array<{ name: string; names: string[] }>;
+  categories: Array<{ name: string; names: Array<string> }>;
   athletes: Array<{
     athlete: {
       id: string; displayName: string; shortName?: string; age?: number;
@@ -120,7 +120,7 @@ export interface AthletePoolQuery {
 }
 
 /** The provider caps pages at 1000 rows. Several sort orders cover every position group. */
-export const ATHLETE_POOL_QUERIES: Record<League, AthletePoolQuery[]> = {
+export const ATHLETE_POOL_QUERIES: Record<League, Array<AthletePoolQuery>> = {
   nba: [
     { params: "isqualified=true&limit=1000", tag: "qualified" },
     { params: "isqualified=false&limit=1000" },
@@ -150,7 +150,7 @@ export const ATHLETE_POOL_QUERIES: Record<League, AthletePoolQuery[]> = {
   ],
 };
 
-export function normalizeAthletes(payload: ByAthleteResponse, tag?: string): ProviderAthlete[] {
+export function normalizeAthletes(payload: ByAthleteResponse, tag?: string): Array<ProviderAthlete> {
   const headers = new Map(payload.categories.map((category) => [category.name, category.names]));
   return payload.athletes.map(({ athlete, categories }) => {
     const stats: Record<string, number | null> = {};
@@ -208,7 +208,7 @@ async function fetchByAthlete(league: League, params: string, maxPages = 1): Pro
  * Loads every player with regular-season statistics. If the league has rolled into a new
  * season that has no games yet, it falls back to the most recent completed season.
  */
-export async function fetchAthletePool(league: League): Promise<{ season: SeasonInfo; athletes: ProviderAthlete[] }> {
+export async function fetchAthletePool(league: League): Promise<{ season: SeasonInfo; athletes: Array<ProviderAthlete> }> {
   const queries = ATHLETE_POOL_QUERIES[league];
   let seasonParam = "";
   let first = await fetchByAthlete(league, queries[0].params, queries[0].maxPages);
@@ -256,7 +256,7 @@ interface StandingsNode {
   name?: string;
   abbreviation?: string;
   isConference?: boolean;
-  children?: StandingsNode[];
+  children?: Array<StandingsNode>;
   standings?: {
     entries?: Array<{
       team: { id: string; displayName: string; shortDisplayName?: string; abbreviation: string; logos?: Array<{ href: string }> };
@@ -265,8 +265,8 @@ interface StandingsNode {
   };
 }
 
-export function normalizeStandings(root: StandingsNode): ProviderStanding[] {
-  const rows: ProviderStanding[] = [];
+export function normalizeStandings(root: StandingsNode): Array<ProviderStanding> {
+  const rows: Array<ProviderStanding> = [];
   const walk = (node: StandingsNode, conference: StandingsNode | null) => {
     // College conferences are leaves (no divisions); pro conferences contain division nodes.
     const nextConference = conference ?? (node !== root && (node.children?.length || node.isConference) ? node : null);
@@ -295,7 +295,7 @@ export function normalizeStandings(root: StandingsNode): ProviderStanding[] {
   return rows;
 }
 
-export async function fetchStandings(league: League, season: number): Promise<ProviderStanding[]> {
+export async function fetchStandings(league: League, season: number): Promise<Array<ProviderStanding>> {
   const root = await fetchJson<StandingsNode>(
     `${SITE_API}/apis/v2/sports/${LEAGUE_PATHS[league]}/standings?level=3&season=${season}&seasontype=2`,
   );
@@ -308,7 +308,7 @@ export interface ProviderTeamStats {
 }
 
 interface ByTeamResponse {
-  categories: Array<{ name: string; names?: string[] }>;
+  categories: Array<{ name: string; names?: Array<string> }>;
   teams: Array<{
     team: { id: string };
     categories: Array<{ name: string; displayName?: string; values?: Array<number | null> }>;
@@ -375,19 +375,19 @@ export interface ProviderGame {
 
 export interface ProviderGameLog {
   columns: Array<{ key: string; label: string }>;
-  games: ProviderGame[];
+  games: Array<ProviderGame>;
 }
 
 interface GameLogResponse {
-  names?: string[];
-  labels?: string[];
+  names?: Array<string>;
+  labels?: Array<string>;
   events?: Record<string, {
     id: string; gameDate: string; week?: number; atVs?: string; score?: string; gameResult?: string;
     homeTeamId?: string; awayTeamId?: string;
     team?: { id?: string };
     opponent?: { id?: string; abbreviation?: string; displayName?: string; logo?: string };
   }>;
-  seasonTypes?: Array<{ displayName: string; categories?: Array<{ displayName?: string; events?: Array<{ eventId: string; stats: string[] }> }> }>;
+  seasonTypes?: Array<{ displayName: string; categories?: Array<{ displayName?: string; events?: Array<{ eventId: string; stats: Array<string> }> }> }>;
 }
 
 /** Splits composite provider columns such as `fieldGoalsMade-fieldGoalsAttempted` ("17-33"). */
@@ -395,7 +395,7 @@ export function normalizeGameLog(payload: GameLogResponse): ProviderGameLog {
   const names = payload.names ?? [];
   const labels = payload.labels ?? [];
   const columns = names.map((name, index) => ({ key: name, label: labels[index] ?? name }));
-  const games: ProviderGame[] = [];
+  const games: Array<ProviderGame> = [];
   const seen = new Set<string>();
   for (const seasonType of payload.seasonTypes ?? []) {
     // Pro leagues label the season type ("2025-26 Regular Season"); college labels the category
@@ -511,8 +511,8 @@ export interface ProviderCareer {
 export async function fetchCareer(league: League, athleteId: string, category?: "batting" | "pitching"): Promise<ProviderCareer | null> {
   const payload = await fetchJson<{
     categories?: Array<{
-      name: string; displayName?: string; names?: string[]; labels?: string[];
-      statistics?: Array<{ teamId?: string; season?: { year: number; displayName: string }; stats: string[] }>;
+      name: string; displayName?: string; names?: Array<string>; labels?: Array<string>;
+      statistics?: Array<{ teamId?: string; season?: { year: number; displayName: string }; stats: Array<string> }>;
     }>;
   }>(`${WEB_API}/apis/common/v3/sports/${LEAGUE_PATHS[league]}/athletes/${encodeURIComponent(athleteId)}/stats${category ? `?category=${category}` : ""}`);
   const primary = (payload.categories ?? []).find((item) => !item.name.startsWith("postseason") && !item.name.startsWith("opponent") && item.names?.length && item.statistics?.length);
@@ -551,7 +551,7 @@ export interface ProviderTeamGame {
   result: "W" | "L" | "T";
 }
 
-export async function fetchTeamSchedule(league: League, teamId: string, season: number): Promise<ProviderTeamGame[]> {
+export async function fetchTeamSchedule(league: League, teamId: string, season: number): Promise<Array<ProviderTeamGame>> {
   const payload = await fetchJson<{
     events?: Array<{
       id: string; date: string;
@@ -566,7 +566,7 @@ export async function fetchTeamSchedule(league: League, teamId: string, season: 
     }>;
   }>(`${SITE_API}/apis/site/v2/sports/${LEAGUE_PATHS[league]}/teams/${encodeURIComponent(teamId)}/schedule?season=${season}&seasontype=2`);
   const scoreOf = (score: unknown) => typeof score === "string" ? toNumber(score) : toNumber((score as { value?: number; displayValue?: string } | undefined)?.value ?? (score as { displayValue?: string } | undefined)?.displayValue);
-  const games: ProviderTeamGame[] = [];
+  const games: Array<ProviderTeamGame> = [];
   for (const event of payload.events ?? []) {
     const competition = event.competitions[0];
     if (!competition?.status?.type?.completed) {continue;}

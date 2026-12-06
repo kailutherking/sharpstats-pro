@@ -10,7 +10,7 @@ import { teamTrends, type TeamTrends } from "./ncaaTrends";
 import { LEAGUE_DEFINITIONS, primaryGroup, usageRate, type LeagueDefinition, type MetricDef, type PlayerGroupDef, type StatFormat, type TeamMetricDef } from "./statsMetrics";
 
 export type StatsWindow = "season" | "last10" | "last30";
-export const STATS_WINDOWS: StatsWindow[] = ["season", "last10", "last30"];
+export const STATS_WINDOWS: Array<StatsWindow> = ["season", "last10", "last30"];
 
 export const REFRESH_MINUTES = Math.max(1, Number(process.env.STATS_REFRESH_MINUTES ?? 15) || 15);
 const REFRESH_MS = REFRESH_MINUTES * 60 * 1000;
@@ -43,8 +43,8 @@ export interface PlayerRow {
   teamId: string;
   teamAbbr: string;
   teamName: string;
-  groups: string[];
-  tags: string[];
+  groups: Array<string>;
+  tags: Array<string>;
   values: Record<string, number | null>;
   /** Games in the selected window (form views only). */
   sample?: number;
@@ -64,7 +64,7 @@ export interface LeaderEntry {
 
 export interface LeaderBoard extends ColumnMeta {
   group: string;
-  leaders: LeaderEntry[];
+  leaders: Array<LeaderEntry>;
 }
 
 export interface TeamRow {
@@ -96,9 +96,9 @@ export interface TeamRow {
 
 interface LeagueBase {
   season: SeasonInfo;
-  players: PlayerRow[];
-  leaders: LeaderBoard[];
-  teams: TeamRow[];
+  players: Array<PlayerRow>;
+  leaders: Array<LeaderBoard>;
+  teams: Array<TeamRow>;
 }
 
 export interface LeagueStatsResponse {
@@ -112,20 +112,20 @@ export interface LeagueStatsResponse {
   nextRefreshAt: string;
   refreshMinutes: number;
   stale: boolean;
-  groups: Array<{ key: string; label: string; primary: string; columns: ColumnMeta[] }>;
-  leaders: LeaderBoard[];
-  players: PlayerRow[];
-  teams: TeamRow[];
-  teamColumns: ColumnMeta[];
+  groups: Array<{ key: string; label: string; primary: string; columns: Array<ColumnMeta> }>;
+  leaders: Array<LeaderBoard>;
+  players: Array<PlayerRow>;
+  teams: Array<TeamRow>;
+  teamColumns: Array<ColumnMeta>;
   offenseMetric: string;
   defenseMetric: string;
-  unavailableMetrics: string[];
+  unavailableMetrics: Array<string>;
   conferenceLabel: string;
   pointsLabel: string;
   filters: {
     teams: Array<{ id: string; abbr: string; name: string; conference: string; division: string }>;
-    positions: string[];
-    conferences: string[];
+    positions: Array<string>;
+    conferences: Array<string>;
     divisions: Array<{ name: string; conference: string }>;
   };
 }
@@ -136,8 +136,8 @@ const columnMeta = (metric: MetricDef | TeamMetricDef): ColumnMeta => ({
 
 const compare = (direction: "asc" | "desc") => (a: number, b: number) => direction === "asc" ? a - b : b - a;
 
-async function mapLimit<T, R>(items: T[], limit: number, worker: (item: T) => Promise<R>): Promise<R[]> {
-  const results: R[] = new Array(items.length);
+async function mapLimit<T, R>(items: Array<T>, limit: number, worker: (item: T) => Promise<R>): Promise<Array<R>> {
+  const results: Array<R> = new Array(items.length);
   let next = 0;
   const run = async () => {
     while (next < items.length) {
@@ -181,7 +181,7 @@ function leaderEntry(player: PlayerRow, value: number, rank: number, sample?: nu
   };
 }
 
-function seasonLeaders(definition: LeagueDefinition, athletes: ProviderAthlete[], players: Map<string, PlayerRow>): LeaderBoard[] {
+function seasonLeaders(definition: LeagueDefinition, athletes: Array<ProviderAthlete>, players: Map<string, PlayerRow>): Array<LeaderBoard> {
   return definition.leaders.map((leader) => {
     const metric = definition.metrics[leader.metric];
     const group = definition.groups.find((item) => item.key === leader.group)!;
@@ -199,7 +199,7 @@ function seasonLeaders(definition: LeagueDefinition, athletes: ProviderAthlete[]
   });
 }
 
-function buildTeams(definition: LeagueDefinition, standings: Awaited<ReturnType<typeof fetchStandings>>, teamStats: Map<string, ProviderTeamStats>, bullpen: Map<string, number>): TeamRow[] {
+function buildTeams(definition: LeagueDefinition, standings: Awaited<ReturnType<typeof fetchStandings>>, teamStats: Map<string, ProviderTeamStats>, bullpen: Map<string, number>): Array<TeamRow> {
   const rows = standings.map((standing): TeamRow => {
     const s = standing.stats;
     const value = (key: string) => s[key]?.value ?? null;
@@ -278,7 +278,7 @@ function getBase(league: League, force = false): Promise<Cached<LeagueBase>> {
   return cached(`league:${league}`, REFRESH_MS, () => buildLeagueBase(league), { force, persist: true });
 }
 
-export function windowGames(games: ProviderGame[], window: StatsWindow, now = Date.now()): ProviderGame[] {
+export function windowGames(games: Array<ProviderGame>, window: StatsWindow, now = Date.now()): Array<ProviderGame> {
   if (window === "last10") {return games.slice(0, 10);}
   if (window === "last30") {return games.filter((game) => Date.parse(game.date) >= now - 30 * 24 * 60 * 60 * 1000);}
   return games;
@@ -294,8 +294,8 @@ function getGameLog(league: League, athleteId: string, season: number, group: Pl
 }
 
 interface WindowData {
-  players: PlayerRow[];
-  leaders: LeaderBoard[];
+  players: Array<PlayerRow>;
+  leaders: Array<LeaderBoard>;
   candidates: number;
 }
 
@@ -326,7 +326,7 @@ async function buildWindow(league: League, base: LeagueBase, window: Exclude<Sta
   });
 
   const rows = new Map<string, PlayerRow>();
-  const samples = new Map<string, ProviderGame[]>();
+  const samples = new Map<string, Array<ProviderGame>>();
   for (const log of logs) {
     const player = byId.get(log.id);
     if (!player || !log.games?.length) {continue;}
@@ -342,7 +342,7 @@ async function buildWindow(league: League, base: LeagueBase, window: Exclude<Sta
     const ranked = [...rows.values()]
       .filter((row) => row.groups.includes(leader.group))
       .map((row) => ({ row, games: samples.get(`${row.id}|${leader.group}`) ?? [], value: row.values[leader.metric] ?? null }))
-      .filter((item): item is { row: PlayerRow; games: ProviderGame[]; value: number } => item.value !== null && (!leader.windowQualify || leader.windowQualify(item.games)))
+      .filter((item): item is { row: PlayerRow; games: Array<ProviderGame>; value: number } => item.value !== null && (!leader.windowQualify || leader.windowQualify(item.games)))
       .sort((a, b) => compare(metric.direction)(a.value, b.value))
       .slice(0, 10);
     return { ...columnMeta(metric), group: leader.group, leaders: ranked.map((item, index) => leaderEntry(item.row, item.value, index + 1, item.games.length)) };
@@ -420,10 +420,10 @@ export interface PlayerProfileResponse {
   player: ProviderAthleteBio & { teamRecord: string | null; conference: string | null; division: string | null };
   group: { key: string; label: string; unit: "games" | "starts" | "appearances" };
   seasonStats: Array<ColumnMeta & { season: number | null; window: number | null }>;
-  gameLog: { columns: Array<{ key: string; label: string }>; games: GameLogRow[]; windowEventIds: string[] };
-  propMetrics: PropMetric[];
-  insights: Insight[];
-  splits: { homeAway: SplitRow[]; opponents: SplitRow[] };
+  gameLog: { columns: Array<{ key: string; label: string }>; games: Array<GameLogRow>; windowEventIds: Array<string> };
+  propMetrics: Array<PropMetric>;
+  insights: Array<Insight>;
+  splits: { homeAway: Array<SplitRow>; opponents: Array<SplitRow> };
   career: ProviderCareer | null;
 }
 
@@ -484,12 +484,12 @@ export interface TeamProfileResponse {
   stale: boolean;
   source: string;
   team: TeamRow;
-  teamColumns: ColumnMeta[];
+  teamColumns: Array<ColumnMeta>;
   pointsLabel: string;
-  unavailableMetrics: string[];
-  games: ProviderTeamGame[];
+  unavailableMetrics: Array<string>;
+  games: Array<ProviderTeamGame>;
   splits: Array<{ label: string; games: number; record: string; pointsFor: number | null; pointsAgainst: number | null }>;
-  insights: Insight[];
+  insights: Array<Insight>;
   /** NCAA only: ATS and over/under records, recent form and strength of schedule. */
   trends?: TeamTrends;
   topPlayers: Array<{ group: string; label: string; metric: ColumnMeta; players: Array<Pick<PlayerRow, "id" | "name" | "headshot" | "position"> & { value: number }> }>;
@@ -502,7 +502,7 @@ export async function getTeamProfile(league: League, teamId: string, options: { 
   if (!team) {throw new NotFoundError("Team not found");}
   const schedule = await cached(`schedule:${league}:${base.data.season.year}:${teamId}`, REFRESH_MS, () => fetchTeamSchedule(league, teamId, base.data.season.year), { force: options.force });
   const games = schedule.data;
-  const summarize = (label: string, subset: ProviderTeamGame[]) => {
+  const summarize = (label: string, subset: Array<ProviderTeamGame>) => {
     const wins = subset.filter((game) => game.result === "W").length;
     const ties = subset.filter((game) => game.result === "T").length;
     const losses = subset.length - wins - ties;
@@ -563,7 +563,7 @@ export interface FavoriteStat {
   created_at: string;
 }
 
-export async function listFavorites(userId: number): Promise<FavoriteStat[]> {
+export async function listFavorites(userId: number): Promise<Array<FavoriteStat>> {
   const result = await pool.query<FavoriteStat>(
     `SELECT league, entity_type, entity_id, name, team_abbr, image_url, created_at
      FROM favorite_stats WHERE user_id=$1 ORDER BY created_at DESC`,
@@ -637,7 +637,7 @@ export async function getLeagueDirectory(league: League): Promise<LeagueDirector
 }
 
 /** A player's current-season game log (newest first) for one stat group, e.g. MLB batting vs pitching. */
-export async function getPlayerGames(league: League, athleteId: string, groupKey?: string): Promise<ProviderGame[]> {
+export async function getPlayerGames(league: League, athleteId: string, groupKey?: string): Promise<Array<ProviderGame>> {
   const definition = LEAGUE_DEFINITIONS[league];
   const base = await getBase(league);
   const row = base.data.players.find((player) => player.id === athleteId);

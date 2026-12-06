@@ -26,7 +26,7 @@ describe("Games of the Day helpers", () => {
   });
 
   it("matches sportsbook team names to ESPN teams", () => {
-    const teams = [{ id: "2", name: "Boston Celtics", shortName: "Celtics" }, { id: "15", name: "Milwaukee Bucks", shortName: "Bucks" }] as TeamRow[];
+    const teams = [{ id: "2", name: "Boston Celtics", shortName: "Celtics" }, { id: "15", name: "Milwaukee Bucks", shortName: "Bucks" }] as Array<TeamRow>;
     expect(findTeam(teams, "Boston Celtics")?.id).toBe("2");
     expect(findTeam(teams, "Milwaukee Bucks")?.id).toBe("15");
     expect(findTeam(teams, "Los Angeles Lakers")).toBeUndefined();

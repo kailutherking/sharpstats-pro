@@ -24,7 +24,7 @@ const refreshLimit = rateLimit({
 router.get("/", refreshLimit, liveGames);
 router.get("/player/:id", livePlayer);
 
-const leagueSchema = z.enum(LEAGUES as [League, ...League[]]);
+const leagueSchema = z.enum(LEAGUES as [League, ...Array<League>]);
 const eventId = z.string().regex(/^\d{1,14}$/);
 const chatLimit = rateLimit({ windowMs: 60 * 1000, limit: 10, standardHeaders: true, legacyHeaders: false, keyGenerator: (req) => String((req as ProfileRequest).user?.id ?? req.ip), message: { error: "You're chatting fast. Wait a few seconds." } });
 const reactLimit = rateLimit({ windowMs: 60 * 1000, limit: 40, standardHeaders: true, legacyHeaders: false, keyGenerator: (req) => String((req as ProfileRequest).user?.id ?? req.ip), message: { error: "Too many reactions. Try again in a moment." } });

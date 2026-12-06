@@ -32,13 +32,13 @@ export function totalResult(pointsFor: number, pointsAgainst: number, line: Pick
   return total === line.total ? "push" : total > line.total ? "over" : "under";
 }
 
-function form(games: ProviderTeamGame[]) {
+function form(games: Array<ProviderTeamGame>) {
   const wins = games.filter((game) => game.result === "W").length;
   return { record: `${wins}-${games.length - wins}`, form: games.map((game) => game.result).join("") };
 }
 
 export function summarizeTrends(
-  games: ProviderTeamGame[],
+  games: Array<ProviderTeamGame>,
   lines: Map<string, ClosingLine | null>,
   opponentWinPct: (teamId: string) => number | null,
   kenpom: { sos: number | null; sosRank: number | null } | null = null,
@@ -71,7 +71,7 @@ export function summarizeTrends(
   };
 }
 
-export async function teamTrends(games: ProviderTeamGame[], opponentWinPct: (teamId: string) => number | null, kenpom: { sos: number | null; sosRank: number | null } | null = null): Promise<TeamTrends> {
+export async function teamTrends(games: Array<ProviderTeamGame>, opponentWinPct: (teamId: string) => number | null, kenpom: { sos: number | null; sosRank: number | null } | null = null): Promise<TeamTrends> {
   const lines = new Map<string, ClosingLine | null>();
   for (let index = 0; index < games.length; index += CONCURRENCY) {
     await Promise.all(games.slice(index, index + CONCURRENCY).map(async (game) => {

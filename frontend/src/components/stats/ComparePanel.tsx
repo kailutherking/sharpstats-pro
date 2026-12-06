@@ -17,7 +17,7 @@ function best(row: Row): number | null {
   return row.direction === "asc" ? Math.min(...values) : Math.max(...values);
 }
 
-function CompareTable({ entities, rows }: { entities: Array<{ id: string; name: string; image: string | null; sub: string }>; rows: Row[] }) {
+function CompareTable({ entities, rows }: { entities: Array<{ id: string; name: string; image: string | null; sub: string }>; rows: Array<Row> }) {
   return (
     <div className="overflow-x-auto">
       <table className="w-full min-w-[560px] text-left">
@@ -71,8 +71,8 @@ function Chips({ entities, onRemove, onClear }: { entities: Array<{ id: string; 
 export function ComparePanel({ data, window, playerIds, teamIds, onTogglePlayer, onToggleTeam, onClearPlayers, onClearTeams, onBrowse }: {
   data: LeagueStats;
   window: StatsWindow;
-  playerIds: string[];
-  teamIds: string[];
+  playerIds: Array<string>;
+  teamIds: Array<string>;
   onTogglePlayer: (id: string) => void;
   onToggleTeam: (id: string) => void;
   onClearPlayers: () => void;
@@ -103,7 +103,7 @@ export function ComparePanel({ data, window, playerIds, teamIds, onTogglePlayer,
   });
 
   if (mode === "players") {
-    const rows: Row[] = playerColumns.map((column) => ({ ...column, values: players.map((player) => player.values[column.key] ?? null) }));
+    const rows: Array<Row> = playerColumns.map((column) => ({ ...column, values: players.map((player) => player.values[column.key] ?? null) }));
     const chartColumn: ColumnMeta | undefined = playerColumns.find((column) => column.key === chartKey) ?? playerColumns.find((column) => column.key === data.groups.find((group) => players[0]?.groups.includes(group.key))?.primary) ?? playerColumns[0];
     const loaded = profiles.map((result) => result.data).filter((profile): profile is NonNullable<typeof profile> => Boolean(profile));
     const sharedProps = loaded[0]?.propMetrics.filter((metric) => loaded.every((profile) => profile.propMetrics.some((other) => other.key === metric.key))) ?? [];
@@ -149,7 +149,7 @@ export function ComparePanel({ data, window, playerIds, teamIds, onTogglePlayer,
     );
   }
 
-  const teamColumns: Row[] = [
+  const teamColumns: Array<Row> = [
     { key: "winPct", label: "Win percentage", short: "WIN%", format: "rate3", direction: "desc", values: teams.map((team) => team.winPct) },
     ...data.teamColumns.map((column) => ({ ...column, values: teams.map((team) => team.values[column.key] ?? null) })),
     { key: "offRank", label: "Offensive ranking", short: "OFF RK", format: "int", direction: "asc", values: teams.map((team) => team.offRank) },

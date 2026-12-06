@@ -1,7 +1,7 @@
 export type SettledResult = "win" | "loss" | "push";
 
 /** Longest run of consecutive wins (pushes neither extend nor break a streak). */
-export function longestWinStreak(results: SettledResult[]): number {
+export function longestWinStreak(results: Array<SettledResult>): number {
   let best = 0;
   let run = 0;
   for (const result of results) {
@@ -12,7 +12,7 @@ export function longestWinStreak(results: SettledResult[]): number {
 }
 
 /** Current streak from the most recent decision backwards, e.g. { type: "win", length: 3 }. */
-export function currentStreak(results: SettledResult[]): { type: "win" | "loss"; length: number } | null {
+export function currentStreak(results: Array<SettledResult>): { type: "win" | "loss"; length: number } | null {
   const decisions = results.filter((result) => result !== "push");
   const last = decisions.at(-1);
   if (!last) {return null;}
@@ -24,7 +24,7 @@ export function currentStreak(results: SettledResult[]): { type: "win" | "loss";
 export interface GroupRow { name: string; decisions: string | number; wins: string | number; profit_loss: string | number }
 
 /** The group with the highest settled profit, or null when nothing has been settled. */
-export function bestGroup(rows: GroupRow[]): { name: string; profit_loss: number; decisions: number; win_rate: number } | null {
+export function bestGroup(rows: Array<GroupRow>): { name: string; profit_loss: number; decisions: number; win_rate: number } | null {
   const ranked = rows
     .filter((row) => row.name && Number(row.decisions) + Math.abs(Number(row.profit_loss)) > 0)
     .sort((a, b) => Number(b.profit_loss) - Number(a.profit_loss));

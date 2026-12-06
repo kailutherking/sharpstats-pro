@@ -74,7 +74,7 @@ function throttled(): boolean {
 
 /* ---------- Per-sport state ---------- */
 
-interface Slice { quotes: RawQuote[]; fetchedAt: number; requestedAt: number; markets: string[]; gameIds: string[] }
+interface Slice { quotes: Array<RawQuote>; fetchedAt: number; requestedAt: number; markets: Array<string>; gameIds: Array<string> }
 
 interface SportState {
   games: Map<string, OddsGame>;
@@ -89,7 +89,7 @@ interface SportState {
   emptyUntil: number;
   inflight: Map<string, Promise<void>>;
   version: number;
-  computed: { version: number; selections: Selection[]; arbitrage: ArbitrageOpportunity[]; arbitrageWithAge: ArbitrageWithAge[] } | null;
+  computed: { version: number; selections: Array<Selection>; arbitrage: Array<ArbitrageOpportunity>; arbitrageWithAge: Array<ArbitrageWithAge> } | null;
   closingCaptured: Set<string>;
 }
 
@@ -148,7 +148,7 @@ export function markDemand(sport: OddsSport): void {
   state(sport).lastDemandAt = Date.now();
 }
 
-function mergedQuotes(st: SportState): RawQuote[] {
+function mergedQuotes(st: SportState): Array<RawQuote> {
   const byLine = new Map<string, { quote: RawQuote; at: number }>();
   const slices = [st.featured, ...st.slices.values()].filter((slice): slice is Slice => Boolean(slice));
   for (const slice of slices) {
@@ -191,7 +191,7 @@ async function logRefresh(sport: OddsSport, scope: string, status: "ok" | "error
   }
 }
 
-async function persistGames(games: OddsGame[]): Promise<void> {
+async function persistGames(games: Array<OddsGame>): Promise<void> {
   if (!games.length) {return;}
   try {
     await pool.query(
@@ -207,12 +207,12 @@ async function persistGames(games: OddsGame[]): Promise<void> {
 }
 
 /** After any slice lands: movement tracking, EV/arbitrage history, alerts, CLV capture and a push to open streams. */
-async function afterSnapshot(sport: OddsSport, quotes: RawQuote[], scope: string): Promise<void> {
+async function afterSnapshot(sport: OddsSport, quotes: Array<RawQuote>, scope: string): Promise<void> {
   const st = state(sport);
-  const moves: MoveEvent[] = await recordQuotes(sport, quotes);
+  const moves: Array<MoveEvent> = await recordQuotes(sport, quotes);
   st.version += 1;
   const computed = compute(sport);
-  const evRows: EvSnapshot[] = computed.selections.flatMap((selection) => selection.books
+  const evRows: Array<EvSnapshot> = computed.selections.flatMap((selection) => selection.books
     .filter((price) => price.ev !== null && price.ev >= 0.005)
     .map((price) => ({
       sideId: selection.id, sport, gameId: selection.gameId, market: selection.market, label: selection.label, book: price.book,
@@ -291,15 +291,15 @@ async function refreshFeatured(sport: OddsSport): Promise<void> {
   return task;
 }
 
-async function refreshSlice(sport: OddsSport, key: string, markets: string[], gameIds: string[]): Promise<void> {
+async function refreshSlice(sport: OddsSport, key: string, markets: Array<string>, gameIds: Array<string>): Promise<void> {
   const st = state(sport);
   const existing = st.inflight.get(key);
   if (existing) {return existing;}
   const task = (async () => {
     const startedAt = Date.now();
     try {
-      const quotes: RawQuote[] = [];
-      const seenGames: string[] = [];
+      const quotes: Array<RawQuote> = [];
+      const seenGames: Array<string> = [];
       let index = 0;
       await Promise.all(Array.from({ length: Math.min(3, gameIds.length) }, async () => {
         while (index < gameIds.length) {
@@ -337,7 +337,7 @@ async function ensureFeatured(sport: OddsSport, force = false): Promise<void> {
   if (force || !st.featured) {await Promise.race([task, new Promise((resolve) => setTimeout(resolve, FIRST_LOAD_TIMEOUT_MS).unref?.())]);}
 }
 
-async function ensureSlice(sport: OddsSport, key: string, markets: string[], gameIds: string[], ttl: number, force = false): Promise<void> {
+async function ensureSlice(sport: OddsSport, key: string, markets: Array<string>, gameIds: Array<string>, ttl: number, force = false): Promise<void> {
   if (providerMode() !== "the-odds-api" || !markets.length || !gameIds.length) {return;}
   const st = state(sport);
   const slice = st.slices.get(key);
@@ -348,7 +348,7 @@ async function ensureSlice(sport: OddsSport, key: string, markets: string[], gam
   else {void task.catch(() => undefined);}
 }
 
-function upcomingGameIds(sport: OddsSport): string[] {
+function upcomingGameIds(sport: OddsSport): Array<string> {
   const now = Date.now();
   return [...state(sport).games.values()]
     .filter((game) => game.status !== "final" && new Date(game.commenceTime).getTime() < now + PROP_SCAN_WINDOW_MS)
@@ -376,9 +376,9 @@ export interface ProviderStatus {
   refreshSeconds: number;
   throttled: boolean;
   credits: ReturnType<typeof oddsApiUsage> | null;
-  unsupportedMarkets: string[];
+  unsupportedMarkets: Array<string>;
   streamClients: number;
-  notes: string[];
+  notes: Array<string>;
   provider: ProviderSetting;
   warning: string | null;
   /** Set when credit pacing stretches automatic refreshes beyond ODDS_REFRESH_SECONDS. intervalSeconds null = paused. */
@@ -391,7 +391,7 @@ export function providerStatus(sport: OddsSport): ProviderStatus {
   const paced = pacing();
   // Interval while the screen is open (the status is read by a viewer).
   const interval = Math.max(throttled() ? THROTTLED_MS : REFRESH_MS, paced.intervalMs);
-  const notes: string[] = [];
+  const notes: Array<string> = [];
   const warning = providerWarning();
   if (warning) {notes.push(warning);}
   if (mode === "espn" && providerSetting() !== "espn") {notes.push("Keyless mode: DraftKings lines via ESPN. Add ODDS_API_KEY for every sportsbook, period markets, player props, no-vig EV and arbitrage.");}
@@ -450,7 +450,7 @@ function gameView(game: OddsGame) {
   return { ...game, label: `${game.awayTeam} @ ${game.homeTeam}` };
 }
 
-export function filterSelections(sport: OddsSport, selections: Selection[], filters: BoardFilters): Selection[] {
+export function filterSelections(sport: OddsSport, selections: Array<Selection>, filters: BoardFilters): Array<Selection> {
   const st = state(sport);
   const q = filters.q?.trim().toLowerCase();
   return selections.filter((selection) => {
@@ -473,7 +473,7 @@ export function filterSelections(sport: OddsSport, selections: Selection[], filt
   });
 }
 
-function metrics(sport: OddsSport, selections: Selection[], arbitrageCount: number) {
+function metrics(sport: OddsSport, selections: Array<Selection>, arbitrageCount: number) {
   const st = state(sport);
   const activeBooks = getBooks().filter((book) => !book.retired && book.kind !== "reference");
   const connected = new Set(selections.flatMap((selection) => selection.books.map((price) => price.book)).filter((key) => bookByKey(key)?.kind !== "reference"));
@@ -543,7 +543,7 @@ export async function getBoard(sport: OddsSport, filters: BoardFilters) {
   };
 }
 
-function booksView(sport: OddsSport, selections: Selection[]) {
+function booksView(sport: OddsSport, selections: Array<Selection>) {
   const counts = new Map<string, number>();
   for (const selection of selections) {for (const price of selection.books) { counts.set(price.book, (counts.get(price.book) ?? 0) + 1); }}
   const mode = providerMode();
@@ -598,7 +598,7 @@ export async function getGame(sport: OddsSport, gameId: string, options: { props
  * The board's games and priced selections for a league, for the live tracker and injury reports.
  * Viewing counts as demand, so refreshes follow the normal credit-paced schedule; nothing extra is bought.
  */
-export async function oddsSnapshot(sport: OddsSport): Promise<{ games: OddsGame[]; selections: Selection[]; fetchedAt: string | null; source: OddsSource | null }> {
+export async function oddsSnapshot(sport: OddsSport): Promise<{ games: Array<OddsGame>; selections: Array<Selection>; fetchedAt: string | null; source: OddsSource | null }> {
   const st = state(sport);
   markDemand(sport);
   // After a restart the board is empty but the last refresh time is restored. Wait for the paced
@@ -774,7 +774,7 @@ export async function getPlayerProps(sport: OddsSport, filters: PropFilters) {
     }
   }
   const selections = filterSelections(sport, compute(sport).selections, { category: "prop", gameId: filters.gameId, market: market ?? (filters.gameId ? undefined : scanMarket), date: filters.date, tzOffset: filters.tzOffset });
-  let rows: PropRow[] = buildPropRows(selections, st.games);
+  let rows: Array<PropRow> = buildPropRows(selections, st.games);
   if (filters.player) {
     const q = filters.player.toLowerCase();
     rows = rows.filter((row) => row.player.toLowerCase().includes(q));
@@ -812,10 +812,10 @@ export interface SearchResult {
   selectionId?: string;
 }
 
-export function search(query: string, limit = 30): SearchResult[] {
+export function search(query: string, limit = 30): Array<SearchResult> {
   const q = query.trim().toLowerCase();
   if (q.length < 2) {return [];}
-  const results: SearchResult[] = [];
+  const results: Array<SearchResult> = [];
   const push = (result: SearchResult) => { if (results.length < limit * 3) {results.push(result);} };
   for (const book of getBooks()) {if (book.name.toLowerCase().includes(q)) { push({ kind: "sportsbook", label: book.name, detail: book.kind === "dfs" ? "Pick'em app" : book.kind === "reference" ? "Sharp reference" : "Sportsbook", sport: null, book: book.key }); }}
   for (const sport of ODDS_SPORTS) {
@@ -952,7 +952,7 @@ export async function getClv(userId: number) {
 
 export interface OddsFavorite { kind: "market" | "prop" | "game"; itemKey: string; label: string; sport: OddsSport; createdAt?: string }
 
-export async function listOddsFavorites(userId: number): Promise<OddsFavorite[]> {
+export async function listOddsFavorites(userId: number): Promise<Array<OddsFavorite>> {
   const result = await pool.query<{ kind: OddsFavorite["kind"]; item_key: string; label: string; sport: OddsSport; created_at: Date }>(
     "SELECT kind, item_key, label, sport, created_at FROM odds_favorites WHERE user_id=$1 ORDER BY created_at DESC",
     [userId],

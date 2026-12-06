@@ -10,7 +10,7 @@ function KeyNotice({ keyless }: { keyless: boolean }) {
   return <Notice tone="warn">EV and arbitrage need prices from several sportsbooks. Add <code className="text-white">ODDS_API_KEY</code> (The Odds API) to the server environment to scan DraftKings, FanDuel, BetMGM, Caesars, ESPN BET, Fanatics, BetRivers and Pinnacle.</Notice>;
 }
 
-export function EvScanner({ data, books, loading, keyless, onOpen }: { data: EvData | undefined; books: BookInfo[]; loading: boolean; keyless: boolean; onOpen: (selectionId: string) => void }) {
+export function EvScanner({ data, books, loading, keyless, onOpen }: { data: EvData | undefined; books: Array<BookInfo>; loading: boolean; keyless: boolean; onOpen: (selectionId: string) => void }) {
   const [tier, setTier] = useState<EvTier | "all">("all");
   const [minEv, setMinEv] = useState("0.5");
   const rows = useMemo(() => (data?.rows ?? []).filter((row) => (tier === "all" || row.tier === tier) && row.ev * 100 >= (Number(minEv) || 0)), [data, minEv, tier]);
@@ -20,7 +20,7 @@ export function EvScanner({ data, books, loading, keyless, onOpen }: { data: EvD
     <div className="space-y-4">
       <KeyNotice keyless={keyless} />
       <div className="grid gap-3 sm:grid-cols-3">
-        {(["positive", "strong", "elite"] as EvTier[]).map((key) => (
+        {(["positive", "strong", "elite"] as Array<EvTier>).map((key) => (
           <button key={key} type="button" onClick={() => setTier(tier === key ? "all" : key)} className={`rounded-xl border p-4 text-left ${tier === key ? "border-lime bg-lime/5" : "border-line bg-panel"}`}>
             <TierBadge tier={key} />
             <p className="mt-2 font-display text-2xl font-bold">{counts[key]}</p>
@@ -99,7 +99,7 @@ function duration(seconds: number): string {
 
 const RATING_STYLE = { strong: "bg-lime text-[#11170c]", solid: "bg-lime/15 text-lime", thin: "bg-amber-400/15 text-amber-300" } as const;
 
-export function ArbitrageScanner({ data, books, loading, keyless, total, onTotal, onOpen }: { data: ArbitrageData | undefined; books: BookInfo[]; loading: boolean; keyless: boolean; total: number; onTotal: (value: number) => void; onOpen: (selectionId: string) => void }) {
+export function ArbitrageScanner({ data, books, loading, keyless, total, onTotal, onOpen }: { data: ArbitrageData | undefined; books: Array<BookInfo>; loading: boolean; keyless: boolean; total: number; onTotal: (value: number) => void; onOpen: (selectionId: string) => void }) {
   const [view, setView] = useState<"open" | "closed">("open");
   if (loading && !data) {return <LoadingBlock label="Scanning every sportsbook for arbitrage…" />;}
   const opportunities = data?.opportunities ?? [];

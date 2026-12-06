@@ -8,13 +8,13 @@ const TYPE_FOR: Record<AlertType, NotificationType> = {
   positive_ev: "positive_ev", arbitrage: "arbitrage",
   injury_out: "injury", injury_upgrade: "injury", injury_downgrade: "injury", injury_return: "injury", injury_line: "injury",
 };
-const MARKET_FEED: AlertType[] = ["steam", "sharp", "reverse_move", "arbitrage", "injury_line"];
+const MARKET_FEED: Array<AlertType> = ["steam", "sharp", "reverse_move", "arbitrage", "injury_line"];
 
 /**
  * Turns freshly stored odds and injury alerts into feed events and personal notifications:
  * custom alert rule matches, plus injury news for players and teams the user follows.
  */
-export async function onAlertsStored(alerts: OddsAlert[]): Promise<void> {
+export async function onAlertsStored(alerts: Array<OddsAlert>): Promise<void> {
   if (!alerts.length) {return;}
   try {
     for (const alert of alerts) {
@@ -26,7 +26,7 @@ export async function onAlertsStored(alerts: OddsAlert[]): Promise<void> {
     }
     const rules = await pool.query<{ id: number; user_id: number; name: string; alert_type: AlertType; sport: AlertRule["sport"]; market_key: string | null; book_key: string | null; query: string | null; min_value: string | null }>(
       "SELECT id, user_id, name, alert_type, sport, market_key, book_key, query, min_value::text FROM odds_alert_rules WHERE active");
-    const drafts: NotificationDraft[] = [];
+    const drafts: Array<NotificationDraft> = [];
     for (const row of rules.rows) {
       const rule: AlertRule = { id: row.id, name: row.name, type: row.alert_type, sport: row.sport, market: row.market_key, book: row.book_key, query: row.query, minValue: row.min_value === null ? null : Number(row.min_value), active: true, createdAt: "" };
       for (const alert of alerts) {

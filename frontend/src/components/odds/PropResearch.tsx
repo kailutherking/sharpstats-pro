@@ -14,7 +14,7 @@ function Rate({ window: value }: { window: HitRateWindow | undefined }) {
   return <span className={`tabular-nums ${tone}`} title={`${value.hits}/${value.games} games over the line`}>{Math.round(value.rate * 100)}%<span className="ml-1 text-[9px] text-muted">{value.hits}/{value.games}</span></span>;
 }
 
-function Side({ side, books }: { side: PropRow["over"]; books: BookInfo[] }) {
+function Side({ side, books }: { side: PropRow["over"]; books: Array<BookInfo> }) {
   if (!side) {return <span className="text-[#4d595e]">—</span>;}
   const best = side.best;
   const dfs = side.books.filter((price) => !price.priced);
@@ -32,8 +32,8 @@ export function PropResearch({ data, loading, filters, onFilters, books, favorit
   loading: boolean;
   filters: PropFilterState;
   onFilters: (value: PropFilterState) => void;
-  books: BookInfo[];
-  favorites: OddsFavorite[];
+  books: Array<BookInfo>;
+  favorites: Array<OddsFavorite>;
   onFavorite: (row: PropRow, enabled: boolean) => void;
   onOpen: (selectionId: string) => void;
 }) {

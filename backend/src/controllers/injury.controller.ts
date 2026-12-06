@@ -6,13 +6,13 @@ import type { ProfileRequest } from "../types";
 import { getInjuryImpact, getInjuryReport, getPlayerInjury, getTeamInjuries } from "../services/injury.service";
 import { NotFoundError } from "../services/stats.service";
 
-const leagueSchema = z.enum(LEAGUES as [League, ...League[]]).default("nba");
+const leagueSchema = z.enum(LEAGUES as [League, ...Array<League>]).default("nba");
 const idSchema = z.string().regex(/^\d{1,12}$/, "Invalid ID");
 const reportQuery = z.object({
   league: leagueSchema,
   team: idSchema.optional(),
   position: z.string().trim().max(8).optional(),
-  status: z.string().optional().transform((value) => value ? value.split(",").filter((item): item is InjuryStatus => (INJURY_STATUSES as readonly string[]).includes(item)) : undefined),
+  status: z.string().optional().transform((value) => value ? value.split(",").filter((item): item is InjuryStatus => (INJURY_STATUSES as ReadonlyArray<string>).includes(item)) : undefined),
   updated: z.enum(["24h", "3d", "7d", "all"]).default("all"),
   q: z.string().trim().max(60).optional(),
   refresh: z.enum(["true", "false"]).optional(),

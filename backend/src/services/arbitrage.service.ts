@@ -22,7 +22,7 @@ export function arbitrageStakes(opportunity: Pick<ArbitrageOpportunity, "legs">,
   });
 }
 
-export async function syncArbitrage(sport: OddsSport, opportunities: ArbitrageOpportunity[], now = new Date()): Promise<{ opened: ArbitrageOpportunity[]; current: ArbitrageWithAge[] }> {
+export async function syncArbitrage(sport: OddsSport, opportunities: Array<ArbitrageOpportunity>, now = new Date()): Promise<{ opened: Array<ArbitrageOpportunity>; current: Array<ArbitrageWithAge> }> {
   const known = active.get(sport) ?? new Map<string, { firstSeen: string; peak: number }>();
   const nowIso = now.toISOString();
   const opened = opportunities.filter((item) => !known.has(item.id));
@@ -73,14 +73,14 @@ export interface ClosedArbitrage {
   market: string;
   participant: string;
   peakProfitPct: number;
-  books: string[];
+  books: Array<string>;
   legs: unknown;
   firstSeenAt: string;
   closedAt: string;
   durationSeconds: number;
 }
 
-export async function recentClosedArbitrage(sport: OddsSport, hours = 24, limit = 50): Promise<ClosedArbitrage[]> {
+export async function recentClosedArbitrage(sport: OddsSport, hours = 24, limit = 50): Promise<Array<ClosedArbitrage>> {
   const result = await pool.query<{ signature: string; game_id: string; market_key: string; participant: string; peak_profit_pct: string; books: string; legs: unknown; first_seen_at: Date; closed_at: Date }>(
     `SELECT signature, game_id, market_key, participant, peak_profit_pct::text, books, legs, first_seen_at, closed_at
      FROM odds_arbitrage WHERE sport=$1 AND closed_at IS NOT NULL AND closed_at > NOW() - make_interval(hours => $2)

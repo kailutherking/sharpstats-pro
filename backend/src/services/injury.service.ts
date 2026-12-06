@@ -13,7 +13,7 @@ import { broadcast } from "./oddsStream";
 export const INJURY_REFRESH_MINUTES = Math.max(2, Number(process.env.INJURY_REFRESH_MINUTES ?? 5) || 5);
 const REFRESH_MS = INJURY_REFRESH_MINUTES * 60_000;
 export const INJURY_SOURCE = "ESPN injury reports (team reports, Rotowire notes) · SharpStats impact model";
-const UNAVAILABLE: InjuryStatus[] = ["Out", "Injured Reserve", "Suspended", "Inactive", "Doubtful"];
+const UNAVAILABLE: Array<InjuryStatus> = ["Out", "Injured Reserve", "Suspended", "Inactive", "Doubtful"];
 
 export interface InjuryRow extends ProviderInjury {
   injury: string;
@@ -22,8 +22,8 @@ export interface InjuryRow extends ProviderInjury {
 }
 
 interface LeagueInjuries {
-  injuries: InjuryRow[];
-  teams: TeamHealth[];
+  injuries: Array<InjuryRow>;
+  teams: Array<TeamHealth>;
 }
 
 /* ---------- Text extraction ---------- */
@@ -50,7 +50,7 @@ export function practiceNotes(texts: Array<{ text: string; at: string }>): Array
 }
 
 /** Workload limits mentioned in notes: minutes restrictions, pitch or snap counts, load management. */
-export function workloadNotes(texts: string[]): string[] {
+export function workloadNotes(texts: Array<string>): Array<string> {
   const pattern = /minutes? (restriction|limit|cap)|restricted minutes|pitch count|snap count|snap share|load management|limited (role|workload|snaps|minutes)|on a (minutes|pitch|snap) (limit|count)|workload/i;
   return [...new Set(texts.flatMap((text) => sentences(text).filter((sentence) => pattern.test(sentence))))].slice(0, 4);
 }
@@ -88,7 +88,7 @@ const ALERT_FOR: Record<Exclude<InjuryChange, null>, { type: AlertDraft["type"];
   returned: { type: "injury_return", title: (name) => `${name} returning`, severity: "notice" },
 };
 
-async function syncLeague(league: League, rows: InjuryRow[]): Promise<void> {
+async function syncLeague(league: League, rows: Array<InjuryRow>): Promise<void> {
   try {
     const existing = await pool.query<StoredInjury>(
       "SELECT athlete_id, status, injury_type, short_comment, first_reported_at, team_name, player_name, position, importance FROM injuries WHERE league=$1 AND active",
@@ -160,8 +160,8 @@ async function syncLeague(league: League, rows: InjuryRow[]): Promise<void> {
 }
 
 /** Status-change alerts for players who matter to a line (Moderate importance or higher). */
-async function raiseAlerts(league: League, rows: InjuryRow[], before: Map<string, StoredInjury>, cleared: StoredInjury[]): Promise<void> {
-  const drafts: AlertDraft[] = [];
+async function raiseAlerts(league: League, rows: Array<InjuryRow>, before: Map<string, StoredInjury>, cleared: Array<StoredInjury>): Promise<void> {
+  const drafts: Array<AlertDraft> = [];
   const bucket = new Date().toISOString().slice(0, 13);
   for (const row of rows) {
     const change = classifyChange(before.get(row.athleteId)?.status ?? null, row.status);
@@ -189,7 +189,7 @@ async function raiseAlerts(league: League, rows: InjuryRow[], before: Map<string
 
 /** Line-movement correlation alerts: key players out and the spread has moved a point or more since the report. */
 async function raiseLineAlerts(league: League, impacts: Array<{ row: InjuryRow; line: LineImpact }>): Promise<void> {
-  const drafts: AlertDraft[] = impacts.filter(({ line }) => line.baseline === "report" && line.move !== null && Math.abs(line.move) >= 1 && line.direction === "against").map(({ row, line }) => ({
+  const drafts: Array<AlertDraft> = impacts.filter(({ line }) => line.baseline === "report" && line.move !== null && Math.abs(line.move) >= 1 && line.direction === "against").map(({ row, line }) => ({
     signature: `injury_line:${league}:${row.athleteId}:${line.gameId}:${line.current?.point}`, type: "injury_line", sport: league, gameId: line.gameId, game: line.game, market: "spreads",
     sideId: row.athleteId, book: null, title: `${row.name} injury · ${line.team} spread moved ${Math.abs(line.move!)}`, message: line.message, severity: Math.abs(line.move!) >= 2 ? "high" : "notice",
     value: line.move,
@@ -200,18 +200,18 @@ async function raiseLineAlerts(league: League, impacts: Array<{ row: InjuryRow; 
 
 /* ---------- Report ---------- */
 
-async function seasonRows(league: League): Promise<PlayerRow[]> {
+async function seasonRows(league: League): Promise<Array<PlayerRow>> {
   return getLeagueStats(league, "season").then((stats) => stats.players).catch(() => []);
 }
 
 async function buildLeague(league: League): Promise<LeagueInjuries> {
   const [raw, players] = await Promise.all([fetchLeagueInjuries(league), seasonRows(league)]);
   const byId = new Map(players.map((row) => [row.id, row]));
-  const byTeam = new Map<string, PlayerRow[]>();
+  const byTeam = new Map<string, Array<PlayerRow>>();
   for (const row of players) {byTeam.set(row.teamId, [...(byTeam.get(row.teamId) ?? []), row]);}
   const fantasyPool = players.map((row) => fantasyPerGame(league, row, row.position)).filter((value): value is number => value !== null && value > 0);
   const unavailable = new Set(raw.filter((injury) => UNAVAILABLE.includes(injury.status)).map((injury) => injury.athleteId));
-  const injuries: InjuryRow[] = raw.map((injury) => ({
+  const injuries: Array<InjuryRow> = raw.map((injury) => ({
     ...injury,
     injury: injuryLabel(injury),
     firstReportedAt: injury.reportedAt,
@@ -221,8 +221,8 @@ async function buildLeague(league: League): Promise<LeagueInjuries> {
   return { injuries, teams: teamHealth(injuries) };
 }
 
-function teamHealth(injuries: InjuryRow[]): TeamHealth[] {
-  const teams = new Map<string, InjuryRow[]>();
+function teamHealth(injuries: Array<InjuryRow>): Array<TeamHealth> {
+  const teams = new Map<string, Array<InjuryRow>>();
   for (const injury of injuries) {teams.set(injury.teamId, [...(teams.get(injury.teamId) ?? []), injury]);}
   return [...teams.values()].map((rows) => {
     const first = rows[0];
@@ -245,7 +245,7 @@ async function leagueData(league: League, force = false) {
 
 let lastTeamHealthWrite = new Map<string, string>();
 
-async function persistTeamHealth(league: League, teams: TeamHealth[]): Promise<void> {
+async function persistTeamHealth(league: League, teams: Array<TeamHealth>): Promise<void> {
   const changed = teams.filter((team) => {
     const key = `${league}:${team.teamId}`;
     const signature = `${team.score}|${team.out}|${team.questionable}|${team.suspended}`;
@@ -270,11 +270,11 @@ export function resetInjuryState(): void {
   lastTeamHealthWrite = new Map();
 }
 
-export interface InjuryFilters { team?: string; position?: string; status?: InjuryStatus[]; updated?: "24h" | "3d" | "7d" | "all"; q?: string; includeActive?: boolean }
+export interface InjuryFilters { team?: string; position?: string; status?: Array<InjuryStatus>; updated?: "24h" | "3d" | "7d" | "all"; q?: string; includeActive?: boolean }
 
 const UPDATED_MS = { "24h": 86_400_000, "3d": 3 * 86_400_000, "7d": 7 * 86_400_000 } as const;
 
-export function filterInjuries(rows: InjuryRow[], filters: InjuryFilters, now = Date.now()): InjuryRow[] {
+export function filterInjuries(rows: Array<InjuryRow>, filters: InjuryFilters, now = Date.now()): Array<InjuryRow> {
   const q = filters.q?.trim().toLowerCase();
   return rows.filter((row) => (filters.includeActive || filters.status?.includes("Active") || row.status !== "Active")
     && (!filters.team || row.teamId === filters.team)
@@ -316,12 +316,12 @@ export async function getPlayerInjury(league: League, athleteId: string) {
     `SELECT status, previous_status, injury_type, body_location, return_date, comment, reported_at, recorded_at FROM injury_history
      WHERE league=$1 AND athlete_id=$2 ORDER BY recorded_at DESC LIMIT 60`,
     [league, athleteId],
-  ).then((result) => result.rows).catch(() => [] as HistoryRow[]);
+  ).then((result) => result.rows).catch(() => [] as Array<HistoryRow>);
   if (!row) {
     const stored = await pool.query<{ player_name: string; team_name: string }>("SELECT player_name, team_name FROM injuries WHERE league=$1 AND athlete_id=$2", [league, athleteId]).catch(() => null);
     if (!stored?.rows[0]) {throw new NotFoundError("This player is not on the current injury report.");}
   }
-  const news = await cached(`injuries:news:${league}:${athleteId}`, 10 * 60_000, () => fetchAthleteNews(league, athleteId)).then((result) => result.data).catch(() => [] as AthleteNews[]);
+  const news = await cached(`injuries:news:${league}:${athleteId}`, 10 * 60_000, () => fetchAthleteNews(league, athleteId)).then((result) => result.data).catch(() => [] as Array<AthleteNews>);
   if (row) {row = { ...row };}
   const texts = [
     ...(row ? [{ text: `${row.shortComment} ${row.longComment}`, at: row.reportedAt }] : []),
@@ -329,7 +329,7 @@ export async function getPlayerInjury(league: League, athleteId: string) {
     ...news.map((item) => ({ text: `${item.headline} ${item.story ?? ""}`, at: item.published ?? "" })),
   ];
   // Past injuries: distinct injury types seen before the current one.
-  const pastMap = new Map<string, { injury: string; firstSeen: string; lastSeen: string; statuses: string[] }>();
+  const pastMap = new Map<string, { injury: string; firstSeen: string; lastSeen: string; statuses: Array<string> }>();
   for (const item of [...history].reverse()) {
     const key = item.injury_type ?? item.body_location ?? "Undisclosed";
     const entry = pastMap.get(key) ?? { injury: key, firstSeen: item.reported_at.toISOString(), lastSeen: item.reported_at.toISOString(), statuses: [] };
@@ -409,7 +409,7 @@ export async function getInjuryImpact(league: League, options: { minImportance?:
 
 /** Keeps injury reports (and their status-change alerts) current even when nobody has the page open. */
 export function startInjuryScheduler(): () => void {
-  const leagues: League[] = ["nba", "nfl", "mlb", "nhl", "ncaab"];
+  const leagues: Array<League> = ["nba", "nfl", "mlb", "nhl", "ncaab"];
   const run = () => {
     for (const league of leagues) {void leagueData(league, true).catch((error: unknown) => console.warn("Injury refresh failed", league, error instanceof Error ? error.message : error));}
   };

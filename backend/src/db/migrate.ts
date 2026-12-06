@@ -20,9 +20,9 @@ export function parseMigrationFile(file: string, sql: string): Migration | null 
   return { version: match[1], name: match[2], sql, checksum: createHash("sha256").update(sql).digest("hex") };
 }
 
-export async function loadMigrations(dir = MIGRATIONS_DIR): Promise<Migration[]> {
-  const files = (await readdir(dir).catch(() => [] as string[])).filter((file) => file.endsWith(".sql")).sort();
-  const migrations: Migration[] = [];
+export async function loadMigrations(dir = MIGRATIONS_DIR): Promise<Array<Migration>> {
+  const files = (await readdir(dir).catch(() => [] as Array<string>)).filter((file) => file.endsWith(".sql")).sort();
+  const migrations: Array<Migration> = [];
   for (const file of files) {
     const migration = parseMigrationFile(file, await readFile(path.join(dir, file), "utf8"));
     if (!migration) {throw new Error(`Migration file "${file}" must be named NNN_description.sql`);}
@@ -33,10 +33,10 @@ export async function loadMigrations(dir = MIGRATIONS_DIR): Promise<Migration[]>
 }
 
 /** Applies pending migrations and returns the versions applied. Fails if an applied file was edited. */
-export async function runMigrations(pool: Pool, dir = MIGRATIONS_DIR): Promise<string[]> {
+export async function runMigrations(pool: Pool, dir = MIGRATIONS_DIR): Promise<Array<string>> {
   const migrations = await loadMigrations(dir);
   const client = await pool.connect();
-  const applied: string[] = [];
+  const applied: Array<string> = [];
   try {
     await client.query("SELECT pg_advisory_lock($1)", [LOCK_ID]);
     await client.query(`CREATE TABLE IF NOT EXISTS schema_migrations (

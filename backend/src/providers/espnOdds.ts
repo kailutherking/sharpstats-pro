@@ -25,8 +25,8 @@ export interface EspnEvent {
   date: string;
   competitions: Array<{
     status?: { type?: { state?: string } };
-    competitors: EspnCompetitor[];
-    odds?: EspnOdds[];
+    competitors: Array<EspnCompetitor>;
+    odds?: Array<EspnOdds>;
   }>;
 }
 
@@ -75,7 +75,7 @@ function quote(base: Omit<RawQuote, "american" | "decimal" | "point" | "provider
   };
 }
 
-export function normalizeEspnEvent(sport: OddsSport, event: EspnEvent): { game: OddsGame; quotes: RawQuote[] } | null {
+export function normalizeEspnEvent(sport: OddsSport, event: EspnEvent): { game: OddsGame; quotes: Array<RawQuote> } | null {
   const competition = event.competitions[0];
   const home = competition?.competitors.find((team) => team.homeAway === "home");
   const away = competition?.competitors.find((team) => team.homeAway === "away");
@@ -94,7 +94,7 @@ export function normalizeEspnEvent(sport: OddsSport, event: EspnEvent): { game: 
     status: statusOf(competition.status?.type?.state),
     provider: "espn",
   };
-  const quotes: RawQuote[] = [];
+  const quotes: Array<RawQuote> = [];
   for (const odds of competition.odds ?? []) {
     const book = bookByEspnName(odds.provider?.name ?? odds.provider?.displayName ?? "");
     if (!book) {continue;}
@@ -112,14 +112,14 @@ export function normalizeEspnEvent(sport: OddsSport, event: EspnEvent): { game: 
   return { game, quotes };
 }
 
-async function scoreboard(sport: OddsSport, date?: string): Promise<EspnEvent[]> {
+async function scoreboard(sport: OddsSport, date?: string): Promise<Array<EspnEvent>> {
   const url = new URL(`${SITE_API}/apis/site/v2/sports/${SPORT_CONFIG[sport].espnPath}/scoreboard`);
   if (date) {url.searchParams.set("dates", date);}
   // Group 50 = NCAA Division I; the default college scoreboard only lists ranked teams.
   if (sport === "ncaab") { url.searchParams.set("groups", "50"); url.searchParams.set("limit", "400"); }
   const response = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS), headers: { Accept: "application/json" } });
   if (!response.ok) {throw new Error(`ESPN scoreboard request failed (${response.status})`);}
-  const payload = await response.json() as { events?: EspnEvent[] };
+  const payload = await response.json() as { events?: Array<EspnEvent> };
   return payload.events ?? [];
 }
 
@@ -127,14 +127,14 @@ export async function fetchEspnBoard(sport: OddsSport): Promise<ProviderBoard> {
   // NFL's default scoreboard is the current week; other leagues are fetched day by day (US Eastern dates).
   const days = sport === "nfl" ? [undefined] : Array.from({ length: DAYS_AHEAD }, (_, index) => easternDate(index));
   const results = await Promise.allSettled(days.map((day) => scoreboard(sport, day)));
-  const fulfilled = results.filter((result): result is PromiseFulfilledResult<EspnEvent[]> => result.status === "fulfilled");
+  const fulfilled = results.filter((result): result is PromiseFulfilledResult<Array<EspnEvent>> => result.status === "fulfilled");
   if (!fulfilled.length) {
     const reason = results[0]?.status === "rejected" ? results[0].reason : null;
     throw reason instanceof Error ? reason : new Error("ESPN scoreboard unavailable");
   }
   const seen = new Set<string>();
-  const games: OddsGame[] = [];
-  const quotes: RawQuote[] = [];
+  const games: Array<OddsGame> = [];
+  const quotes: Array<RawQuote> = [];
   for (const event of fulfilled.flatMap((result) => result.value)) {
     if (seen.has(event.id)) {continue;}
     seen.add(event.id);

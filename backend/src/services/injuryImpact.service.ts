@@ -45,7 +45,7 @@ export interface InjuryImpact {
   offensive: { change: number; level: ImpactLevel };
   defensive: { change: number; level: ImpactLevel };
   fantasy: { perGame: number | null; percentile: number | null; level: ImpactLevel };
-  prop: { level: ImpactLevel; markets: string[]; beneficiaries: Beneficiary[] };
+  prop: { level: ImpactLevel; markets: Array<string>; beneficiaries: Array<Beneficiary> };
   basis: string;
   hasStats: boolean;
 }
@@ -153,7 +153,7 @@ export function fantasyPerGame(league: League, row: PlayerRow | null, position: 
   return ((val(row, "g") ?? 0) * 3 + (val(row, "a") ?? 0) * 2 + (val(row, "sog") ?? 0) * 0.5 + (val(row, "ppp") ?? 0) * 0.5) / g;
 }
 
-const PROP_MARKETS: Record<League, (position: string, row: PlayerRow | null) => string[]> = {
+const PROP_MARKETS: Record<League, (position: string, row: PlayerRow | null) => Array<string>> = {
   nba: () => ["Points", "Rebounds", "Assists", "PRA", "3PT made"],
   ncaab: () => ["Points", "Rebounds", "Assists", "PRA", "3PT made"],
   nfl: (position) => position === "QB" ? ["Passing yards", "Passing TDs", "Completions"] : position === "RB" ? ["Rushing yards", "Rush attempts", "Anytime TD"] : ["WR", "TE"].includes(position) ? ["Receiving yards", "Receptions", "Anytime TD"] : ["Tackles", "Sacks"],
@@ -162,7 +162,7 @@ const PROP_MARKETS: Record<League, (position: string, row: PlayerRow | null) => 
 };
 
 /** Teammates whose usage typically rises: same position group, ranked by the stat they share. */
-export function beneficiaries(league: League, injured: { id: string; position: string }, teammates: PlayerRow[], excluded: Set<string>): Beneficiary[] {
+export function beneficiaries(league: League, injured: { id: string; position: string }, teammates: Array<PlayerRow>, excluded: Set<string>): Array<Beneficiary> {
   const pos = injured.position.toUpperCase();
   const pool = teammates.filter((row) => row.id !== injured.id && !excluded.has(row.id));
   let key = "pts";
@@ -205,9 +205,9 @@ export interface ImpactContext {
   status: InjuryStatus;
   position: string;
   row: PlayerRow | null;
-  teammates: PlayerRow[];
+  teammates: Array<PlayerRow>;
   /** Fantasy points per game across the league, for percentiles. */
-  fantasyPool: number[];
+  fantasyPool: Array<number>;
   /** Teammates also out (not counted as beneficiaries). */
   unavailable: Set<string>;
 }
@@ -257,7 +257,7 @@ export interface TeamHealth {
   questionable: number;
   returning: number;
   suspended: number;
-  keyOut: string[];
+  keyOut: Array<string>;
 }
 
 /** 100 = fully healthy. Each unavailable player removes a share proportional to importance × status. */
@@ -287,7 +287,7 @@ export interface LineImpact {
   message: string;
 }
 
-const median = (values: number[]) => {
+const median = (values: Array<number>) => {
   const sorted = [...values].sort((a, b) => a - b);
   const mid = Math.floor(sorted.length / 2);
   return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;

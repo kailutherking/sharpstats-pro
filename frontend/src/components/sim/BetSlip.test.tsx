@@ -7,8 +7,8 @@ import { BetSlip, riskLevel } from "./BetSlip";
 const quoteSlip = jest.fn();
 const placeSlip = jest.fn();
 jest.mock("../../lib/api", () => ({ api: {
-  quoteSlip: (...args: unknown[]) => quoteSlip(...args),
-  placeSlip: (...args: unknown[]) => placeSlip(...args),
+  quoteSlip: (...args: Array<unknown>) => quoteSlip(...args),
+  placeSlip: (...args: Array<unknown>) => placeSlip(...args),
   openBets: () => Promise.resolve({ wagers: [], bankroll: { startingBankroll: 1000, currentBankroll: 1000, unitSize: 25, exposure: 0, available: 1000, pendingBets: 0, potentialPayout: 0, riskPct: 0, exposureUnits: 0 } }),
 } }));
 

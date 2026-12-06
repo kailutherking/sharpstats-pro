@@ -24,7 +24,7 @@ const MARKETS = [
 ] as const;
 
 /** Wager history row (all wagers are simulated and graded automatically). */
-export function BetTable({ bets, shared, onShare, empty = "No bets placed yet." }: { bets: Bet[]; shared?: Record<string, number>; onShare?: (bet: Bet) => void; empty?: string }) {
+export function BetTable({ bets, shared, onShare, empty = "No bets placed yet." }: { bets: Array<Bet>; shared?: Record<string, number>; onShare?: (bet: Bet) => void; empty?: string }) {
   return <div className="overflow-x-auto"><table className="w-full min-w-[600px] text-left"><thead><tr className="text-[9px] font-semibold tracking-wider text-[#738087]"><th className="px-5 py-3">MATCHUP</th><th className="px-3 py-3">ODDS</th><th className="px-3 py-3">STAKE</th><th className="px-3 py-3">RESULT</th><th className="px-5 py-3 text-right">P/L</th></tr></thead><tbody>
     {bets.length ? bets.map((bet) => <tr key={bet.id} className="border-t border-line/80 text-xs">
       <td className="px-5 py-3.5"><p className="font-medium text-white">{bet.team_player ? `${bet.team_player} · ` : ""}{bet.event}</p><p className="mt-1 text-[10px] text-muted">{bet.sport} · {bet.bet_type} · {bet.sportsbook}{shared?.[bet.id] ? <span className="ml-1.5 rounded bg-lime/10 px-1 py-0.5 text-[9px] font-semibold text-lime">SHARED</span> : onShare && bet.result === "pending" ? <button type="button" onClick={() => onShare(bet)} className="ml-1.5 inline-flex items-center gap-0.5 rounded border border-line px-1.5 py-0.5 text-[9px] font-semibold text-[#c5f467] hover:bg-white/[0.04]"><Share2 size={9} />Share pick</button> : null}</p></td>
@@ -42,7 +42,7 @@ function ResultBadge({ result }: { result: string }) {
 }
 
 /** Game lines for one game: the best price per side, one tap to add to the slip. */
-function GameMarkets({ game, selections, sport, books }: { game: OddsGame; selections: Selection[]; sport: OddsSport; books: Parameters<typeof bookName>[0] }) {
+function GameMarkets({ game, selections, sport, books }: { game: OddsGame; selections: Array<Selection>; sport: OddsSport; books: Parameters<typeof bookName>[0] }) {
   const legs = useBetSlip((state) => state.legs);
   const add = useBetSlip((state) => state.add);
   const order = (selection: Selection) => selection.selection === game.awayTeam || selection.selection === "Over" ? 0 : 1;
@@ -70,7 +70,7 @@ function GameMarkets({ game, selections, sport, books }: { game: OddsGame; selec
   </li>;
 }
 
-export function MakeABetPage({ bets, search, setSearch }: { bets: Bet[]; search: string; setSearch: (value: string) => void }) {
+export function MakeABetPage({ bets, search, setSearch }: { bets: Array<Bet>; search: string; setSearch: (value: string) => void }) {
   const [sport, setSport] = useState<OddsSport>("nba");
   const [filter, setFilter] = useState("all");
   const [sharing, setSharing] = useState<Bet | null>(null);

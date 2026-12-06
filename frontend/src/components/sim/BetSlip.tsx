@@ -17,7 +17,7 @@ export function riskLevel(stake: number, bankroll: number): { label: string; ton
 }
 const stakeOf = (text: string) => { const value = Number(text); return Number.isFinite(value) && value > 0 ? value : undefined; };
 
-function toRequest(legs: SlipLeg[], mode: "single" | "parlay", parlayStake: string): SlipRequest {
+function toRequest(legs: Array<SlipLeg>, mode: "single" | "parlay", parlayStake: string): SlipRequest {
   return {
     mode,
     stake: mode === "parlay" ? stakeOf(parlayStake) : undefined,

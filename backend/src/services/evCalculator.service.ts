@@ -20,7 +20,7 @@ export function probabilityToAmerican(probability: number): number | null {
 }
 
 /** Multiplicative de-vig: scales each side's implied probability so the market sums to 100%. */
-export function removeVig(decimals: number[]): number[] | null {
+export function removeVig(decimals: Array<number>): Array<number> | null {
   if (decimals.length < 2 || decimals.some((value) => !(value > 1))) {return null;}
   const implied = decimals.map((value) => 1 / value);
   const total = implied.reduce((sum, value) => sum + value, 0);
@@ -28,7 +28,7 @@ export function removeVig(decimals: number[]): number[] | null {
 }
 
 /** Bookmaker margin (overround) of a complete market, e.g. 0.045 for -110/-110. */
-export function overround(decimals: number[]): number | null {
+export function overround(decimals: Array<number>): number | null {
   if (decimals.length < 2 || decimals.some((value) => !(value > 1))) {return null;}
   return decimals.reduce((sum, value) => sum + 1 / value, 0) - 1;
 }
@@ -82,7 +82,7 @@ export function riskRating(input: { ev: number; decimal: number; fairBooks: numb
 }
 
 export type ConfidenceLabel = "high" | "medium" | "low";
-export interface Confidence { score: number; label: ConfidenceLabel; reasons: string[] }
+export interface Confidence { score: number; label: ConfidenceLabel; reasons: Array<string> }
 
 /**
  * How much to trust an EV figure, 0-100. Rewards a sharp reference price and broad agreement between
@@ -93,7 +93,7 @@ export function confidenceRating(input: {
   booksAtLine: number; priceAgeSeconds: number | null; steam?: boolean; live?: boolean;
 }): Confidence {
   let score = 50;
-  const reasons: string[] = [];
+  const reasons: Array<string> = [];
   if (input.sharpReference) { score += 25; reasons.push("Sharp reference price"); }
   else if (input.fairBooks >= 5) { score += 20; reasons.push(`${input.fairBooks}-book consensus`); }
   else if (input.fairBooks >= 3) { score += 12; reasons.push(`${input.fairBooks}-book consensus`); }
@@ -113,7 +113,7 @@ export function confidenceRating(input: {
   return { score: clamped, label: clamped >= 70 ? "high" : clamped >= 45 ? "medium" : "low", reasons };
 }
 
-export function average(values: number[]): number | null {
+export function average(values: Array<number>): number | null {
   return values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null;
 }
 
@@ -139,7 +139,7 @@ const activeEv = new Map<string, Set<string>>();
  * lasts, with the peak EV, then closes it when the price moves or the edge disappears.
  * Returns the keys of prices that became +EV in this snapshot.
  */
-export async function syncEvHistory(sport: string, snapshot: EvSnapshot[], now = new Date()): Promise<Set<string>> {
+export async function syncEvHistory(sport: string, snapshot: Array<EvSnapshot>, now = new Date()): Promise<Set<string>> {
   const { pool } = await import("../db/pool.js");
   const keyOf = (row: EvSnapshot) => `${row.sideId}|${row.book}|${row.american}`;
   const rows = [...new Map(snapshot.map((row) => [keyOf(row), row])).values()];
@@ -198,7 +198,7 @@ export interface EvHistoryRow {
   durationSeconds: number;
 }
 
-export async function recentEvHistory(sport: string, hours = 24, limit = 100): Promise<EvHistoryRow[]> {
+export async function recentEvHistory(sport: string, hours = 24, limit = 100): Promise<Array<EvHistoryRow>> {
   const { pool } = await import("../db/pool.js");
   const result = await pool.query<{ side_id: string; book_key: string; price_american: number; game_id: string; market_key: string; label: string; peak_ev: string; first_seen_at: Date; last_seen_at: Date; closed_at: Date | null }>(
     `SELECT side_id, book_key, price_american, game_id, market_key, label, peak_ev::text, first_seen_at, last_seen_at, closed_at

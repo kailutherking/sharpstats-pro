@@ -10,10 +10,10 @@ import { LiveDot, MoveIndicator, SignalBadges } from "./OddsUi";
  * with movement since open and steam/sharp flags on each selection.
  */
 export function BookComparison({ selections, games, books, sportsbooks, onToggleFavoriteBook, onHistory, onGame, title = "Sportsbook comparison", groupByGame = true }: {
-  selections: Selection[];
+  selections: Array<Selection>;
   games: Map<string, OddsGame>;
-  books: BookInfo[];
-  sportsbooks?: SportsbookRow[];
+  books: Array<BookInfo>;
+  sportsbooks?: Array<SportsbookRow>;
   onToggleFavoriteBook?: (book: SportsbookRow) => void;
   onHistory: (selection: Selection) => void;
   onGame?: (gameId: string) => void;
@@ -31,7 +31,7 @@ export function BookComparison({ selections, games, books, sportsbooks, onToggle
   }, [books, favorites, hideEmpty, selections]);
 
   const groups = useMemo(() => {
-    const byGame = new Map<string, Selection[]>();
+    const byGame = new Map<string, Array<Selection>>();
     for (const selection of selections) {byGame.set(groupByGame ? selection.gameId : "all", [...(byGame.get(groupByGame ? selection.gameId : "all") ?? []), selection]);}
     return [...byGame.entries()].sort((a, b) => (games.get(a[0])?.commenceTime ?? "").localeCompare(games.get(b[0])?.commenceTime ?? ""));
   }, [games, groupByGame, selections]);

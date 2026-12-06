@@ -23,7 +23,7 @@ async function fetchJson<T>(url: string): Promise<T> {
 
 type Json = Record<string, unknown>;
 const obj = (value: unknown): Json => (value && typeof value === "object" ? value as Json : {});
-const arr = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
+const arr = (value: unknown): Array<unknown> => (Array.isArray(value) ? value : []);
 const str = (value: unknown): string | null => (typeof value === "string" && value.trim() ? value.trim() : null);
 
 export const INJURY_STATUSES = [
@@ -119,8 +119,8 @@ export function normalizeInjury(league: League, team: Json, raw: Json): Provider
   };
 }
 
-export async function fetchLeagueInjuries(league: League): Promise<ProviderInjury[]> {
-  const payload = await fetchJson<{ injuries?: Json[] }>(`${SITE_API}/apis/site/v2/sports/${PATHS[league]}/injuries`);
+export async function fetchLeagueInjuries(league: League): Promise<Array<ProviderInjury>> {
+  const payload = await fetchJson<{ injuries?: Array<Json> }>(`${SITE_API}/apis/site/v2/sports/${PATHS[league]}/injuries`);
   return arr(payload.injuries).map(obj).flatMap((team) => arr(team.injuries).map(obj).map((raw) => normalizeInjury(league, team, raw)))
     .filter((injury): injury is ProviderInjury => Boolean(injury));
 }
@@ -128,9 +128,9 @@ export async function fetchLeagueInjuries(league: League): Promise<ProviderInjur
 export interface AthleteNews { headline: string; story: string | null; published: string | null; source: string }
 
 /** Latest player notes (Rotowire via ESPN) and news headlines for one athlete. */
-export async function fetchAthleteNews(league: League, athleteId: string): Promise<AthleteNews[]> {
+export async function fetchAthleteNews(league: League, athleteId: string): Promise<Array<AthleteNews>> {
   const payload = await fetchJson<Json>(`${WEB_API}/apis/common/v3/sports/${PATHS[league]}/athletes/${encodeURIComponent(athleteId)}/overview`);
-  const notes: AthleteNews[] = [];
+  const notes: Array<AthleteNews> = [];
   const rotowire = obj(payload.rotowire);
   const headline = str(rotowire.headline) ?? str(rotowire.description);
   if (headline) {

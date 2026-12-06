@@ -38,7 +38,7 @@ describe("The Odds API normalization", () => {
 
   it("retries markets one by one after a 422 and remembers the rejected key", async () => {
     process.env.ODDS_API_KEY = "test-key";
-    const calls: string[] = [];
+    const calls: Array<string> = [];
     const fetchMock = jest.spyOn(global, "fetch").mockImplementation(async (input) => {
       const url = new URL(String(input));
       const markets = url.searchParams.get("markets") ?? "";

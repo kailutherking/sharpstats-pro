@@ -11,7 +11,7 @@ export interface StreamUpdate { sport: OddsSport; scope: string; at: string; mov
  * Keeps one live stream per sport. The server pushes "update" whenever a provider refresh lands
  * and "alerts" for new alerts; polling continues underneath as a fallback.
  */
-export function useOddsStream(sport: OddsSport, handlers: { onUpdate: (update: StreamUpdate) => void; onAlerts?: (alerts: OddsAlert[]) => void }): { state: StreamState; lastEventAt: string | null } {
+export function useOddsStream(sport: OddsSport, handlers: { onUpdate: (update: StreamUpdate) => void; onAlerts?: (alerts: Array<OddsAlert>) => void }): { state: StreamState; lastEventAt: string | null } {
   const [state, setState] = useState<StreamState>("connecting");
   const [lastEventAt, setLastEventAt] = useState<string | null>(null);
   const handlersRef = useRef(handlers);
@@ -45,7 +45,7 @@ export function useOddsStream(sport: OddsSport, handlers: { onUpdate: (update: S
             setLastEventAt(new Date().toISOString());
             try {
               if (frame.event === "update") {handlersRef.current.onUpdate(JSON.parse(frame.data) as StreamUpdate);}
-              else if (frame.event === "alerts") {handlersRef.current.onAlerts?.(JSON.parse(frame.data) as OddsAlert[]);}
+              else if (frame.event === "alerts") {handlersRef.current.onAlerts?.(JSON.parse(frame.data) as Array<OddsAlert>);}
             } catch {
               // Ignore malformed frames; the next poll still refreshes the data.
             }

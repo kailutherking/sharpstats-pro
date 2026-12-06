@@ -20,7 +20,7 @@ type Tab = "leaders" | "players" | "teams" | "compare";
 type View = { kind: "hub" } | { kind: "player"; id: string } | { kind: "team"; id: string };
 const LEAGUE_KEY = "sharpstats_stats_league";
 const REFRESH_MS = 15 * 60 * 1000;
-const emptyCompare = () => ({ nba: { players: [], teams: [] }, nfl: { players: [], teams: [] }, mlb: { players: [], teams: [] }, nhl: { players: [], teams: [] }, ncaab: { players: [], teams: [] } }) as Record<League, { players: string[]; teams: string[] }>;
+const emptyCompare = () => ({ nba: { players: [], teams: [] }, nfl: { players: [], teams: [] }, mlb: { players: [], teams: [] }, nhl: { players: [], teams: [] }, ncaab: { players: [], teams: [] } }) as Record<League, { players: Array<string>; teams: Array<string> }>;
 
 function storedLeague(): League {
   try {
@@ -42,8 +42,8 @@ export function StatsPage() {
   const [compare, setCompare] = useState(emptyCompare);
   const [message, setMessage] = useState("");
   const [refreshing, setRefreshing] = useState(false);
-  const sortedPlayers = useRef<PlayerRow[]>([]);
-  const sortedTeams = useRef<TeamRow[]>([]);
+  const sortedPlayers = useRef<Array<PlayerRow>>([]);
+  const sortedTeams = useRef<Array<TeamRow>>([]);
 
   const statsQuery = useQuery({
     queryKey: ["stats", league, filters.window],
@@ -74,7 +74,7 @@ export function StatsPage() {
 
   async function toggleFavorite(input: Omit<FavoriteInput, "favorite">, current: boolean) {
     const key = ["stats-favorites"];
-    const previous = queryClient.getQueryData<{ favorites: FavoriteStat[] }>(key);
+    const previous = queryClient.getQueryData<{ favorites: Array<FavoriteStat> }>(key);
     const next: FavoriteStat = { league: input.league, entity_type: input.entityType, entity_id: input.entityId, name: input.name, team_abbr: input.teamAbbr, image_url: input.imageUrl, created_at: new Date().toISOString() };
     queryClient.setQueryData(key, {
       favorites: current
@@ -140,8 +140,8 @@ export function StatsPage() {
   const group = data?.groups.find((item) => item.key === groupKey) ?? data?.groups[0];
   const groupPlayers = useMemo(() => group ? filteredPlayers.filter((player) => player.groups.includes(group.key)) : [], [filteredPlayers, group]);
   const groupLabels = useMemo(() => Object.fromEntries((data?.groups ?? []).map((item) => [item.key, item.label])), [data]);
-  const onSortedPlayers = useCallback((rows: PlayerRow[]) => { sortedPlayers.current = rows; }, []);
-  const onSortedTeams = useCallback((rows: TeamRow[]) => { sortedTeams.current = rows; }, []);
+  const onSortedPlayers = useCallback((rows: Array<PlayerRow>) => { sortedPlayers.current = rows; }, []);
+  const onSortedTeams = useCallback((rows: Array<TeamRow>) => { sortedTeams.current = rows; }, []);
   useEffect(() => { if (!message) {return;} const timer = setTimeout(() => setMessage(""), 5000); return () => clearTimeout(timer); }, [message]);
 
 

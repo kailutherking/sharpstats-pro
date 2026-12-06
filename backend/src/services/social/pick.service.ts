@@ -50,7 +50,7 @@ export interface PostView {
     tail: null | { sport: string; gameId: string; selectionId: string; book: string; bookName: string; american: number; label: string; event: string };
   };
   reactions: Record<Reaction, number>;
-  mine: Reaction[];
+  mine: Array<Reaction>;
   comments: number;
   isMine: boolean;
 }
@@ -60,7 +60,7 @@ interface PostRow {
   sport: string | null; league: string | null; event: string | null; event_id: string | null; market_key: string | null; bet_type: string | null; selection: string | null;
   line_value: string | null; odds: string | null; units: string | null; sportsbook: string | null; event_start: Date | null; locked: boolean; result: "pending" | "win" | "loss" | "push";
   result_units: string | null; auto_graded: boolean; settled_at: Date | null;
-  tail_leg: { sport: string; gameId: string; lineId: string; book: string; bookName: string; american: number; label: string; event: string } | null; reaction_counts: Record<string, number> | null; my_reactions: string[] | null; comment_count: string;
+  tail_leg: { sport: string; gameId: string; lineId: string; book: string; bookName: string; american: number; label: string; event: string } | null; reaction_counts: Record<string, number> | null; my_reactions: Array<string> | null; comment_count: string;
 }
 
 const num = (value: string | null) => (value === null ? null : Number(value));
@@ -78,7 +78,7 @@ function view(row: PostRow, viewerId: number): PostView {
       tail: tailLeg(row.tail_leg),
     } : null,
     reactions: Object.fromEntries(REACTIONS.map((reaction) => [reaction, Number(counts[reaction] ?? 0)])) as Record<Reaction, number>,
-    mine: (row.my_reactions ?? []) as Reaction[],
+    mine: (row.my_reactions ?? []) as Array<Reaction>,
     comments: Number(row.comment_count),
     isMine: row.user_id === viewerId,
   };
@@ -111,8 +111,8 @@ const SELECT_POSTS = `
 
 export type PickSort = "recent" | "popular" | "tailed" | "props" | "winners" | "sharp";
 
-export async function listPosts(viewerId: number, options: { authorId?: number; scope?: "following" | "all"; kind?: "pick" | "post"; sort?: PickSort; limit?: number; before?: string; ids?: number[] }): Promise<PostView[]> {
-  const params: unknown[] = [viewerId];
+export async function listPosts(viewerId: number, options: { authorId?: number; scope?: "following" | "all"; kind?: "pick" | "post"; sort?: PickSort; limit?: number; before?: string; ids?: Array<number> }): Promise<Array<PostView>> {
+  const params: Array<unknown> = [viewerId];
   const where = [VISIBLE];
   if (options.authorId) { params.push(options.authorId); where.push(`p.user_id=$${params.length}`); }
   if (options.ids) { params.push(options.ids); where.push(`p.id = ANY($${params.length}::bigint[])`); }
@@ -140,7 +140,7 @@ export async function getPost(viewerId: number, postId: number): Promise<PostVie
   return post;
 }
 
-async function followersOf(userId: number): Promise<number[]> {
+async function followersOf(userId: number): Promise<Array<number>> {
   return (await pool.query<{ follower_id: number }>("SELECT follower_id FROM follows WHERE following_id=$1", [userId])).rows.map((row) => row.follower_id);
 }
 
@@ -219,7 +219,7 @@ export async function react(userId: number, postId: number, reaction: Reaction, 
 
 export interface CommentView { id: number; postId: number; author: { userId: number; handle: string; name: string; avatarUrl: string | null }; body: string; createdAt: string; isMine: boolean }
 
-export async function listComments(viewerId: number, postId: number): Promise<CommentView[]> {
+export async function listComments(viewerId: number, postId: number): Promise<Array<CommentView>> {
   await getPost(viewerId, postId);
   const rows = await pool.query<{ id: string; user_id: number; handle: string; username: string; avatar_url: string | null; body: string; created_at: Date }>(
     `SELECT c.id, c.user_id, p.handle, u.username, p.avatar_url, c.body, c.created_at FROM comments c JOIN user_profiles p ON p.user_id=c.user_id JOIN users u ON u.id=c.user_id

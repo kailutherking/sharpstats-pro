@@ -77,7 +77,7 @@ describe("injury report", () => {
 
   it("filters the report and hides returning players by default", () => {
     const base = { teamId: "1", position: "G", name: "A", teamName: "T", teamAbbr: "T", injury: "Knee", reportedAt: new Date().toISOString() };
-    const rows = [{ ...base, status: "Out" }, { ...base, status: "Active", name: "B" }, { ...base, status: "Questionable", position: "F", reportedAt: "2020-01-01T00:00:00Z" }] as InjuryRow[];
+    const rows = [{ ...base, status: "Out" }, { ...base, status: "Active", name: "B" }, { ...base, status: "Questionable", position: "F", reportedAt: "2020-01-01T00:00:00Z" }] as Array<InjuryRow>;
     expect(filterInjuries(rows, {}).length).toBe(2);
     expect(filterInjuries(rows, { status: ["Active"] }).length).toBe(1);
     expect(filterInjuries(rows, { updated: "24h" }).length).toBe(1);

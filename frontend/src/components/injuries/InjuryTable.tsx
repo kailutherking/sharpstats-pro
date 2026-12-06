@@ -3,7 +3,7 @@ import { Avatar, EmptyState, thClass } from "../stats/StatsUi";
 import { shortDate, StatusPill, TierBadge, updatedAgo } from "./injuryUi";
 
 /** Player, team, position, injury, status, expected return, last updated, source and impact. */
-export function InjuryTable({ rows, onPlayer }: { rows: InjuryRow[]; onPlayer: (row: InjuryRow) => void }) {
+export function InjuryTable({ rows, onPlayer }: { rows: Array<InjuryRow>; onPlayer: (row: InjuryRow) => void }) {
   if (!rows.length) {return <EmptyState>No injuries match these filters.</EmptyState>;}
   return (
     <div className="overflow-x-auto">

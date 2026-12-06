@@ -13,7 +13,7 @@ function sortValue(team: TeamRow, key: SortKey): number | string | null {
   return team.values[key] ?? null;
 }
 
-export function sortTeams(teams: TeamRow[], key: SortKey, direction: "asc" | "desc"): TeamRow[] {
+export function sortTeams(teams: Array<TeamRow>, key: SortKey, direction: "asc" | "desc"): Array<TeamRow> {
   return [...teams].sort((a, b) => {
     const left = sortValue(a, key);
     const right = sortValue(b, key);
@@ -25,14 +25,14 @@ export function sortTeams(teams: TeamRow[], key: SortKey, direction: "asc" | "de
 }
 
 export function TeamStatsTable({ teams, columns, favorites, onFavorite, compare, onCompare, onTeam, onSorted }: {
-  teams: TeamRow[];
-  columns: ColumnMeta[];
+  teams: Array<TeamRow>;
+  columns: Array<ColumnMeta>;
   favorites: Set<string>;
   onFavorite: (team: TeamRow) => void;
-  compare: string[];
+  compare: Array<string>;
   onCompare: (id: string) => void;
   onTeam: (id: string) => void;
-  onSorted?: (rows: TeamRow[]) => void;
+  onSorted?: (rows: Array<TeamRow>) => void;
 }) {
   const [sort, setSort] = useState<{ key: SortKey; direction: "asc" | "desc" }>({ key: "winPct", direction: "desc" });
   const rows = useMemo(() => sortTeams(teams, sort.key, sort.direction), [teams, sort]);

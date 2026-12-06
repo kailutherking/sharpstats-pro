@@ -3,7 +3,7 @@ import { formatStat } from "../../lib/statsFormat";
 import { Avatar, EmptyState } from "./StatsUi";
 
 export function LeagueLeaders({ boards, groupLabels, filter, onPlayer, showSample }: {
-  boards: LeaderBoard[];
+  boards: Array<LeaderBoard>;
   groupLabels: Record<string, string>;
   filter: (entry: LeaderEntry) => boolean;
   onPlayer: (id: string) => void;

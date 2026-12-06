@@ -20,26 +20,26 @@ export interface PostView {
     /** The same selection as a bet slip leg (open single-leg simulated picks before the start), for tailing. */
     tail: null | { sport: string; gameId: string; selectionId: string; book: string; bookName: string; american: number; label: string; event: string };
   };
-  reactions: Record<Reaction, number>; mine: Reaction[]; comments: number; isMine: boolean;
+  reactions: Record<Reaction, number>; mine: Array<Reaction>; comments: number; isMine: boolean;
 }
 
 export interface CommentView { id: number; postId: number; author: { userId: number; handle: string; name: string; avatarUrl: string | null }; body: string; createdAt: string; isMine: boolean }
 
 export interface MyProfile extends ProfileSummary {
-  bio: string; favoriteSports: League[]; isPublic: boolean; streak: { days: number; best: number }; xp: { total: number; current: number; next: number };
+  bio: string; favoriteSports: Array<League>; isPublic: boolean; streak: { days: number; best: number }; xp: { total: number; current: number; next: number };
   unreadNotifications: number; onboarding: { dismissed: boolean; steps: Array<{ key: string; label: string; done: boolean }> };
 }
 
 export interface PublicProfile extends ProfileSummary {
-  bio: string; favoriteSports: string[]; isPublic: boolean; joinedAt: string; streak: { days: number; best: number }; xp: { total: number; current: number; next: number };
+  bio: string; favoriteSports: Array<string>; isPublic: boolean; joinedAt: string; streak: { days: number; best: number }; xp: { total: number; current: number; next: number };
   followers: number; following: number; isFollowing: boolean; isMe: boolean; record: PickRecord; bySport: Array<{ sport: string; record: PickRecord }>;
   performance: Array<{ date: string; units: number }>; badges: Array<{ key: string; name: string; icon: string; earnedAt: string }>;
-  favorites: { teams: Array<{ id: string; league: string; name: string; imageUrl: string | null }>; players: Array<{ id: string; league: string; name: string; imageUrl: string | null }>; sportsbooks: string[] };
-  tailFade: { tails: number; fades: number; tailNetUnits: number; fadeNetUnits: number }; recentPicks: PostView[];
+  favorites: { teams: Array<{ id: string; league: string; name: string; imageUrl: string | null }>; players: Array<{ id: string; league: string; name: string; imageUrl: string | null }>; sportsbooks: Array<string> };
+  tailFade: { tails: number; fades: number; tailNetUnits: number; fadeNetUnits: number }; recentPicks: Array<PostView>;
 }
 
 export interface BadgeProgress { key: string; name: string; description: string; icon: string; xp: number; earned: boolean; earnedAt: string | null; progress: number; target: number; detail: string }
-export interface Achievements { xp: number; level: { level: number; rank: string; current: number; next: number }; badges: BadgeProgress[]; streak: { days: number; best: number } }
+export interface Achievements { xp: number; level: { level: number; rank: string; current: number; next: number }; badges: Array<BadgeProgress>; streak: { days: number; best: number } }
 
 export interface NewsItem { id: string; league: League; headline: string; description: string | null; published: string; link: string | null; image: string | null; category: "news" | "trade" }
 export interface FeedEventView { id: number; type: string; league: string | null; title: string; body: string; ref: Record<string, unknown>; actor: { handle: string; name: string; avatarUrl: string | null } | null; createdAt: string }
@@ -49,12 +49,12 @@ export type FeedFilter = "all" | "picks" | "wins" | "news" | "injuries" | "marke
 export type LeaderMetric = "roi" | "winrate" | "units" | "props";
 export type LeaderPeriod = "7d" | "30d" | "all";
 export interface LeaderRow { rank: number; previousRank: number | null; userId: number; handle: string; name: string; avatarUrl: string | null; level: number; picks: number; wins: number; losses: number; pushes: number; units: number; roi: number | null; winRate: number | null; verified: number; value: number }
-export interface LeaderboardData { metric: LeaderMetric; period: LeaderPeriod; scope: "global" | "following"; rows: LeaderRow[]; minPicks: number; me: LeaderRow | null }
+export interface LeaderboardData { metric: LeaderMetric; period: LeaderPeriod; scope: "global" | "following"; rows: Array<LeaderRow>; minPicks: number; me: LeaderRow | null }
 export interface BookRow { sportsbook: string; picks: number; wins: number; losses: number; units: number; roi: number | null; bettors: number }
 
 export interface NotificationLink { page?: string; league?: string; gameId?: string; handle?: string; postId?: number; athleteId?: string }
 export interface AppNotification { id: number; type: NotificationType; title: string; body: string; link: NotificationLink; readAt: string | null; createdAt: string }
 
 export interface ChatMessage { id: number; author: { userId: number; handle: string; name: string; avatarUrl: string | null }; body: string; createdAt: string; isMine: boolean }
-export interface GameChat { messages: ChatMessage[]; reactions: Partial<Record<LiveReaction, number>>; playReactions: Record<string, Partial<Record<LiveReaction, number>>>; mine: Array<{ playId: string | null; reaction: LiveReaction }>; viewers: number }
+export interface GameChat { messages: Array<ChatMessage>; reactions: Partial<Record<LiveReaction, number>>; playReactions: Record<string, Partial<Record<LiveReaction, number>>>; mine: Array<{ playId: string | null; reaction: LiveReaction }>; viewers: number }
 export interface LiveBet { betId: number; event: string; selection: string; market: string; betType: string; line: number | null; odds: number; sportsbook: string; player: string | null; current: number | null; status: "winning" | "losing" | "hit" | "busted" | "unknown"; detail: string }

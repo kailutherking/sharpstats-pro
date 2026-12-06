@@ -64,12 +64,12 @@ function pct(value: number): string {
 export function buildAlerts(raw: {
   sport: OddsSport;
   games: Map<string, OddsGame>;
-  selections: Selection[];
-  moves: MoveEvent[];
-  openedArbitrage: ArbitrageOpportunity[];
+  selections: Array<Selection>;
+  moves: Array<MoveEvent>;
+  openedArbitrage: Array<ArbitrageOpportunity>;
   openedEv: Set<string>;
   now?: number;
-}): Draft[] {
+}): Array<Draft> {
   const pregame = (gameId: string) => raw.games.get(gameId)?.status !== "live";
   const input = {
     ...raw,
@@ -81,7 +81,7 @@ export function buildAlerts(raw: {
   const bucket = Math.floor(now / DEDUPE_BUCKET_MS);
   const state = previous.get(input.sport) ?? { steam: new Set<string>(), sharp: new Set<string>(), reverse: new Set<string>(), best: new Map<string, string>(), clv: new Set<string>() };
   const firstRun = !previous.has(input.sport);
-  const drafts: Draft[] = [];
+  const drafts: Array<Draft> = [];
   const bySide = new Map(input.selections.map((selection) => [selection.id, selection]));
   const base = (selection: Selection | undefined, gameId: string) => ({
     sport: input.sport,
@@ -92,7 +92,7 @@ export function buildAlerts(raw: {
   });
 
   // Line movement: group this snapshot's moves per side so a market-wide move is one alert.
-  const movesBySide = new Map<string, MoveEvent[]>();
+  const movesBySide = new Map<string, Array<MoveEvent>>();
   for (const move of input.moves) {movesBySide.set(move.sideId, [...(movesBySide.get(move.sideId) ?? []), move]);}
   for (const [sideId, moves] of movesBySide) {
     const selection = bySide.get(sideId);
@@ -206,7 +206,7 @@ export function buildAlerts(raw: {
   return firstRun ? drafts.filter((draft) => draft.type === "arbitrage" || draft.type === "positive_ev") : drafts;
 }
 
-export async function storeAlerts(drafts: Draft[]): Promise<OddsAlert[]> {
+export async function storeAlerts(drafts: Array<Draft>): Promise<Array<OddsAlert>> {
   if (!drafts.length) {return [];}
   const unique = [...new Map(drafts.map((draft) => [draft.signature, draft])).values()].slice(0, 200);
   try {
@@ -282,7 +282,7 @@ export function ruleMatches(rule: AlertRule, alert: OddsAlert): boolean {
   return true;
 }
 
-export async function listRules(userId: number): Promise<AlertRule[]> {
+export async function listRules(userId: number): Promise<Array<AlertRule>> {
   const result = await pool.query<RuleRow>(
     `SELECT id, name, alert_type, sport, market_key, book_key, query, min_value::text, active, created_at
      FROM odds_alert_rules WHERE user_id=$1 ORDER BY created_at DESC`,
@@ -315,7 +315,7 @@ export async function deleteRule(userId: number, id: number): Promise<boolean> {
   return (result.rowCount ?? 0) > 0;
 }
 
-export async function listAlerts(userId: number, filters: { sport?: OddsSport; types?: AlertType[]; hours: number; limit: number; mine?: boolean }): Promise<{ alerts: Array<OddsAlert & { matchedRules: number[] }>; rules: AlertRule[] }> {
+export async function listAlerts(userId: number, filters: { sport?: OddsSport; types?: Array<AlertType>; hours: number; limit: number; mine?: boolean }): Promise<{ alerts: Array<OddsAlert & { matchedRules: Array<number> }>; rules: Array<AlertRule> }> {
   const [result, rules] = await Promise.all([
     pool.query<AlertRow>(
       `SELECT id, alert_type, sport, game_id, game_label, market_key, side_id, book_key, title, message, severity, value::text, created_at

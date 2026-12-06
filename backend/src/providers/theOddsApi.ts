@@ -37,7 +37,7 @@ export function oddsApiUsage(): ProviderUsage {
   return { ...usage };
 }
 
-export function rejectedMarketKeys(sport: OddsSport): string[] {
+export function rejectedMarketKeys(sport: OddsSport): Array<string> {
   return [...rejectedMarkets].filter((key) => key.startsWith(`${sport}|`)).map((key) => key.slice(sport.length + 1));
 }
 
@@ -78,15 +78,15 @@ async function call<T>(path: string, params: Record<string, string>): Promise<T>
 }
 
 interface ApiOutcome { name: string; description?: string; price: number; point?: number }
-interface ApiMarket { key: string; last_update?: string; outcomes: ApiOutcome[] }
-interface ApiBookmaker { key: string; title: string; last_update?: string; markets: ApiMarket[] }
+interface ApiMarket { key: string; last_update?: string; outcomes: Array<ApiOutcome> }
+interface ApiBookmaker { key: string; title: string; last_update?: string; markets: Array<ApiMarket> }
 export interface ApiEvent {
   id: string;
   sport_key: string;
   commence_time: string;
   home_team: string;
   away_team: string;
-  bookmakers?: ApiBookmaker[];
+  bookmakers?: Array<ApiBookmaker>;
 }
 
 function statusFor(commenceTime: string, now = Date.now()): GameStatus {
@@ -109,8 +109,8 @@ export function normalizeGame(sport: OddsSport, event: ApiEvent, now = Date.now(
   };
 }
 
-export function normalizeEventQuotes(sport: OddsSport, event: ApiEvent): RawQuote[] {
-  const quotes: RawQuote[] = [];
+export function normalizeEventQuotes(sport: OddsSport, event: ApiEvent): Array<RawQuote> {
+  const quotes: Array<RawQuote> = [];
   for (const bookmaker of event.bookmakers ?? []) {
     const book = bookByOddsApiKey(bookmaker.key);
     if (!book) {continue;}
@@ -138,8 +138,8 @@ export function normalizeEventQuotes(sport: OddsSport, event: ApiEvent): RawQuot
 }
 
 /** Moneyline, spread and total for every listed game in one request. */
-export async function fetchFeaturedBoard(sport: OddsSport, markets: string[]): Promise<ProviderBoard> {
-  const events = await call<ApiEvent[]>(`/sports/${SPORT_CONFIG[sport].oddsApiKey}/odds`, {
+export async function fetchFeaturedBoard(sport: OddsSport, markets: Array<string>): Promise<ProviderBoard> {
+  const events = await call<Array<ApiEvent>>(`/sports/${SPORT_CONFIG[sport].oddsApiKey}/odds`, {
     bookmakers: bookmakersParam(),
     markets: markets.join(","),
     oddsFormat: "american",
@@ -154,13 +154,13 @@ export async function fetchFeaturedBoard(sport: OddsSport, markets: string[]): P
 }
 
 /** Free endpoint: upcoming and in-progress events without prices. */
-export async function fetchEvents(sport: OddsSport): Promise<OddsGame[]> {
-  const events = await call<ApiEvent[]>(`/sports/${SPORT_CONFIG[sport].oddsApiKey}/events`, { dateFormat: "iso" });
+export async function fetchEvents(sport: OddsSport): Promise<Array<OddsGame>> {
+  const events = await call<Array<ApiEvent>>(`/sports/${SPORT_CONFIG[sport].oddsApiKey}/events`, { dateFormat: "iso" });
   const now = Date.now();
   return events.map((event) => normalizeGame(sport, event, now));
 }
 
-async function fetchEventOnce(sport: OddsSport, eventId: string, markets: string[]): Promise<ApiEvent> {
+async function fetchEventOnce(sport: OddsSport, eventId: string, markets: Array<string>): Promise<ApiEvent> {
   return call<ApiEvent>(`/sports/${SPORT_CONFIG[sport].oddsApiKey}/events/${encodeURIComponent(eventId)}/odds`, {
     bookmakers: bookmakersParam(),
     markets: markets.join(","),
@@ -174,7 +174,7 @@ async function fetchEventOnce(sport: OddsSport, eventId: string, markets: string
  * the market list (unsupported key for this sport), each market is retried alone once and the
  * rejected keys are remembered so they never cost credits again.
  */
-export async function fetchEventMarkets(sport: OddsSport, eventId: string, markets: string[]): Promise<{ game: OddsGame | null; quotes: RawQuote[] }> {
+export async function fetchEventMarkets(sport: OddsSport, eventId: string, markets: Array<string>): Promise<{ game: OddsGame | null; quotes: Array<RawQuote> }> {
   const requested = markets.filter((market) => !rejectedMarkets.has(`${sport}|${market}`));
   if (!requested.length) {return { game: null, quotes: [] };}
   try {
@@ -188,7 +188,7 @@ export async function fetchEventMarkets(sport: OddsSport, eventId: string, marke
     }
   }
   let game: OddsGame | null = null;
-  const quotes: RawQuote[] = [];
+  const quotes: Array<RawQuote> = [];
   for (const market of requested) {
     try {
       const event = await fetchEventOnce(sport, eventId, [market]);

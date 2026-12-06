@@ -19,7 +19,7 @@ export function teamKey(name: string): string {
   return canonicalTeam(name);
 }
 
-function teamIndex(teams: TeamRow[]): (name: string) => TeamRow | undefined {
+function teamIndex(teams: Array<TeamRow>): (name: string) => TeamRow | undefined {
   const index = new Map<string, TeamRow>();
   for (const team of teams) {
     for (const name of [team.name, team.shortName, team.abbr]) {
@@ -33,20 +33,20 @@ function teamIndex(teams: TeamRow[]): (name: string) => TeamRow | undefined {
 export interface RankingsResponse {
   league: "ncaab";
   season: { year: number; displayName: string };
-  polls: Poll[];
+  polls: Array<Poll>;
   /** Polls that could not be loaded, with the reason (e.g. KenPom needs an API key). */
   unavailable: Array<{ key: PollKey; name: string; reason: string }>;
   fetchedAt: string;
   stale: boolean;
 }
 
-async function loadPolls(stats: LeagueStatsResponse): Promise<{ polls: Poll[]; unavailable: RankingsResponse["unavailable"] }> {
+async function loadPolls(stats: LeagueStatsResponse): Promise<{ polls: Array<Poll>; unavailable: RankingsResponse["unavailable"] }> {
   const find = teamIndex(stats.teams);
   const byId = new Map(stats.teams.map((team) => [team.id, team]));
   const unavailable: RankingsResponse["unavailable"] = [];
   const reason = (error: unknown) => error instanceof Error ? error.message : "Provider unavailable";
   const [espn, net, kenpom] = await Promise.allSettled([fetchEspnPolls(), fetchNetRankings(), fetchKenpom(stats.season.year)]);
-  const polls: Poll[] = [];
+  const polls: Array<Poll> = [];
   if (espn.status === "fulfilled") {polls.push(...espn.value);}
   else {unavailable.push({ key: "ap", name: "AP Top 25", reason: reason(espn.reason) }, { key: "coaches", name: "Coaches Poll", reason: reason(espn.reason) });}
   if (net.status === "fulfilled" && net.value) {polls.push(net.value);}
@@ -91,7 +91,7 @@ function matchesConference(team: Pick<TeamRow, "conference" | "conferenceAbbr">,
 export async function getNcaaTeams(filters: { conference?: string; search?: string; ranked?: boolean } = {}) {
   const [stats, ranks] = await Promise.all([getLeagueStats(LEAGUE, "season"), teamRanks()]);
   const search = filters.search?.trim().toLowerCase();
-  const teams: NcaaTeam[] = stats.teams
+  const teams: Array<NcaaTeam> = stats.teams
     .filter((team) => matchesConference(team, filters.conference))
     .filter((team) => !search || team.name.toLowerCase().includes(search) || team.abbr.toLowerCase() === search)
     .map((team) => ({ ...team, ranks: ranks.get(team.id) ?? {} }))
@@ -108,7 +108,7 @@ export interface ConferenceStanding {
 const winsOf = (record: string) => Number(record.split("-")[0]) || 0;
 const pctOf = (record: string) => { const [wins = 0, losses = 0] = record.split("-").map(Number); return wins + losses ? wins / (wins + losses) : -1; };
 
-export async function getConferenceStandings(conference?: string): Promise<ConferenceStanding[]> {
+export async function getConferenceStandings(conference?: string): Promise<Array<ConferenceStanding>> {
   const { teams } = await getNcaaTeams({ conference });
   const groups = new Map<string, ConferenceStanding>();
   for (const team of teams) {
@@ -204,7 +204,7 @@ export interface FuturesResponse {
   source: string;
   fetchedAt: string;
   stale: boolean;
-  markets: FutureMarket[];
+  markets: Array<FutureMarket>;
 }
 
 export async function getFutures(options: { force?: boolean } = {}): Promise<FuturesResponse> {
@@ -224,7 +224,7 @@ export async function conferenceLookup(): Promise<(teamName: string) => string> 
 
 /* ---------- Reference tables ---------- */
 
-const col = <T, V>(rows: T[], pick: (row: T) => V) => rows.map(pick);
+const col = <T, V>(rows: Array<T>, pick: (row: T) => V) => rows.map(pick);
 
 /** Mirrors the cached league dataset and rankings into the ncaa_* tables. */
 export async function syncNcaaTables(): Promise<{ teams: number; players: number; conferences: number; rankings: number }> {

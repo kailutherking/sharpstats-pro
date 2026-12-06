@@ -28,7 +28,7 @@ export function NotificationCenter({ onNavigate }: { onNavigate: (link: Notifica
     },
     notification: (data) => {
       const item = data as AppNotification;
-      queryClient.setQueryData<{ notifications: AppNotification[]; unread: number }>(["notifications"], (current) => current
+      queryClient.setQueryData<{ notifications: Array<AppNotification>; unread: number }>(["notifications"], (current) => current
         ? { notifications: [item, ...current.notifications.filter((existing) => existing.id !== item.id)].slice(0, 30), unread: current.unread + 1 }
         : current);
       setToast(item);
