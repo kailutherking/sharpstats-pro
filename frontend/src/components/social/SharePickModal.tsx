@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { Modal, ModalCloseButton } from "../Modal";
 import { api } from "../../lib/api";
@@ -8,6 +8,7 @@ import { inputClass } from "../stats/StatsUi";
 
 /** Shares a pending simulated bet as a pick. Size is shown in units; dollar stakes stay private. */
 export function SharePickModal({ bet, profilePublic, checkingProfile, onRetryProfile, onClose, onShared }: { bet: Bet; profilePublic?: boolean; checkingProfile: boolean; onRetryProfile: () => void; onClose: () => void; onShared: (postId: number, visibility: Visibility) => void }) {
+  const composer = useRef<HTMLTextAreaElement>(null);
   const [body, setBody] = useState("");
   const [visibility, setVisibility] = useState<Visibility>("public");
   const [error, setError] = useState("");
@@ -37,7 +38,7 @@ export function SharePickModal({ bet, profilePublic, checkingProfile, onRetryPro
           <ModalCloseButton onClose={close} disabled={busy} />
         </div>
         <label className="mt-4 block text-xs text-muted">Why you like it (optional)
-          <textarea readOnly={busy} value={body} onChange={(event) => setBody(event.target.value)} maxLength={500} rows={3} className={`${inputClass} mt-1.5 w-full resize-none`} placeholder="Matchup edge, injury angle, line value…" />
+          <textarea ref={composer} readOnly={busy} value={body} onChange={(event) => setBody(event.target.value)} maxLength={500} rows={3} className={`${inputClass} mt-1.5 w-full resize-none`} placeholder="Matchup edge, injury angle, line value…" />
         </label>
         <label className="mt-3 block text-xs text-muted">Who can see it
           <select disabled={busy || privateOnly} value={privateOnly ? "private" : visibility} onChange={(event) => setVisibility(event.target.value as Visibility)} className={`${inputClass} mt-1.5 w-full`}>
@@ -50,7 +51,7 @@ export function SharePickModal({ bet, profilePublic, checkingProfile, onRetryPro
           {profilePublic === false && <p className="mt-2 text-xs text-muted">Your profile is private. Only you can see this pick.</p>}
           {profilePublic === undefined && <p className="mt-2 text-xs text-muted">{checkingProfile ? "Checking profile visibility. You can save this pick for yourself." : "Couldn’t load profile visibility. You can save this pick for yourself."}</p>}
         </div>
-        {profilePublic === undefined && !checkingProfile && <button type="button" disabled={busy} onClick={onRetryProfile} className="mt-1 rounded-sm text-xs font-semibold text-accent underline">Retry profile check</button>}
+        {profilePublic === undefined && !checkingProfile && <button type="button" disabled={busy} onClick={() => { composer.current?.focus(); onRetryProfile(); }} className="mt-1 rounded-sm text-xs font-semibold text-accent underline">Retry profile check</button>}
         <p className="mt-3 text-[10px] leading-relaxed text-muted">Picks show size in units, never dollars. A pick shared before the game starts is marked locked; it becomes verified when the result is graded from the final score. Only public picks count toward leaderboards.</p>
         <p role="alert" className="text-[11px] text-danger">{error}</p>
         <button type="submit" aria-busy={busy} aria-disabled={busy} className="mt-4 w-full rounded-xl bg-accent-solid py-3 text-sm font-bold text-on-accent aria-disabled:opacity-60">{busy ? "Sharing…" : "Share pick"}</button>

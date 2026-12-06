@@ -1,5 +1,5 @@
 import { useRefreshInterval } from "../../lib/autoRefresh";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Activity, HeartPulse, Newspaper, Trophy, TrendingUp } from "lucide-react";
@@ -66,6 +66,7 @@ export function ActivityFeed({ compact = false, onProfile, onTail, onMore }: { c
   const go = useNavStore((state) => state.go);
   const [scope, setScope] = useState<"following" | "all">("all");
   const [filter, setFilter] = useState<FeedFilter>("all");
+  const composer = useRef<HTMLTextAreaElement>(null);
   const [draft, setDraft] = useState("");
   const [visibility, setVisibility] = useState<Visibility>("public");
   const [error, setError] = useState("");
@@ -109,7 +110,7 @@ export function ActivityFeed({ compact = false, onProfile, onTail, onMore }: { c
       </div>
       <form onSubmit={(event) => void post(event)} className="rounded-2xl border border-line bg-panel p-3">
         <label className="block text-xs font-semibold">New post
-          <textarea value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={500} rows={2} className={`${inputClass} mt-2 w-full resize-none`} />
+          <textarea ref={composer} value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={500} rows={2} className={`${inputClass} mt-2 w-full resize-none`} />
         </label>
         <p className="mt-1 text-xs text-muted">To share a pending bet as a pick, open <button type="button" onClick={() => go("Make A Bet")} className="font-semibold text-accent underline">Make A Bet</button>.</p>
         <div className="mt-2 flex items-center justify-between gap-2">
@@ -120,7 +121,7 @@ export function ActivityFeed({ compact = false, onProfile, onTail, onMore }: { c
           {profilePublic === false && <p className="mt-2 text-xs text-muted">Your profile is private. Only you can see posts you publish.</p>}
           {profilePublic === undefined && <p className="mt-2 text-xs text-muted">{profile.isFetching ? "Checking profile visibility. You can save this post for yourself." : "Couldn’t load profile visibility. You can save this post for yourself."}</p>}
         </div>
-        {profilePublic === undefined && !profile.isFetching && <button type="button" onClick={() => void profile.refetch()} className="mt-1 rounded-sm text-xs font-semibold text-accent underline">Retry profile check</button>}
+        {profilePublic === undefined && !profile.isFetching && <button type="button" onClick={() => { composer.current?.focus(); void profile.refetch(); }} className="mt-1 rounded-sm text-xs font-semibold text-accent underline">Retry profile check</button>}
         <div role="status">{posted && <p className="mt-1 text-xs text-muted">{posted}</p>}</div>
         {error && <p role="alert" className="mt-1 text-xs text-danger">{error}</p>}
       </form>
