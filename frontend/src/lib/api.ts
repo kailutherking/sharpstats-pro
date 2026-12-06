@@ -52,9 +52,10 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const response = await fetchApi(path, { ...init, headers });
   if (!response.ok) {
     if (response.status === 429) { throw new Error("Too many requests. Wait a moment and try again."); }
-    if (response.status >= 500) { throw new Error("SharpStats is temporarily unavailable. Try again."); }
     const body: unknown = await response.json().catch(() => null);
     const message = body && typeof body === "object" && "error" in body && typeof body.error === "string" ? body.error : undefined;
+    // 502/503 carry a written-for-users provider message ("The injury report provider is unavailable…"); 500s may not.
+    if (response.status >= 500) { throw new Error(message && (response.status === 502 || response.status === 503) ? message : "SharpStats is temporarily unavailable. Try again."); }
     if (message === "Invalid request") { throw new Error("Check the information you entered and try again."); }
     throw new Error(message ?? "Couldn’t complete the request. Try again.");
   }

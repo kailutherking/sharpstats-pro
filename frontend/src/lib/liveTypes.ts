@@ -42,6 +42,8 @@ export interface LiveGame {
 export interface LiveGamesResponse {
   league: League; games: Array<LiveGame>; counts: { live: number; pregame: number; final: number }; fetchedAt: string; oddsUpdatedAt: string | null;
   refreshSeconds: number; source: string; stale: boolean;
+  /** Set when scores are unavailable and the list is the odds feed's schedule. */
+  notice?: string | null;
 }
 
 export interface BoxPlayer { id: string; name: string; shortName: string; position: string; headshot: string | null; starter: boolean; active: boolean; didNotPlay: boolean; display: Record<string, string>; values: Record<string, number | null> }

@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [3.3.2] - 2026-12-06
+
+### Fixed
+- Live games and Injury report showed "SharpStats is temporarily unavailable" after every redeploy while ESPN refused the server (HTTP 403). Their caches were memory-only, so a redeploy left nothing to fall back on and the API returned 502. Stats already persisted its cache and kept working with a "last saved data" notice.
+- Injury report: the cache is now persisted to `stats_cache`, and when ESPN fails with nothing cached the report is rebuilt from the saved `injuries` table (impact recomputed from saved stats) and marked stale with the time it was saved.
+- Live games: when the ESPN scoreboard fails with no recent copy, the list is built from the odds feed (The Odds API): today's games with teams, start time, live/upcoming status and live sportsbook lines, scores shown as unavailable, and a notice saying so. These cards don't open a detail view. No extra API credits are used.
+- Error messages: on 502/503 the frontend now shows the server's message (e.g. "The injury report provider is unavailable right now") instead of the generic "SharpStats is temporarily unavailable".
+
 ## [3.3.1] - 2026-12-06
 
 ### Fixed
