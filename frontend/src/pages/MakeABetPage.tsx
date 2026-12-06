@@ -57,7 +57,7 @@ function GameMarkets({ game, selections, sport, books }: { game: OddsGame; selec
           if (!price) {return <span key={selection.id} className="rounded-lg border border-line px-2 py-2 text-center text-[10px] text-muted">—</span>;}
           const onSlip = legs.some((leg) => leg.key === selection.id);
           const line = price.point === null ? "" : market.type === "spread" ? `${price.point > 0 ? "+" : ""}${price.point} ` : `${selection.selection === "Over" ? "O" : "U"} ${price.point} `;
-          const who = market.type === "total" ? "" : (selection.selection === game.awayTeam ? game.awayAbbr : game.homeAbbr) ?? selection.selection.split(" ").slice(-1)[0];
+          const who = market.type === "total" ? "" : (selection.selection === game.awayTeam ? game.awayAbbr : game.homeAbbr) ?? selection.selection.split(" ").at(-1);
           return <button key={selection.id} type="button" onClick={() => add(slipLegFor(sport, selection, price, game.label, bookName(books, price.book)))} aria-pressed={onSlip}
             aria-label={`Add ${selection.selection}${price.point !== null ? ` ${price.point}` : ""} ${market.label} at ${american(price.american)} to the bet slip`}
             className={`rounded-lg border px-2 py-1.5 text-center transition ${onSlip ? "border-lime bg-lime/10" : "border-line bg-[#0c1114] hover:border-[#536048]"}`}>

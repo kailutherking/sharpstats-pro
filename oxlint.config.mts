@@ -56,11 +56,6 @@ export default defineConfig({
     { files: ["backend/**/*.ts"], env: { node: true, browser: false } },
     { files: ["frontend/src/**/*.{ts,tsx}"], env: { browser: true, node: false } },
     {
-      files: ["frontend/**/*.{ts,tsx}"],
-      // Array.prototype.at requires ES2022. The browser build targets ES2020.
-      rules: { "unicorn/prefer-at": "off" },
-    },
-    {
       files: ["**/*.cjs"],
       env: { node: true, browser: false },
       rules: { "typescript/no-require-imports": "off" },
