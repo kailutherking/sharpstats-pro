@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { asyncHandler } from "../middleware/asyncHandler";
 import { z } from "zod";
 import { pool } from "../db/pool";
 import { requireProfile } from "../middleware/profile";
@@ -8,9 +9,9 @@ import { bankrollHistory, bankrollOverview } from "../services/simBetting.servic
 import type { ProfileRequest } from "../types";
 
 const router = Router();
-router.use(requireProfile);
+router.use(asyncHandler(requireProfile));
 
-router.get("/", async (req: ProfileRequest, res, next) => {
+router.get("/", asyncHandler(async (req: ProfileRequest, res, next) => {
   try {
     const result = await pool.query("SELECT starting_bankroll, current_bankroll, unit_size, updated_at FROM bankroll WHERE user_id=$1", [req.user!.id]);
     // `overview` adds what open bets have reserved: exposure, available balance and risk.
@@ -18,23 +19,23 @@ router.get("/", async (req: ProfileRequest, res, next) => {
   } catch (error) {
     next(error);
   }
-});
+}));
 
 /** Ledger of simulated bankroll movements plus the settled bankroll curve. */
-router.get("/history", async (req: ProfileRequest, res, next) => {
+router.get("/history", asyncHandler(async (req: ProfileRequest, res, next) => {
   try {
     const limit = z.coerce.number().int().min(1).max(1000).default(200).parse(req.query.limit);
     res.json(await bankrollHistory(req.user!.id, limit));
   } catch (error) {
     next(error);
   }
-});
+}));
 
 /**
  * Unit size is the only bankroll setting. The starting bankroll is fixed by the simulated economy
  * ($500), and the balance only moves through simulated wagers and research rewards.
  */
-router.put("/", async (req: ProfileRequest, res, next) => {
+router.put("/", asyncHandler(async (req: ProfileRequest, res, next) => {
   try {
     const data = z.object({ unit_size: z.coerce.number().gt(0).max(1_000_000) }).strict().parse(req.body);
     const result = await pool.query(
@@ -46,14 +47,14 @@ router.put("/", async (req: ProfileRequest, res, next) => {
   } catch (error) {
     next(error);
   }
-});
+}));
 
 /**
  * Reset Bankroll: back to the $500 start with no history. Deletes this profile's wagers (open ones
  * included), bet slips, ledger and research rewards; favorites, preferences and community profile stay.
  * Shared picks keep their snapshot but lose the link to the deleted wager.
  */
-router.post("/reset", async (req: ProfileRequest, res, next) => {
+router.post("/reset", asyncHandler(async (req: ProfileRequest, res, next) => {
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
@@ -76,6 +77,6 @@ router.post("/reset", async (req: ProfileRequest, res, next) => {
   } finally {
     client.release();
   }
-});
+}));
 
 export default router;

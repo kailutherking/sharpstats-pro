@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { asyncHandler } from "../middleware/asyncHandler";
 import type { NextFunction, Response } from 'express';
 import rateLimit from "express-rate-limit";
 import { z } from "zod";
@@ -15,7 +16,7 @@ import { leaderboard, sportsbookLeaderboard } from "../services/social/leaderboa
 import { achievementsFor } from "../services/social/gamification.service";
 
 const router = Router();
-router.use(requireProfile);
+router.use(asyncHandler(requireProfile));
 
 /** Posting, commenting and reacting are rate limited per user to keep spam out. */
 const writeLimit = rateLimit({ windowMs: 60_000, limit: 30, standardHeaders: true, legacyHeaders: false, keyGenerator: (req) => String((req as ProfileRequest).user?.id ?? req.ip), message: { error: "Slow down a little: too many actions in a minute." } });

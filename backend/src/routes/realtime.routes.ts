@@ -1,10 +1,11 @@
 import { Router } from "express";
+import { asyncHandler } from "../middleware/asyncHandler";
 import { requireProfile } from "../middleware/profile";
 import type { ProfileRequest } from "../types";
 import { openRealtime, TOPIC_PATTERN } from "../services/social/realtime.service";
 
 const router = Router();
-router.use(requireProfile);
+router.use(asyncHandler(requireProfile));
 
 /** Personal stream (notifications) without `topic`; live game chat and reactions with `topic=game:<league>:<id>`. */
 router.get("/stream", (req: ProfileRequest, res) => {

@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { asyncHandler } from "../middleware/asyncHandler";
 import { pool } from "../db/pool";
 import { requireProfile } from "../middleware/profile";
 import type { ProfileRequest } from "../types";
@@ -8,9 +9,9 @@ import type { ProfileRequest } from "../types";
  * automatically; there is no manual create, edit, delete, import or export.
  */
 const router = Router();
-router.use(requireProfile);
+router.use(asyncHandler(requireProfile));
 
-router.get("/", async (req: ProfileRequest, res, next) => {
+router.get("/", asyncHandler(async (req: ProfileRequest, res, next) => {
   try {
     const search = typeof req.query.search === "string" && req.query.search.trim() ? `%${req.query.search.trim().slice(0, 100)}%` : null;
     const result = await pool.query(
@@ -25,6 +26,6 @@ router.get("/", async (req: ProfileRequest, res, next) => {
   } catch (error) {
     next(error);
   }
-});
+}));
 
 export default router;

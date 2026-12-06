@@ -1,22 +1,23 @@
 import { Router } from "express";
+import { asyncHandler } from "../middleware/asyncHandler";
 import { z } from "zod";
 import { pool } from "../db/pool";
 import { forgetDevice, requireProfile } from "../middleware/profile";
 import type { ProfileRequest } from "../types";
 
 const router = Router();
-router.use(requireProfile);
+router.use(asyncHandler(requireProfile));
 
-router.get("/", async (req: ProfileRequest, res, next) => {
+router.get("/", asyncHandler(async (req: ProfileRequest, res, next) => {
   try {
     const result = await pool.query("SELECT id, username, created_at FROM users WHERE id=$1", [req.user!.id]);
     res.json({ user: result.rows[0] });
   } catch (error) {
     next(error);
   }
-});
+}));
 
-router.put("/", async (req: ProfileRequest, res, next) => {
+router.put("/", asyncHandler(async (req: ProfileRequest, res, next) => {
   try {
     const data = z.object({ username: z.string().trim().min(2).max(40) }).parse(req.body);
     const result = await pool.query("UPDATE users SET username=$1 WHERE id=$2 RETURNING id, username, created_at", [data.username, req.user!.id]);
@@ -24,13 +25,13 @@ router.put("/", async (req: ProfileRequest, res, next) => {
   } catch (error) {
     next(error);
   }
-});
+}));
 
 /**
  * Reset Application Data: permanently deletes this browser's anonymous profile and everything tied to
  * it (bankroll, wagers, rewards, favorites, picks, notifications). The browser then starts a new profile.
  */
-router.delete("/", async (req: ProfileRequest, res, next) => {
+router.delete("/", asyncHandler(async (req: ProfileRequest, res, next) => {
   try {
     await pool.query("DELETE FROM users WHERE id=$1", [req.user!.id]);
     forgetDevice(req.user!.deviceHash);
@@ -38,6 +39,6 @@ router.delete("/", async (req: ProfileRequest, res, next) => {
   } catch (error) {
     next(error);
   }
-});
+}));
 
 export default router;

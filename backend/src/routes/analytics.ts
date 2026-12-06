@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { asyncHandler } from "../middleware/asyncHandler";
 import { pool } from "../db/pool";
 import { requireProfile } from "../middleware/profile";
 import { bestGroup, currentStreak, longestWinStreak } from '../services/analyticsMetrics';
@@ -7,9 +8,9 @@ import { bankrollOverview } from "../services/simBetting.service";
 import type { ProfileRequest } from "../types";
 
 const router = Router();
-router.use(requireProfile);
+router.use(asyncHandler(requireProfile));
 
-router.get("/summary", async (req: ProfileRequest, res, next) => {
+router.get("/summary", asyncHandler(async (req: ProfileRequest, res, next) => {
   try {
     const result = await pool.query(
       `SELECT
@@ -70,9 +71,9 @@ router.get("/summary", async (req: ProfileRequest, res, next) => {
   } catch (error) {
     next(error);
   }
-});
+}));
 
-router.get("/performance", async (req: ProfileRequest, res, next) => {
+router.get("/performance", asyncHandler(async (req: ProfileRequest, res, next) => {
   try {
     const bySport = await pool.query(
       `SELECT sport AS name, COUNT(*) FILTER (WHERE result IN ('win','loss')) AS decisions,
@@ -117,6 +118,6 @@ router.get("/performance", async (req: ProfileRequest, res, next) => {
   } catch (error) {
     next(error);
   }
-});
+}));
 
 export default router;
