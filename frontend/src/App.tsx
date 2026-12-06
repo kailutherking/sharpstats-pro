@@ -447,6 +447,7 @@ function ProfileMenu({ initial, label, dark, onTheme, onGo, onCommunity, onReset
   useEffect(() => {
     if (!open) {return;}
     const close = (event: MouseEvent | KeyboardEvent) => {
+      // oxlint-disable-next-line @nkzw/no-instanceof -- Distinguish keyboard and pointer events in the menu close handler.
       if (event instanceof KeyboardEvent ? event.key === "Escape" : !ref.current?.contains(event.target as Node)) {setOpen(false);}
     };
     window.addEventListener("mousedown", close);

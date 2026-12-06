@@ -3,7 +3,7 @@ import { asyncHandler } from "../middleware/asyncHandler";
 import rateLimit from "express-rate-limit";
 import { requireProfile } from "../middleware/profile";
 import { liveGame, liveGames, livePlayer } from "../controllers/liveGame.controller";
-import { z } from "zod";
+import { z, ZodError } from "zod";
 import { LEAGUES } from '../providers/espnStats';
 import type { League } from '../providers/espnStats';
 import type { ProfileRequest } from "../types";
@@ -35,7 +35,7 @@ router.get("/:id/chat", asyncHandler(async (req: ProfileRequest, res, next) => {
   try {
     res.json(await gameChat(req.user!.id, leagueSchema.parse(String(req.query.league).toLowerCase()), eventId.parse(req.params.id)));
   } catch (error) {
-    if (error instanceof z.ZodError) { res.status(400).json({ error: "Provide league and a game ID." }); return; }
+    if (error instanceof ZodError) { res.status(400).json({ error: "Provide league and a game ID." }); return; }
     next(error);
   }
 }));
@@ -44,7 +44,7 @@ router.post("/:id/chat", chatLimit, asyncHandler(async (req: ProfileRequest, res
     const body = z.object({ league: leagueSchema, body: z.string().max(280) }).parse(req.body);
     res.status(201).json({ message: await postChat(req.user!.id, body.league, eventId.parse(req.params.id), body.body) });
   } catch (error) {
-    if (error instanceof z.ZodError || error instanceof EmptyMessageError) { res.status(400).json({ error: error instanceof EmptyMessageError ? error.message : "Messages are up to 280 characters." }); return; }
+    if (error instanceof ZodError || error instanceof EmptyMessageError) { res.status(400).json({ error: error instanceof EmptyMessageError ? error.message : "Messages are up to 280 characters." }); return; }
     next(error);
   }
 }));
@@ -53,7 +53,7 @@ router.post("/:id/reactions", reactLimit, asyncHandler(async (req: ProfileReques
     const body = z.object({ league: leagueSchema, reaction: z.enum(LIVE_REACTIONS), playId: z.string().regex(/^\d{1,40}$/).nullable().optional() }).parse(req.body);
     res.json(await reactLive(req.user!.id, body.league, eventId.parse(req.params.id), body.reaction, body.playId ?? null));
   } catch (error) {
-    if (error instanceof z.ZodError) { res.status(400).json({ error: "Invalid reaction." }); return; }
+    if (error instanceof ZodError) { res.status(400).json({ error: "Invalid reaction." }); return; }
     next(error);
   }
 }));
@@ -69,7 +69,7 @@ router.get("/:id/my-bets", asyncHandler(async (req: ProfileRequest, res, next) =
   try {
     res.json({ bets: await myLiveBets(req.user!.id, leagueSchema.parse(String(req.query.league).toLowerCase()), eventId.parse(req.params.id)) });
   } catch (error) {
-    if (error instanceof z.ZodError) { res.status(400).json({ error: "Provide league and a game ID." }); return; }
+    if (error instanceof ZodError) { res.status(400).json({ error: "Provide league and a game ID." }); return; }
     next(error);
   }
 }));

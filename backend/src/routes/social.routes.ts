@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { asyncHandler } from "../middleware/asyncHandler";
 import type { NextFunction, Response } from 'express';
 import rateLimit from "express-rate-limit";
-import { z } from "zod";
+import { z, ZodError } from "zod";
 import { pool } from "../db/pool";
 import { requireProfile } from "../middleware/profile";
 import type { ProfileRequest } from "../types";
@@ -28,7 +28,7 @@ const idParam = z.coerce.number().int().positive();
 function fail(error: unknown, res: Response, next: NextFunction) {
   if (error instanceof NotFoundError) { res.status(404).json({ error: error.message }); return; }
   if (error instanceof HandleTakenError || error instanceof AlreadySharedError) { res.status(409).json({ error: error.message }); return; }
-  if (error instanceof z.ZodError) { res.status(400).json({ error: error.issues[0]?.message ?? "Invalid input" }); return; }
+  if (error instanceof ZodError) { res.status(400).json({ error: error.issues[0]?.message ?? "Invalid input" }); return; }
   next(error);
 }
 

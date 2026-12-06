@@ -15,7 +15,6 @@ export default defineConfig({
     reportUnusedDisableDirectives: "error",
   },
   rules: {
-    "@nkzw/no-instanceof": "off",
     "quality/no-array-filter-map": "off",
     "quality/no-known-value-widening": "off",
     "quality/no-unknown-returns": "off",

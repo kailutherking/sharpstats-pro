@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { asyncHandler } from "../middleware/asyncHandler";
 import type { NextFunction, Response } from 'express';
-import { z } from "zod";
+import { z, ZodError } from "zod";
 import { requireProfile } from "../middleware/profile";
 import { StatsProviderError } from "../providers/espnStats";
 import { listLiveGames } from "../services/liveGame.service";
@@ -19,7 +19,7 @@ const windowSchema = z.enum(STATS_WINDOWS as [StatsWindow, ...Array<StatsWindow>
 const flag = z.enum(["true", "false"]).optional().transform((value) => value === "true");
 
 function fail(error: unknown, res: Response, next: NextFunction) {
-  if (error instanceof z.ZodError) {
+  if (error instanceof ZodError) {
     res.status(400).json({ error: error.issues[0]?.message ?? "Invalid query" });
     return;
   }

@@ -46,6 +46,7 @@ function profileHeaders(init?: HeadersInit): Headers {
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = profileHeaders(init.headers);
+  // oxlint-disable-next-line @nkzw/no-instanceof -- Detect the browser FormData class before setting a JSON header.
   if (!(init.body instanceof FormData)) {headers.set("Content-Type", "application/json");}
   const response = await fetchApi(path, { ...init, headers });
   if (!response.ok) {
