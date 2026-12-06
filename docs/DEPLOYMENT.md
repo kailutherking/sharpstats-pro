@@ -15,6 +15,15 @@ Railway assigns the port through `PORT`, and the API listens on it (4000 when un
 
 **CORS and Vercel previews.** Vercel gives every deployment its own URL, such as `https://sharpstats-hk9030pe7-sharpstats.vercel.app`. The API allows this project's Vercel URLs by pattern (`https://sharpstats.vercel.app` and `https://sharpstats-*-sharpstats.vercel.app`), so previews work without changing `CLIENT_ORIGIN`. If the Vercel project or team slug differs, set `CORS_VERCEL_PROJECT` / `CORS_VERCEL_TEAM` on Railway. Set `CORS_VERCEL_PROJECT=off` to keep previews away from the production API. Add a custom domain by appending it to `CLIENT_ORIGIN`. Other origins get `403 Origin not allowed`. In Vercel, set `VITE_API_URL=https://<railway-host>/api` for both Production and Preview environments, then redeploy, because Vite embeds the value at build time.
 
+**Odds feed.** Set these on the Railway API service (Variables tab), not in Vercel. The key is read server-side only:
+
+```
+ODDS_PROVIDER=theoddsapi
+ODDS_API_KEY=<your key from https://the-odds-api.com/account/>
+```
+
+Railway redeploys the service when variables change. Without a key, the API serves DraftKings lines from ESPN's public scoreboard and shows a warning. To check the feed after a deploy, open Odds screen → Diagnostics, or call `GET https://<railway-host>/api/odds/diagnostics` with any `X-SharpStats-Device` header (22–64 letters, digits, `_` or `-`). Look for `provider.apiKeyPresent: true`, `provider.mode: "the-odds-api"`, `cache.status: "healthy"`, and per-league `games` / `markets` / `sportsbooks` above zero with `lastError: null`. A `lastError` such as `ESPN odds feed is unreachable` or `The Odds API rejected ODDS_API_KEY (401)` names the failing source.
+
 ## CI/CD
 
 - `ci.yml` runs on pushes to `main`, `develop`, `feature/**` and `fix/**`, and on pull requests: lint, Prisma generation, schema apply, tests, type checks, backend and frontend builds, `npm audit --audit-level=high`, and Docker image builds.

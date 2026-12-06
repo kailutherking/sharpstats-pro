@@ -1,10 +1,11 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Plus, ReceiptText, Search, Share2, X } from "lucide-react";
+import { AlertTriangle, Plus, ReceiptText, Search, Share2, X } from "lucide-react";
 import { api } from "../lib/api";
 import { useBetSlip } from "../lib/betSlipStore";
 import { useNavStore } from "../lib/navStore";
 import { american, startTime } from "../lib/oddsFormat";
+import { feedState, limitedFeedNotice } from "../lib/oddsFeed";
 import type { OddsGame, OddsSport, Selection } from "../lib/oddsTypes";
 import { bestPrice, slipLegFor } from "../lib/slipLegs";
 import type { Bet } from "../lib/types";
@@ -85,9 +86,13 @@ export function MakeABetPage({ bets, search, setSearch }: { bets: Bet[]; search:
   });
   const sharedQuery = useQuery({ queryKey: ["shared-bets"], queryFn: api.sharedBets });
   const data = board.data?.sport === sport ? board.data : undefined;
-  const games = useMemo(() => (data?.games ?? []).filter((game) => game.status !== "final")
+  const upcoming = useMemo(() => (data?.games ?? []).filter((game) => game.status !== "final"), [data]);
+  const games = useMemo(() => upcoming
     .map((game) => ({ game, selections: (data?.selections ?? []).filter((selection) => selection.gameId === game.id && selection.category === "game" && selection.period === "game") }))
-    .filter((row) => row.selections.some((selection) => bestPrice(selection))), [data]);
+    .filter((row) => row.selections.some((selection) => bestPrice(selection))), [data, upcoming]);
+  const leagueLabel = SPORTS.find((item) => item.value === sport)?.label ?? sport.toUpperCase();
+  const feed = feedState(data?.status, leagueLabel, upcoming.length, games.length);
+  const notice = limitedFeedNotice(data?.status);
   const visible = bets.filter((bet) => filter === "all" || (bet.result === filter && !bet.cancelled));
 
   return <section>
@@ -107,14 +112,22 @@ export function MakeABetPage({ bets, search, setSearch }: { bets: Bet[]; search:
         <button type="button" onClick={() => go("Odds screen", { odds: { tab: "board", sport } })} className="rounded-lg border border-line px-3 py-1.5 text-muted hover:border-[#536048] hover:text-white">Alternate & period lines →</button>
         {sport === "ncaab" && <button type="button" onClick={() => go("Odds screen", { odds: { tab: "board", sport: "ncaab" } })} className="rounded-lg border border-line px-3 py-1.5 text-muted hover:border-[#536048] hover:text-white">NCAA futures →</button>}
       </div>
-      {data?.status.warning && <p className="border-b border-line bg-amber-950/20 px-5 py-2.5 text-[11px] text-amber-200">{data.status.warning}</p>}
+      {notice && games.length > 0 && <p className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-amber-950/20 px-5 py-2.5 text-[11px] text-amber-200"><span>{notice}</span><button type="button" onClick={() => go("Odds screen", { odds: { tab: "diagnostics", sport } })} className="underline decoration-amber-200/40 hover:decoration-amber-200">Feed diagnostics</button></p>}
       {board.isLoading && !data ? <p className="px-5 py-10 text-center text-xs text-muted">Loading today's lines…</p>
         : board.error && !data ? <p className="px-5 py-10 text-center text-xs text-rose-300">{board.error instanceof Error ? board.error.message : "Lines are unavailable."} <button type="button" onClick={() => void board.refetch()} className="ml-1 underline">Retry</button></p>
         : games.length ? <>
           <div className="hidden grid-cols-[minmax(180px,1fr)_repeat(3,minmax(0,1fr))] gap-3 px-5 pt-3 text-[9px] font-semibold uppercase tracking-wider text-muted lg:grid"><span>Game</span>{MARKETS.map((market) => <span key={market.type}>{market.label}</span>)}</div>
           <ul className="divide-y divide-line">{games.map(({ game, selections }) => <GameMarkets key={game.id} game={game} selections={selections} sport={sport} books={data?.books ?? []} />)}</ul>
         </>
-        : <div className="px-5 py-10 text-center"><ReceiptText size={22} className="mx-auto text-muted" /><p className="mt-3 text-sm font-semibold">No {SPORTS.find((item) => item.value === sport)?.label} lines right now</p><p className="mt-1 text-xs text-muted">Sportsbooks haven't posted prices for upcoming games in this league. Try another league.</p></div>}
+        : <div className="px-5 py-10 text-center" role={feed.kind === "unavailable" ? "alert" : undefined}>
+          {feed.kind === "unavailable" ? <AlertTriangle size={22} className="mx-auto text-amber-300" /> : <ReceiptText size={22} className="mx-auto text-muted" />}
+          <p className="mt-3 text-sm font-semibold">{feed.title}</p>
+          <p className="mx-auto mt-1 max-w-md text-xs text-muted">{feed.detail}</p>
+          {(feed.kind === "unavailable" || feed.kind === "connecting") && <div className="mt-3 flex justify-center gap-3 text-[11px]">
+            <button type="button" onClick={() => void board.refetch()} className="rounded-lg border border-line px-3 py-1.5 text-muted hover:border-[#536048] hover:text-white">Retry</button>
+            <button type="button" onClick={() => go("Odds screen", { odds: { tab: "diagnostics", sport } })} className="rounded-lg border border-line px-3 py-1.5 text-muted hover:border-[#536048] hover:text-white">Feed diagnostics →</button>
+          </div>}
+        </div>}
     </div>
 
     <SimWagers />

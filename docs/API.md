@@ -188,6 +188,7 @@ All routes require a bearer token. `sport` is `nba`, `nfl`, `mlb` or `nhl` (defa
 | GET | `/api/odds/props` (alias `/api/odds/player-props`) | Prop rows (best over/under, books, line move) with hit rates (L5, L10, season, home, away, vs opponent). Filters: `gameId`, `market`, `player`, `team`, `book`, `date`, `type` (`ou`/`yes`). |
 | GET | `/api/odds/sportsbooks` | Registry with connection status, favorites and per-sport provider status. |
 | GET | `/api/odds/status` | Provider status: active mode, `provider` setting (`ODDS_PROVIDER`), configuration `warning`, connection, last success/error, next refresh, credits remaining. |
+| GET | `/api/odds/diagnostics` | Feed health for the internal Diagnostics view: `provider` (setting, mode, `apiKeyPresent`, warning, connected, credits), `scheduler`, `cache` (refresh-log database `healthy`/`error`), `totals` (games, markets, selections, sportsbooks, `lastRefreshAt`) and `sports[]` per league (source, `fallback`, last refresh/attempt/error, next refresh, games, games with lines, markets, books). Never returns the key and never calls a provider. |
 | GET | `/api/odds/search?q=` | Global search across games, teams, players, props, markets and sportsbooks. |
 | POST | `/api/odds/refresh` | Force a provider refresh (6 per minute). |
 | GET | `/api/odds/stream` | Server-Sent Events: `ready`, `update`, `alerts`, `heartbeat`. |
@@ -196,7 +197,7 @@ All routes require a bearer token. `sport` is `nba`, `nfl`, `mlb` or `nhl` (defa
 | GET / PUT | `/api/odds/favorites` | Favorite markets, props and games. |
 | GET | `/api/odds/clv` | Closing line value for your bets (closing CLV and live CLV vs current fair price). |
 
-Provider: `ODDS_PROVIDER=theoddsapi` (primary; needs `ODDS_API_KEY`), `espn` (keyless DraftKings only) or `auto` (The Odds API when a key is set, otherwise ESPN). If `theoddsapi` is set without a key the server falls back to ESPN and `/status` returns a `warning`.
+Provider: `ODDS_PROVIDER=theoddsapi` (primary; needs `ODDS_API_KEY`), `espn` (keyless DraftKings only) or `auto` (The Odds API when a key is set, otherwise ESPN). If `theoddsapi` is set without a key the server falls back to ESPN and `/status` returns a `warning`. If The Odds API is configured but failing (rejected key, no credits, outage) and has no prices from the last 15 minutes, the server also falls back to ESPN and `warning` explains why.
 
 Signals: steam = 3+ books moving the same side within 10 minutes; sharp = the reference book (Pinnacle) leads or joins the move; reverse line movement (estimated) = a 2.5%+ implied move (about a point) since open toward the underdog or under, backed by most books with history. Public ticket and handle percentages are not available from the providers, so the favorite and the over are treated as the public side.
 

@@ -23,12 +23,13 @@ import { ClvTracker } from "../components/odds/ClvTracker";
 import { GameDrawer } from "../components/odds/GameDrawer";
 import { bookName, Notice } from "../components/odds/OddsUi";
 import { InjuryImpactPanel } from "../components/injuries/InjuryImpactPanel";
+import { OddsDiagnosticsPanel } from "../components/odds/OddsDiagnostics";
 
-type Tab = "board" | "shop" | "ev" | "arbitrage" | "props" | "movement" | "injuries" | "alerts" | "clv";
+type Tab = "board" | "shop" | "ev" | "arbitrage" | "props" | "movement" | "injuries" | "alerts" | "clv" | "diagnostics";
 const TABS: Array<{ value: Tab; label: string }> = [
   { value: "board", label: "Market board" }, { value: "shop", label: "Line shopping" }, { value: "ev", label: "+EV scanner" },
   { value: "arbitrage", label: "Arbitrage" }, { value: "props", label: "Player props" }, { value: "movement", label: "Line movement" }, { value: "injuries", label: "Injury impact" },
-  { value: "alerts", label: "Alerts" }, { value: "clv", label: "CLV tracker" },
+  { value: "alerts", label: "Alerts" }, { value: "clv", label: "CLV tracker" }, { value: "diagnostics", label: "Diagnostics" },
 ];
 const SPORTS: Array<{ value: OddsSport; label: string }> = [{ value: "nba", label: "NBA" }, { value: "nfl", label: "NFL" }, { value: "mlb", label: "MLB" }, { value: "nhl", label: "NHL" }, { value: "ncaab", label: "NCAAB" }];
 const SPORT_KEY = "sharpstats_odds_sport";
@@ -222,6 +223,8 @@ export function OddsPage() {
   const status = data?.status;
   const credits = status?.credits?.remaining;
 
+  const tabBar = <div className="mb-4 overflow-x-auto"><Segmented label="Odds views" value={tab} onChange={setTab} options={TABS.map((item) => item.value === "alerts" && alerts.data?.alerts.length ? { ...item, label: `Alerts (${alerts.data.alerts.length})` } : item)} /></div>;
+
   return (
     <section>
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
@@ -249,7 +252,7 @@ export function OddsPage() {
         <Segmented label="League" value={sport} onChange={setSport} options={SPORTS} />
         <OddsSearch value={search} onChange={setSearch} onPick={pickSearch} />
       </div>
-      {tab !== "props" && tab !== "alerts" && tab !== "clv" && tab !== "injuries" && (
+      {tab !== "props" && tab !== "alerts" && tab !== "clv" && tab !== "injuries" && tab !== "diagnostics" && (
         <div className="mb-4 flex flex-wrap items-center gap-2">
           <OddsFilters value={filters} onChange={setFilters} markets={data?.markets ?? []} books={books} keyless={keyless} />
           {filters.market && (
@@ -260,7 +263,7 @@ export function OddsPage() {
           )}
         </div>
       )}
-      {favoriteMarkets.length > 0 && tab !== "props" && tab !== "alerts" && tab !== "clv" && tab !== "injuries" && (
+      {favoriteMarkets.length > 0 && tab !== "props" && tab !== "alerts" && tab !== "clv" && tab !== "injuries" && tab !== "diagnostics" && (
         <div className="mb-4 flex flex-wrap items-center gap-1.5">
           <span className="mr-1 text-[10px] font-semibold tracking-wider text-[#738087]">FAVORITE MARKETS</span>
           {favoriteMarkets.map((item) => {
@@ -283,12 +286,17 @@ export function OddsPage() {
       {status?.pacing ? <div className="mb-4"><Notice tone="info">{status.notes.find((note) => note.startsWith("Credit pacing"))}</Notice></div>
         : status?.throttled && <div className="mb-4"><Notice tone="warn">{status.notes.find((note) => note.includes("credits"))}</Notice></div>}
 
-      {board.isLoading && !data ? <LoadingBlock label="Loading live sportsbook odds…" /> : board.error && !data ? (
+      {tab === "diagnostics" ? (
+        <>
+          {tabBar}
+          <OddsDiagnosticsPanel />
+        </>
+      ) : board.isLoading && !data ? <LoadingBlock label="Loading live sportsbook odds…" /> : board.error && !data ? (
         <Notice tone="error">{board.error instanceof Error ? board.error.message : "Could not load odds."}</Notice>
       ) : data ? (
         <>
           <OddsDashboard metrics={data.metrics} books={books} onOpen={(next) => setTab(next)} />
-          <div className="mb-4 overflow-x-auto"><Segmented label="Odds views" value={tab} onChange={setTab} options={TABS.map((item) => item.value === "alerts" && alerts.data?.alerts.length ? { ...item, label: `Alerts (${alerts.data.alerts.length})` } : item)} /></div>
+          {tabBar}
           {tab === "board" && sport === "ncaab" && <div className="mb-4"><NcaaFutures /></div>}
           {tab === "board" && <MarketBoard selections={data.selections} games={games} books={books} sizing={data.sizing} bookFilter={filters.book} onHistory={setHistoryFor} onSlip={slip} onGame={setGameFor} />}
           {tab === "shop" && <BookComparison selections={data.selections} games={games} books={books} sportsbooks={sportsbooks.data?.sportsbooks} onToggleFavoriteBook={(book) => void toggleFavoriteBook(book)} onHistory={setHistoryFor} onGame={setGameFor} />}

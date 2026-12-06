@@ -12,7 +12,7 @@ import type {
 } from "./types";
 import type { FavoriteInput, FavoriteStat, League, LeagueStats, PlayerProfile, StatsWindow, TeamProfile } from "./statsTypes";
 import type {
-  AlertRule, AlertRuleInput, AlertType, ArbitrageData, BoardQuery, ClvData, EvData, GameDetail, HistoryData, MovementData, OddsAlert,
+  AlertRule, AlertRuleInput, AlertType, ArbitrageData, BoardQuery, ClvData, EvData, GameDetail, OddsDiagnostics, HistoryData, MovementData, OddsAlert,
   OddsBoard, OddsFavorite, OddsSport, PropsData, SearchResult, SportsbookRow,
 } from "./oddsTypes";
 import type { LiveGameDetail, LiveGamesResponse, LivePlayer } from "./liveTypes";
@@ -134,6 +134,7 @@ export const api = {
   oddsArbitrage: (sport: OddsSport, total = 100) => request<ArbitrageData>(`/odds/arbitrage${query({ sport, total })}`),
   oddsProps: (params: { sport: OddsSport; gameId?: string; market?: string; player?: string; team?: string; book?: string; date?: string; type?: "ou" | "yes" }) =>
     request<PropsData>(`/odds/player-props${query({ ...params, tzOffset: params.date ? tzOffset() : undefined })}`),
+  oddsDiagnostics: () => request<OddsDiagnostics>("/odds/diagnostics"),
   oddsSportsbooks: () => request<{ mode: string; sportsbooks: SportsbookRow[] }>("/odds/sportsbooks"),
   oddsSearch: (q: string) => request<{ results: SearchResult[] }>(`/odds/search${query({ q })}`),
   oddsAlerts: (params: { sport?: OddsSport; types?: AlertType[]; mine?: boolean; hours?: number }) =>
