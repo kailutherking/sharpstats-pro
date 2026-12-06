@@ -15,7 +15,6 @@ export default defineConfig({
     reportUnusedDisableDirectives: "error",
   },
   rules: {
-    "quality/no-array-filter-map": "off",
     "quality/no-known-value-widening": "off",
     "quality/no-unknown-returns": "off",
     "quality/no-unsafe-dictionary-type": "off",
@@ -35,6 +34,27 @@ export default defineConfig({
     }],
   },
   overrides: [
+    {
+      // These pipelines retain separate selection and projection stages, including type-narrowing filters.
+      files: [
+        "backend/src/providers/theOddsApi.ts",
+        "backend/src/services/injury.service.ts",
+        "backend/src/services/injuryImpact.service.ts",
+        "backend/src/services/liveGame.service.ts",
+        "backend/src/services/ncaaTrends.ts",
+        "backend/src/services/odds.service.ts",
+        "backend/src/services/projectionEngine.ts",
+        "backend/src/services/propResearch.service.ts",
+        "backend/src/services/simBetting.service.ts",
+        "backend/src/services/social/realtime.service.ts",
+        "backend/src/services/stats.service.ts",
+        "backend/src/services/statsInsights.ts",
+        "backend/src/services/statsMetrics.ts",
+        "frontend/src/components/sim/BetSlip.tsx",
+        "frontend/src/components/social/PickCard.tsx",
+      ],
+      rules: { "quality/no-array-filter-map": "off" },
+    },
     {
       // Keep existing startup, provider fallback, and request-error diagnostics.
       files: [
