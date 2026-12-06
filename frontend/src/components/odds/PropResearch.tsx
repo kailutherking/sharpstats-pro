@@ -1,3 +1,4 @@
+import { ScrollTable } from "../ScrollTable";
 import { Fragment, useMemo, useState } from "react";
 import { ChevronDown, ChevronRight, Star } from "lucide-react";
 import type { BookInfo, HitRateWindow, OddsFavorite, PropRow, PropsData } from "../../lib/oddsTypes";
@@ -9,21 +10,48 @@ export interface PropFilterState { gameId: string; market: string; player: strin
 export const EMPTY_PROP_FILTERS: PropFilterState = { gameId: "", market: "", player: "", team: "", book: "", date: "", type: "", favoritesOnly: false };
 
 function Rate({ window: value }: { window: HitRateWindow | undefined }) {
-  if (!value || value.rate === null) { return <span className="text-[#4d595e]">—</span>; }
-  const tone = value.rate >= 0.7 ? "text-lime" : value.rate >= 0.5 ? "text-[#d9e0dc]" : value.rate >= 0.3 ? "text-amber-300" : "text-rose-400";
-  return <span className={`tabular-nums ${tone}`} title={`${value.hits}/${value.games} games over the line`}>{Math.round(value.rate * 100)}%<span className="ml-1 text-[9px] text-muted">{value.hits}/{value.games}</span></span>;
+  if (!value || value.rate === null) { return <span className="text-muted">—</span>; }
+  const tone = value.rate >= 0.7 ? "text-accent" : value.rate >= 0.5 ? "text-secondary" : value.rate >= 0.3 ? "text-warning" : "text-danger";
+  return <span className={`tabular-nums ${tone}`} title={`${value.hits}/${value.games} games over the line`}>{Math.round(value.rate * 100)}%<span className="ms-1 text-[9px] text-muted">{value.hits}/{value.games}</span></span>;
 }
 
 function Side({ side, books }: { side: PropRow["over"]; books: Array<BookInfo> }) {
-  if (!side) { return <span className="text-[#4d595e]">—</span>; }
+  if (!side) { return <span className="text-muted">—</span>; }
   const best = side.best;
   const dfs = side.books.filter((price) => !price.priced);
   return (
     <span className="flex flex-col items-end gap-0.5">
-      <span className="font-semibold tabular-nums text-lime">{best ? american(best.american) : "—"}{best && <span className="ml-1 text-[9px] font-normal text-muted">{bookShort(best.book)}</span>}</span>
-      {side.ev !== null && <span className={`text-[10px] tabular-nums ${side.ev > 0 ? "text-lime" : "text-muted"}`}>EV {signedPct(side.ev)}</span>}
-      {dfs.length > 0 && <span className="text-[9px] text-sky-300" title={dfs.map((price) => books.find((book) => book.key === price.book)?.name).join(", ")}>{dfs.map((price) => `${bookShort(price.book)} ${price.point ?? ""}`).join(" · ")}</span>}
+      <span className="font-semibold tabular-nums text-accent">{best ? american(best.american) : "—"}{best && <span className="ms-1 text-[9px] font-normal text-muted">{bookShort(best.book)}</span>}</span>
+      {side.ev !== null && <span className={`text-[10px] tabular-nums ${side.ev > 0 ? "text-accent" : "text-muted"}`}>EV {signedPct(side.ev)}</span>}
+      {dfs.length > 0 && <span className="text-[9px] text-info" title={dfs.map((price) => books.find((book) => book.key === price.book)?.name).join(", ")}>{dfs.map((price) => `${bookShort(price.book)} ${price.point ?? ""}`).join(" · ")}</span>}
     </span>
+  );
+}
+
+function RecentGames({ values, line }: { values: Array<number>; line: number | null }) {
+  if (!values.length) { return <p className="text-xs text-muted">No matching game log for this player.</p>; }
+  const max = Math.max(...values, line ?? 0, 1);
+
+  return (
+    <figure>
+      <figcaption className="mb-2 text-xs text-muted">
+        <span className="font-semibold">Last {values.length} games, newest first</span>
+        {line !== null && <span className="block">Line {line} · &gt; above · = at · &lt; below</span>}
+      </figcaption>
+      <ol className="flex min-h-24 items-end gap-1.5">
+        {values.map((value, index) => {
+          const position = line === null ? undefined : value > line ? "above" : value === line ? "at" : "below";
+          const marker = position === "above" ? ">" : position === "at" ? "=" : position === "below" ? "<" : "";
+          const tone = position === "above" ? "bg-positive" : position === "below" ? "bg-danger" : "bg-muted";
+          return (
+            <li key={index} className="flex flex-1 flex-col items-center justify-end gap-1">
+              <span className="text-xs tabular-nums text-foreground"><span aria-hidden="true">{marker}</span>{value}{position && <span className="sr-only">, {position} line</span>}</span>
+              <span aria-hidden="true" className={`w-full rounded-t ${tone}`} style={{ height: `${Math.max(4, (value / max) * 64)}px` }} />
+            </li>
+          );
+        })}
+      </ol>
+    </figure>
   );
 }
 
@@ -45,8 +73,8 @@ export function PropResearch({ data, loading, filters, onFilters, books, favorit
 
   return (
     <div className="space-y-4">
-      {data?.requiresApiKey && <Notice tone="warn">Player props come from The Odds API (DraftKings, FanDuel, BetMGM, Caesars, ESPN BET, Fanatics, BetRivers, PrizePicks and Underdog). Add <code className="text-white">ODDS_API_KEY</code> to the server environment to load prop lines; hit rates use the same game logs as the Stats section.</Notice>}
-      {data?.status.lastError && !data.requiresApiKey && <Notice tone="error">Prop provider error: {data.status.lastError}</Notice>}
+      {data?.requiresApiKey && <Notice tone="warn">The current odds source does not provide player prop prices. Game prices are available on the Market board.</Notice>}
+      {data?.status.lastError && !data.requiresApiKey && <Notice tone="error">The odds provider couldn’t refresh player props. Available prices may be older than usual.</Notice>}
       <div className="flex flex-wrap items-center gap-2">
         <select aria-label="Prop market" value={filters.market || data?.market || ""} onChange={(event) => set({ market: event.target.value })} className={inputClass}>
           {(data?.markets ?? []).map((market) => <option key={market.key} value={market.key} disabled={!market.available}>{market.label}{market.available ? "" : " — not offered"}</option>)}
@@ -65,18 +93,18 @@ export function PropResearch({ data, loading, filters, onFilters, books, favorit
         <select aria-label="Prop type" value={filters.type} onChange={(event) => set({ type: event.target.value as PropFilterState["type"] })} className={inputClass}>
           <option value="">All prop types</option><option value="ou">Over / Under</option><option value="yes">Yes / No (TD, double-double…)</option>
         </select>
-        <button type="button" aria-pressed={filters.favoritesOnly} onClick={() => set({ favoritesOnly: !filters.favoritesOnly })} className={`flex items-center gap-1 rounded-lg border px-3 py-2 text-[11px] ${filters.favoritesOnly ? "border-lime bg-lime/10 text-lime" : "border-line text-muted hover:text-white"}`}><Star size={11} className={filters.favoritesOnly ? "fill-lime" : ""} />Favorite props</button>
+        <button type="button" aria-pressed={filters.favoritesOnly} onClick={() => set({ favoritesOnly: !filters.favoritesOnly })} className={`flex items-center gap-1 rounded-lg border px-3 py-2 text-[11px] ${filters.favoritesOnly ? "border-selection-edge bg-accent-subtle text-accent" : "border-line text-muted hover:text-foreground"}`}><Star size={11} className={filters.favoritesOnly ? "fill-current" : ""} />Favorite props</button>
       </div>
       {loading && !data ? <LoadingBlock label="Loading prop lines and hit rates…" /> : (
         <Panel title="Player prop screener" subtitle={data ? `${rows.length} props · hit rates vs the current line for the first ${data.research.limit} rows (${data.research.researched} matched to game logs)` : undefined} flush>
-          {!rows.length ? <EmptyState>{data?.requiresApiKey ? "Prop lines load once ODDS_API_KEY is configured." : "No props posted for these filters yet."}</EmptyState> : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[1360px] text-left">
+          {!rows.length ? <EmptyState>{data?.requiresApiKey ? "No player props from the current odds source." : "No props posted for these filters yet."}</EmptyState> : (
+            <ScrollTable label="Player props">
+              <table className="w-full min-w-[1360px] text-start">
                 <thead><tr className={thClass}>
-                  <th className="w-8 px-3 py-3" /><th className="px-3 py-3">PLAYER</th><th className="px-3 py-3">MARKET</th><th className="px-3 py-3 text-right">LINE</th>
-                  <th className="px-3 py-3 text-right">OVER</th><th className="px-3 py-3 text-right">UNDER</th><th className="px-3 py-3 text-right">LINE MOVE</th>
-                  <th className="px-3 py-3 text-right">L5</th><th className="px-3 py-3 text-right">L10</th><th className="px-3 py-3 text-right">SEASON</th>
-                  <th className="px-3 py-3 text-right">HOME</th><th className="px-3 py-3 text-right">AWAY</th><th className="px-3 py-3 text-right">VS OPP</th><th className="px-3 py-3 text-right">AVG L10</th><th className="px-4 py-3" />
+                  <th className="w-8 px-3 py-3" /><th className="px-3 py-3">PLAYER</th><th className="px-3 py-3">MARKET</th><th className="px-3 py-3 text-end">LINE</th>
+                  <th className="px-3 py-3 text-end">OVER</th><th className="px-3 py-3 text-end">UNDER</th><th className="px-3 py-3 text-end">LINE MOVE</th>
+                  <th className="px-3 py-3 text-end">L5</th><th className="px-3 py-3 text-end">L10</th><th className="px-3 py-3 text-end">SEASON</th>
+                  <th className="px-3 py-3 text-end">HOME</th><th className="px-3 py-3 text-end">AWAY</th><th className="px-3 py-3 text-end">VS OPP</th><th className="px-3 py-3 text-end">AVG L10</th><th className="px-4 py-3" />
                 </tr></thead>
                 <tbody>
                   {rows.slice(0, limit).map((row) => {
@@ -84,40 +112,40 @@ export function PropResearch({ data, loading, filters, onFilters, books, favorit
                     const favorite = favoriteKeys.has(row.id);
                     return (
                       <Fragment key={row.id}>
-                        <tr className="border-t border-line text-xs hover:bg-white/1.5">
-                          <td className="px-3 py-2.5"><button type="button" aria-label={isOpen ? "Collapse" : "Expand"} aria-expanded={isOpen} onClick={() => setExpanded(isOpen ? null : row.id)} className="text-muted hover:text-white">{isOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}</button></td>
+                        <tr className="border-t border-line text-xs hover:bg-surface-hover">
+                          <td className="px-3 py-2.5"><button type="button" aria-label={isOpen ? "Collapse" : "Expand"} aria-expanded={isOpen} onClick={() => setExpanded(isOpen ? null : row.id)} className="text-muted hover:text-foreground">{isOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} className="rtl:-scale-x-100" />}</button></td>
                           <td className="px-3 py-2.5">
                             <span className="flex items-center gap-2.5">
                               <Avatar src={row.research?.headshot} name={row.player} size={28} />
                               <span className="min-w-0">
-                                <span className="block truncate font-medium text-white">{row.player}</span>
-                                <span className="flex items-center gap-1.5 truncate text-[10px] text-muted">{row.research ? `${row.research.team}${row.research.opponent ? ` vs ${row.research.opponent}` : ""} · ` : ""}{row.commenceTime ? startTime(row.commenceTime) : row.game}<LiveDot live={row.status === "live"} /></span>
+                                <span className="block wrap-anywhere font-medium text-foreground">{row.player}</span>
+                                <span className="flex items-center gap-1.5 wrap-anywhere text-[10px] text-muted">{row.research ? `${row.research.team}${row.research.opponent ? ` vs ${row.research.opponent}` : ""} · ` : ""}{row.commenceTime ? startTime(row.commenceTime) : row.game}<LiveDot live={row.status === "live"} /></span>
                               </span>
                             </span>
                           </td>
-                          <td className="px-3 py-2.5 text-[#d9e0dc]"><span className="flex items-center gap-1.5">{row.marketLabel}<TierBadge tier={row.over?.tier ?? row.under?.tier ?? null} /><SignalBadges signals={row.over?.signals ?? row.under?.signals ?? { steam: false, sharp: false, reverse: false, moves: 0, lastMoveAt: null }} /></span></td>
-                          <td className="px-3 py-2.5 text-right font-semibold tabular-nums text-white">{row.type === "prop_yes" ? "Yes" : row.line ?? "—"}</td>
-                          <td className="px-3 py-2.5 text-right"><Side side={row.over} books={books} /></td>
-                          <td className="px-3 py-2.5 text-right"><Side side={row.under} books={books} /></td>
-                          <td className="px-3 py-2.5 text-right tabular-nums text-[#d9e0dc]">{row.openLine !== null && row.lineMove ? <span className={row.lineMove > 0 ? "text-lime" : "text-rose-400"}>{row.openLine} → {row.line}</span> : <span className="text-muted">{row.openLine !== null ? "No move" : "—"}</span>}</td>
-                          <td className="px-3 py-2.5 text-right"><Rate window={row.research?.l5} /></td>
-                          <td className="px-3 py-2.5 text-right"><Rate window={row.research?.l10} /></td>
-                          <td className="px-3 py-2.5 text-right"><Rate window={row.research?.season} /></td>
-                          <td className="px-3 py-2.5 text-right"><Rate window={row.research?.home} /></td>
-                          <td className="px-3 py-2.5 text-right"><Rate window={row.research?.away} /></td>
-                          <td className="px-3 py-2.5 text-right"><Rate window={row.research?.vsOpponent} /></td>
-                          <td className="px-3 py-2.5 text-right tabular-nums text-[#d9e0dc]">{row.research?.averageL10 ?? "—"}</td>
-                          <td className="px-4 py-2.5 text-right">
-                            <button type="button" onClick={() => onFavorite(row, !favorite)} aria-pressed={favorite} aria-label={favorite ? `Remove ${row.player} ${row.marketLabel} from favorites` : `Add ${row.player} ${row.marketLabel} to favorites`} className={`rounded-md p-1 ${favorite ? "text-lime" : "text-[#4d595e] hover:text-white"}`}><Star size={14} className={favorite ? "fill-lime" : ""} /></button>
+                          <td className="px-3 py-2.5 text-secondary"><span className="flex items-center gap-1.5">{row.marketLabel}<TierBadge tier={row.over?.tier ?? row.under?.tier ?? null} /><SignalBadges signals={row.over?.signals ?? row.under?.signals ?? { steam: false, sharp: false, reverse: false, moves: 0, lastMoveAt: null }} /></span></td>
+                          <td className="px-3 py-2.5 text-end font-semibold tabular-nums text-foreground">{row.type === "prop_yes" ? "Yes" : row.line ?? "—"}</td>
+                          <td className="px-3 py-2.5 text-end"><Side side={row.over} books={books} /></td>
+                          <td className="px-3 py-2.5 text-end"><Side side={row.under} books={books} /></td>
+                          <td className="px-3 py-2.5 text-end tabular-nums text-secondary">{row.openLine !== null && row.lineMove ? <span className={row.lineMove > 0 ? "text-accent" : "text-danger"}>{row.openLine} → {row.line}</span> : <span className="text-muted">{row.openLine !== null ? "No move" : "—"}</span>}</td>
+                          <td className="px-3 py-2.5 text-end"><Rate window={row.research?.l5} /></td>
+                          <td className="px-3 py-2.5 text-end"><Rate window={row.research?.l10} /></td>
+                          <td className="px-3 py-2.5 text-end"><Rate window={row.research?.season} /></td>
+                          <td className="px-3 py-2.5 text-end"><Rate window={row.research?.home} /></td>
+                          <td className="px-3 py-2.5 text-end"><Rate window={row.research?.away} /></td>
+                          <td className="px-3 py-2.5 text-end"><Rate window={row.research?.vsOpponent} /></td>
+                          <td className="px-3 py-2.5 text-end tabular-nums text-secondary">{row.research?.averageL10 ?? "—"}</td>
+                          <td className="px-4 py-2.5 text-end">
+                            <button type="button" onClick={() => onFavorite(row, !favorite)} aria-pressed={favorite} aria-label={favorite ? `Remove ${row.player} ${row.marketLabel} from favorites` : `Add ${row.player} ${row.marketLabel} to favorites`} className={`rounded-md p-1 ${favorite ? "text-accent" : "text-muted hover:text-foreground"}`}><Star size={14} className={favorite ? "fill-current" : ""} /></button>
                           </td>
                         </tr>
                         {isOpen && (
-                          <tr className="bg-[#0e1416] text-xs">
+                          <tr className="bg-surface-inset text-xs">
                             <td />
                             <td colSpan={14} className="px-3 py-3">
                               <div className="grid gap-4 lg:grid-cols-[1fr_1fr]">
                                 <div>
-                                  <p className="mb-2 text-[10px] font-semibold tracking-wider text-[#738087]">PRICES BY SPORTSBOOK</p>
+                                  <p className="mb-2 text-[10px] font-semibold tracking-wider text-muted">PRICES BY SPORTSBOOK</p>
                                   <div className="flex flex-wrap gap-2">
                                     {[...new Set([...(row.over?.books ?? []), ...(row.under?.books ?? [])].map((price) => price.book))].map((book) => {
                                       const over = row.over?.books.find((price) => price.book === book);
@@ -125,32 +153,18 @@ export function PropResearch({ data, loading, filters, onFilters, books, favorit
                                       return (
                                         <div key={book} className="rounded-lg border border-line bg-panel px-3 py-2">
                                           <BookTag book={book} books={books} />
-                                          <p className="mt-1 tabular-nums text-[11px] text-[#d9e0dc]">{(over ?? under)?.point ?? ""} · <span className={over?.isBest ? "text-lime" : ""}>O {american(over?.american)}</span> / <span className={under?.isBest ? "text-lime" : ""}>U {american(under?.american)}</span></p>
+                                          <p className="mt-1 tabular-nums text-[11px] text-secondary">{(over ?? under)?.point ?? ""} · <span className={over?.isBest ? "text-accent" : ""}>O {american(over?.american)}{over?.isBest && " (best)"}</span> / <span className={under?.isBest ? "text-accent" : ""}>U {american(under?.american)}{under?.isBest && " (best)"}</span></p>
                                         </div>
                                       );
                                     })}
                                   </div>
                                   <div className="mt-3 flex gap-2">
-                                    {row.over && <button type="button" onClick={() => onOpen(row.over!.selectionId)} className="rounded-lg border border-line px-3 py-1.5 text-[11px] text-muted hover:border-lime hover:text-lime">Over line history</button>}
-                                    {row.under && <button type="button" onClick={() => onOpen(row.under!.selectionId)} className="rounded-lg border border-line px-3 py-1.5 text-[11px] text-muted hover:border-lime hover:text-lime">Under line history</button>}
+                                    {row.over && <button type="button" onClick={() => onOpen(row.over!.selectionId)} className="rounded-lg border border-line px-3 py-1.5 text-[11px] text-muted hover:border-accent-border hover:text-accent">Over line history</button>}
+                                    {row.under && <button type="button" onClick={() => onOpen(row.under!.selectionId)} className="rounded-lg border border-line px-3 py-1.5 text-[11px] text-muted hover:border-accent-border hover:text-accent">Under line history</button>}
                                   </div>
                                 </div>
                                 <div>
-                                  <p className="mb-2 text-[10px] font-semibold tracking-wider text-[#738087]">LAST {row.research?.recent.length ?? 0} GAMES (NEWEST FIRST) VS LINE {row.line ?? ""}</p>
-                                  {row.research?.recent.length ? (
-                                    <div className="flex h-24 items-end gap-1.5">
-                                      {row.research.recent.map((value, index) => {
-                                        const max = Math.max(...row.research!.recent, row.line ?? 0, 1);
-                                        const hit = row.line !== null && value > row.line;
-                                        return (
-                                          <div key={index} className="flex flex-1 flex-col items-center justify-end gap-1" title={String(value)}>
-                                            <span className="text-[9px] tabular-nums text-muted">{value}</span>
-                                            <div className={`w-full rounded-t ${hit ? "bg-lime/80" : "bg-rose-400/50"}`} style={{ height: `${Math.max(4, (value / max) * 64)}px` }} />
-                                          </div>
-                                        );
-                                      })}
-                                    </div>
-                                  ) : <p className="text-[11px] text-muted">No matching game log for this player.</p>}
+                                  <RecentGames values={row.research?.recent ?? []} line={row.line} />
                                   {row.research && <p className="mt-2 text-[10px] text-muted">Season average {row.research.averageSeason ?? "—"} · L10 average {row.research.averageL10 ?? "—"}</p>}
                                 </div>
                               </div>
@@ -162,9 +176,9 @@ export function PropResearch({ data, loading, filters, onFilters, books, favorit
                   })}
                 </tbody>
               </table>
-            </div>
+            </ScrollTable>
           )}
-          {rows.length > limit && <div className="border-t border-line p-3 text-center"><button type="button" onClick={() => setLimit((value) => value + 80)} className="text-[11px] font-semibold text-lime">Show more ({rows.length - limit} remaining)</button></div>}
+          {rows.length > limit && <div className="border-t border-line p-3 text-center"><button type="button" onClick={() => setLimit((value) => value + 80)} className="text-[11px] font-semibold text-accent">Show more ({rows.length - limit} remaining)</button></div>}
         </Panel>
       )}
     </div>

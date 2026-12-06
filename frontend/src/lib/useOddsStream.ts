@@ -1,3 +1,4 @@
+import { useUpdatesPaused } from "./autoRefresh";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { api } from "./api";
 import type { OddsAlert, OddsSport } from "./oddsTypes";
@@ -12,13 +13,14 @@ export interface StreamUpdate { sport: OddsSport; scope: string; at: string; mov
  * and "alerts" for new alerts; polling continues underneath as a fallback.
  */
 export function useOddsStream(sport: OddsSport, handlers: { onUpdate: (update: StreamUpdate) => void; onAlerts?: (alerts: Array<OddsAlert>) => void }): { state: StreamState; lastEventAt: string | null } {
+  const updatesPaused = useUpdatesPaused();
   const [state, setState] = useState<StreamState>("connecting");
   const [lastEventAt, setLastEventAt] = useState<string | null>(null);
   const handlersRef = useRef(handlers);
   useLayoutEffect(() => { handlersRef.current = handlers; }, [handlers]);
 
   useEffect(() => {
-    if (typeof TextDecoder === "undefined" || typeof AbortController === "undefined") {
+    if (updatesPaused || typeof TextDecoder === "undefined" || typeof AbortController === "undefined") {
       setState("offline");
       return;
     }
@@ -65,7 +67,7 @@ export function useOddsStream(sport: OddsSport, handlers: { onUpdate: (update: S
       controller.abort();
       if (timer) { clearTimeout(timer); }
     };
-  }, [sport]);
+  }, [sport, updatesPaused]);
 
   return { state, lastEventAt };
 }

@@ -1,3 +1,4 @@
+import { useUpdatesPaused } from "./autoRefresh";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { api } from "./api";
 import { parseSse } from "./sse";
@@ -9,11 +10,12 @@ export type RealtimeState = "connecting" | "live" | "reconnecting" | "offline";
  * dispatches named events to handlers. Reconnects with backoff.
  */
 export function useRealtime(topic: string | null, handlers: Record<string, (data: unknown) => void>, enabled = true): RealtimeState {
+  const updatesPaused = useUpdatesPaused();
   const [state, setState] = useState<RealtimeState>("connecting");
   const handlersRef = useRef(handlers);
   useLayoutEffect(() => { handlersRef.current = handlers; }, [handlers]);
   useEffect(() => {
-    if (!enabled || typeof TextDecoder === "undefined" || typeof AbortController === "undefined") { setState("offline"); return; }
+    if (updatesPaused || !enabled || typeof TextDecoder === "undefined" || typeof AbortController === "undefined") { setState("offline"); return; }
     const controller = new AbortController();
     let attempt = 0;
     let timer: ReturnType<typeof setTimeout> | null = null;
@@ -48,6 +50,6 @@ export function useRealtime(topic: string | null, handlers: Record<string, (data
     };
     void connect();
     return () => { controller.abort(); if (timer) { clearTimeout(timer); } };
-  }, [topic, enabled]);
+  }, [topic, enabled, updatesPaused]);
   return state;
 }

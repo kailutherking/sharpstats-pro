@@ -1,3 +1,6 @@
+import { useRefreshInterval, useUpdatesPaused } from "../lib/autoRefresh";
+import { ConfirmAction } from "../components/ConfirmAction";
+import { QueryError } from "../components/QueryError";
 import { NcaaFutures } from "../components/ncaa/NcaaHub";
 import { useNavStore } from "../lib/navStore";
 import { slipLegFor } from "../lib/slipLegs";
@@ -51,17 +54,17 @@ function matchesRule(rule: AlertRule, alert: OddsAlert): boolean {
   if (!rule.active || rule.type !== alert.type) { return false; }
   if (rule.sport && rule.sport !== alert.sport) { return false; }
   if (rule.market && rule.market !== alert.market) { return false; }
-  if (rule.book && alert.book && rule.book !== alert.book) { return false; }
+  if (rule.book && rule.book !== alert.book) { return false; }
   if (rule.query && !`${alert.title} ${alert.message} ${alert.game}`.toLowerCase().includes(rule.query.toLowerCase())) { return false; }
   if (rule.minValue !== null && (alert.value === null || Math.abs(alert.value) < rule.minValue)) { return false; }
   return true;
 }
 
-function ConnectionPill({ state, polling }: { state: StreamState; polling: boolean }) {
-  const live = state === "live";
-  const label = live ? "Live stream" : state === "connecting" ? "Connecting…" : state === "reconnecting" ? "Reconnecting…" : polling ? "Polling" : "Offline";
+function ConnectionPill({ state, paused }: { state: StreamState; paused: boolean }) {
+  const live = !paused && state === "live";
+  const label = paused ? "Automatic updates paused" : live ? "Live stream" : state === "connecting" ? "Connecting…" : state === "reconnecting" ? "Reconnecting…" : "Checking for updates periodically";
   return (
-    <span className={`flex items-center gap-1.5 rounded-xl border px-3 py-2.5 text-[11px] ${live ? "border-[#34412a] text-lime" : "border-line text-amber-300"}`} title="Connection status">
+    <span className={`flex items-center gap-1.5 rounded-xl border px-3 py-2.5 text-[11px] ${live ? "border-accent-border text-accent" : "border-line text-warning"}`} title="Connection status">
       {live ? <Wifi size={13} /> : <WifiOff size={13} />}{label}
     </span>
   );
@@ -69,6 +72,9 @@ function ConnectionPill({ state, polling }: { state: StreamState; polling: boole
 
 export function OddsPage() {
   const queryClient = useQueryClient();
+  const paused = useUpdatesPaused();
+  const pollingInterval = useRefreshInterval(POLL_MS);
+  const slowerInterval = useRefreshInterval(60_000);
   const [sport, setSportState] = useState<OddsSport>(storedSport);
   const [tab, setTab] = useState<Tab>("board");
   const [filters, setFilters] = useState<OddsFilterState>(EMPTY_ODDS_FILTERS);
@@ -78,6 +84,8 @@ export function OddsPage() {
   const [propFilters, setPropFilters] = useState<PropFilterState>(EMPTY_PROP_FILTERS);
   const [arbTotal, setArbTotal] = useState(100);
   const [alertsMine, setAlertsMine] = useState(false);
+  const [deletingRule, setDeletingRule] = useState<AlertRule | null>(null);
+  const [deleteError, setDeleteError] = useState("");
   const [toasts, setToasts] = useState<Array<OddsAlert>>([]);
   const [message, setMessage] = useState("");
   const [refreshing, setRefreshing] = useState(false);
@@ -109,7 +117,7 @@ export function OddsPage() {
   const board = useQuery({
     queryKey: ["odds-board", boardParams],
     queryFn: () => api.oddsBoard(boardParams),
-    refetchInterval: POLL_MS,
+    refetchInterval: pollingInterval,
     placeholderData: (previous) => previous?.sport === sport ? previous : undefined,
   });
   const data = board.data?.sport === sport ? board.data : undefined;
@@ -117,16 +125,16 @@ export function OddsPage() {
 
   const sportsbooks = useQuery({ queryKey: ["odds-sportsbooks"], queryFn: api.oddsSportsbooks, staleTime: 60_000 });
   const favorites = useQuery({ queryKey: ["odds-favorites"], queryFn: api.oddsFavorites });
-  const movement = useQuery({ queryKey: ["odds-movement", sport], queryFn: () => api.oddsMovement(sport), enabled: tab === "movement", refetchInterval: POLL_MS });
-  const ev = useQuery({ queryKey: ["odds-ev", sport], queryFn: () => api.oddsEv(sport), enabled: tab === "ev", refetchInterval: POLL_MS });
-  const arbitrage = useQuery({ queryKey: ["odds-arbitrage", sport, arbTotal], queryFn: () => api.oddsArbitrage(sport, arbTotal), enabled: tab === "arbitrage", refetchInterval: POLL_MS, placeholderData: keepPreviousData });
+  const movement = useQuery({ queryKey: ["odds-movement", sport], queryFn: () => api.oddsMovement(sport), enabled: tab === "movement", refetchInterval: pollingInterval });
+  const ev = useQuery({ queryKey: ["odds-ev", sport], queryFn: () => api.oddsEv(sport), enabled: tab === "ev", refetchInterval: pollingInterval });
+  const arbitrage = useQuery({ queryKey: ["odds-arbitrage", sport, arbTotal], queryFn: () => api.oddsArbitrage(sport, arbTotal), enabled: tab === "arbitrage", refetchInterval: pollingInterval, placeholderData: keepPreviousData });
   const propParams = useMemo(() => ({
     sport, gameId: propFilters.gameId || undefined, market: propFilters.market || undefined, player: propFilters.player.trim() || undefined,
     team: propFilters.team.trim() || undefined, book: propFilters.book || undefined, date: propFilters.date || undefined, type: propFilters.type || undefined,
   }), [propFilters, sport]);
-  const props = useQuery({ queryKey: ["odds-props", propParams], queryFn: () => api.oddsProps(propParams), enabled: tab === "props", refetchInterval: POLL_MS * 2, placeholderData: keepPreviousData });
-  const alerts = useQuery({ queryKey: ["odds-alerts", sport, alertsMine], queryFn: () => api.oddsAlerts({ sport, mine: alertsMine }), refetchInterval: 60_000 });
-  const clv = useQuery({ queryKey: ["odds-clv"], queryFn: api.oddsClv, enabled: tab === "clv", refetchInterval: 60_000 });
+  const props = useQuery({ queryKey: ["odds-props", propParams], queryFn: () => api.oddsProps(propParams), enabled: tab === "props", refetchInterval: slowerInterval, placeholderData: keepPreviousData });
+  const alerts = useQuery({ queryKey: ["odds-alerts", sport, alertsMine], queryFn: () => api.oddsAlerts({ sport, mine: alertsMine }), refetchInterval: slowerInterval });
+  const clv = useQuery({ queryKey: ["odds-clv"], queryFn: api.oddsClv, enabled: tab === "clv", refetchInterval: slowerInterval });
 
   const games = useMemo(() => new Map<string, OddsGame>((data?.games ?? []).map((game) => [game.id, game])), [data]);
   const books = data?.books ?? [];
@@ -144,20 +152,18 @@ export function OddsPage() {
     onAlerts: (incoming) => {
       void queryClient.invalidateQueries({ queryKey: ["odds-alerts"] });
       const notify = incoming.filter((alert) => alert.severity === "high" || rulesRef.current.some((rule) => matchesRule(rule, alert)));
-      if (notify.length) { setToasts((current) => [...notify.slice(0, 3), ...current].slice(0, 3)); }
+      if (notify.length) { setToasts((current) => current.concat(notify.filter((alert) => !current.some((item) => item.id === alert.id))).slice(0, 3)); }
     },
   });
 
-  useEffect(() => { if (!toasts.length) { return; } const timer = setTimeout(() => setToasts((current) => current.slice(0, -1)), 9000); return () => clearTimeout(timer); }, [toasts]);
-  useEffect(() => { if (!message) { return; } const timer = setTimeout(() => setMessage(""), 5000); return () => clearTimeout(timer); }, [message]);
-  useEffect(() => () => { if (invalidateTimer.current) { clearTimeout(invalidateTimer.current); } }, []);
+  useEffect(() => () => { if (invalidateTimer.current) { clearTimeout(invalidateTimer.current); } }, [paused, sport]);
 
   async function refresh() {
     setRefreshing(true);
     try {
       await api.oddsRefresh(sport);
       for (const key of ["odds-board", "odds-movement", "odds-ev", "odds-arbitrage", "odds-props", "odds-alerts"]) { await queryClient.invalidateQueries({ queryKey: [key] }); }
-      setMessage("Odds refreshed from the provider.");
+      setMessage("Odds refresh complete.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Refresh failed");
     } finally {
@@ -190,17 +196,17 @@ export function OddsPage() {
     if (result.kind === "game" || result.kind === "team") { if (result.gameId) { setGameFor(result.gameId); } return; }
     if (result.kind === "player" || result.kind === "prop") {
       setTab("props");
-      setPropFilters({ ...EMPTY_PROP_FILTERS, player: result.kind === "player" ? result.label : result.label.split(" ").slice(0, 2).join(" "), market: result.market ?? "", gameId: result.gameId ?? "" });
+      setPropFilters({ ...EMPTY_PROP_FILTERS, player: result.kind === "player" ? result.label : result.player ?? result.selectionId?.split("|")[2] ?? "", market: result.market ?? "", gameId: result.gameId ?? "" });
       return;
     }
     if (result.kind === "market" && result.market) {
-      const market = data?.markets.find((item) => item.key === result.market);
-      if (market?.category === "prop") { setTab("props"); setPropFilters({ ...EMPTY_PROP_FILTERS, market: market.key }); return; }
+      const market = (!result.sport || result.sport === sport) ? data?.markets.find((item) => item.key === result.market) : undefined;
+      if (market?.category === "prop" || result.detail.endsWith(" · prop")) { setTab("props"); setPropFilters({ ...EMPTY_PROP_FILTERS, market: result.market }); return; }
       setFilters({ ...EMPTY_ODDS_FILTERS, category: market?.category ?? "all", market: result.market });
       setTab("board");
       return;
     }
-    if (result.kind === "sportsbook" && result.book) { setFilters({ ...filters, book: result.book }); setTab("shop"); }
+    if (result.kind === "sportsbook" && result.book) { setFilters({ ...EMPTY_ODDS_FILTERS, book: result.book }); setTab("shop"); }
   }
 
   async function toggleFavoriteBook(book: SportsbookRow) {
@@ -223,27 +229,31 @@ export function OddsPage() {
 
 
   const status = data?.status;
-  const credits = status?.credits?.remaining;
+  const sourceState = status?.connected && !status.lastError ? "Connected" : data?.metrics.lastUpdate ? "Delayed" : "Unavailable";
+  const currentQuery = tab === "movement" ? movement : tab === "ev" ? ev : tab === "arbitrage" ? arbitrage
+    : tab === "props" ? props : tab === "alerts" ? alerts : tab === "clv" ? clv : null;
+  const currentQueryUnavailable = currentQuery?.isError && !currentQuery.data;
+  const tabLabel = TABS.find((item) => item.value === tab)?.label ?? "Odds";
 
   return (
     <section>
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="mb-2 text-[10px] font-bold tracking-[0.17em] text-lime">RESEARCH</p>
+          <p className="mb-2 text-[10px] font-bold tracking-[0.17em] text-accent">RESEARCH</p>
           <h2 className="font-display text-2xl font-extrabold">Odds screen</h2>
           <p className="mt-1.5 text-sm text-muted">Real-time prices, line movement, +EV and arbitrage across every connected sportsbook.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <ConnectionPill state={stream.state} polling />
-          <span className={`flex items-center gap-1.5 rounded-xl border px-3 py-2.5 text-[11px] ${status?.connected ? "border-line text-muted" : "border-rose-500/40 text-rose-300"}`} title={status?.lastError ?? status?.label}>
-            <span className={`h-1.5 w-1.5 rounded-full ${status?.connected ? "bg-lime shadow-[0_0_8px_#c5f467]" : "bg-rose-400"}`} />
-            API: <span className="text-white">{status ? status.label : "—"}</span>{credits !== null && credits !== undefined ? <span className="text-muted">· {credits.toLocaleString()} credits</span> : null}
+          <ConnectionPill state={stream.state} paused={paused} />
+          <span className={`flex items-center gap-1.5 rounded-xl border px-3 py-2.5 text-[11px] ${sourceState === "Connected" ? "border-line text-muted" : "border-warning-border text-warning"}`} title={status?.label}>
+            <span className={`h-1.5 w-1.5 rounded-full ${sourceState === "Connected" ? "bg-positive" : "bg-warning"}`} />
+            {sourceState}{status && <span className="text-foreground">· {status.label}</span>}
           </span>
           <span className="flex items-center gap-1.5 rounded-xl border border-line px-3 py-2.5 text-[11px] text-muted">
-            <Clock3 size={13} className="text-lime" />Last Updated: <span className="text-white">{formatUpdated(data?.metrics.lastUpdate ?? undefined)}</span>
+            <Clock3 size={13} className="text-accent" />Last Updated: <span className="text-foreground">{formatUpdated(data?.metrics.lastUpdate ?? undefined)}</span>
           </span>
-          <button type="button" onClick={() => void refresh()} disabled={refreshing} className="flex items-center gap-2 rounded-xl border border-line px-3 py-2.5 text-xs text-muted hover:text-white disabled:opacity-60">
-            <RefreshCw size={14} className={refreshing ? "animate-spin text-lime" : ""} />Refresh
+          <button type="button" onClick={() => { if (!refreshing) { void refresh(); } }} aria-disabled={refreshing} aria-busy={refreshing} className="flex items-center gap-2 rounded-xl border border-line px-3 py-2.5 text-xs text-muted hover:text-foreground disabled:opacity-60">
+            <RefreshCw size={14} className={refreshing ? "motion-safe:animate-spin text-accent" : ""} />{refreshing ? "Refreshing…" : "Refresh"}
           </button>
         </div>
       </div>
@@ -257,44 +267,40 @@ export function OddsPage() {
           <OddsFilters value={filters} onChange={setFilters} markets={data?.markets ?? []} books={books} keyless={keyless} />
           {filters.market && (
             <button type="button" onClick={() => void toggleFavorite({ kind: "market", itemKey: `${sport}:${filters.market}`, label: data?.markets.find((item) => item.key === filters.market)?.label ?? filters.market, sport }, !currentMarketFavorite)}
-              aria-pressed={currentMarketFavorite} className={`flex items-center gap-1 rounded-lg border px-3 py-2 text-[11px] ${currentMarketFavorite ? "border-lime bg-lime/10 text-lime" : "border-line text-muted hover:text-white"}`}>
-              <Star size={11} className={currentMarketFavorite ? "fill-lime" : ""} />{currentMarketFavorite ? "Favorite market" : "Save market"}
+              aria-pressed={currentMarketFavorite} className={`flex items-center gap-1 rounded-lg border px-3 py-2 text-[11px] ${currentMarketFavorite ? "border-selection-edge bg-accent-subtle text-accent" : "border-line text-muted hover:text-foreground"}`}>
+              <Star size={11} className={currentMarketFavorite ? "fill-current" : ""} />{currentMarketFavorite ? "Favorite market" : "Save market"}
             </button>
           )}
         </div>
       )}
       {favoriteMarkets.length > 0 && tab !== "props" && tab !== "alerts" && tab !== "clv" && tab !== "injuries" && (
         <div className="mb-4 flex flex-wrap items-center gap-1.5">
-          <span className="mr-1 text-[10px] font-semibold tracking-wider text-[#738087]">FAVORITE MARKETS</span>
+          <span className="mr-1 text-[10px] font-semibold tracking-wider text-muted">FAVORITE MARKETS</span>
           {favoriteMarkets.map((item) => {
             const key = item.itemKey.split(":")[1] ?? "";
             const market = data?.markets.find((entry) => entry.key === key);
             return (
-              <span key={item.itemKey} className={`flex items-center gap-1 rounded-lg border px-2 py-1 text-[10px] ${filters.market === key ? "border-lime text-lime" : "border-line text-[#d9e0dc]"}`}>
+              <span key={item.itemKey} className={`flex items-center gap-1 rounded-lg border px-2 py-1 text-[10px] ${filters.market === key ? "border-selection-edge text-accent" : "border-line text-secondary"}`}>
                 <button type="button" onClick={() => setFilters({ ...EMPTY_ODDS_FILTERS, category: market?.category ?? "all", market: key })}>{item.label}</button>
-                <button type="button" aria-label={`Remove ${item.label} from favorites`} onClick={() => void toggleFavorite(item, false)} className="text-muted hover:text-white"><X size={10} /></button>
+                <button type="button" aria-label={`Remove ${item.label} from favorites`} onClick={() => void toggleFavorite(item, false)} className="text-muted hover:text-foreground"><X size={10} /></button>
               </span>
             );
           })}
         </div>
       )}
 
-      {message && <div className="mb-4"><Notice>{message}</Notice></div>}
-      {status?.warning && <div className="mb-4"><Notice tone="warn">{status.warning}</Notice></div>}
-      {status && keyless && !status.warning && status.notes.some((note) => note.startsWith("Keyless")) && <div className="mb-4"><Notice tone="warn">{status.notes.find((note) => note.startsWith("Keyless"))}</Notice></div>}
-      {status?.lastError && <div className="mb-4"><Notice tone="error">Provider issue: {status.lastError}. Showing the last good snapshot.</Notice></div>}
-      {status?.pacing ? <div className="mb-4"><Notice tone="info">{status.notes.find((note) => note.startsWith("Credit pacing"))}</Notice></div>
-        : status?.throttled && <div className="mb-4"><Notice tone="warn">{status.notes.find((note) => note.includes("credits"))}</Notice></div>}
+      <div role="status">{message && <div className="mb-4 flex items-center justify-between gap-2 rounded-lg border border-line bg-panel px-4 py-3 text-sm"><span>{message}</span><button type="button" className="grid size-8 place-items-center rounded-md text-muted" onClick={() => setMessage("")} aria-label="Dismiss status"><X size={14} /></button></div>}</div>
+      {status?.lastError ? <div className="mb-4"><Notice tone="error">{data?.metrics.lastUpdate ? "Odds couldn’t be refreshed. Showing the latest saved prices." : "The odds provider hasn’t supplied any prices yet."}</Notice></div>
+        : status?.warning || keyless ? <div className="mb-4"><Notice tone="warn">Odds coverage is limited. Some markets may have fewer books or no prices.</Notice></div> : null}
+      {status?.pacing || status?.throttled ? <div className="mb-4"><Notice tone="info">The provider is limiting refreshes. Saved prices may be older than usual.</Notice></div> : null}
 
-      {board.isLoading && !data ? <LoadingBlock label="Loading live sportsbook odds…" /> : board.error && !data ? (
-        <Notice tone="error">{board.error instanceof Error ? board.error.message : "Could not load odds."}</Notice>
-      ) : data ? (
-        <>
-          <OddsDashboard metrics={data.metrics} books={books} onOpen={(next) => setTab(next)} />
-          <div className="mb-4 overflow-x-auto"><Segmented label="Odds views" value={tab} onChange={setTab} options={TABS.map((item) => item.value === "alerts" && alerts.data?.alerts.length ? { ...item, label: `Alerts (${alerts.data.alerts.length})` } : item)} /></div>
+      {data && <OddsDashboard metrics={data.metrics} books={books} onOpen={(next) => setTab(next)} />}
+      <div className="mb-4"><Segmented label="Odds views" value={tab} onChange={setTab} options={TABS.map((item) => item.value === "alerts" && alerts.data?.alerts.length ? { ...item, label: `Alerts (${alerts.data.alerts.length})` } : item)} /></div>
+      {(tab === "board" || tab === "shop") && !data && (board.isPending ? <LoadingBlock label="Loading sportsbook odds…" /> : <QueryError message="Couldn’t load sportsbook odds." onRetry={() => void board.refetch()} />)}
+      {currentQueryUnavailable ? <QueryError message={`Couldn’t load ${tabLabel.toLowerCase()}.`} onRetry={() => void currentQuery.refetch()} /> : <>
           {tab === "board" && sport === "ncaab" && <div className="mb-4"><NcaaFutures /></div>}
-          {tab === "board" && <MarketBoard selections={data.selections} games={games} books={books} sizing={data.sizing} bookFilter={filters.book} onHistory={setHistoryFor} onSlip={slip} onGame={setGameFor} />}
-          {tab === "shop" && <BookComparison selections={data.selections} games={games} books={books} sportsbooks={sportsbooks.data?.sportsbooks} onToggleFavoriteBook={(book) => void toggleFavoriteBook(book)} onHistory={setHistoryFor} onGame={setGameFor} />}
+          {tab === "board" && data && <MarketBoard selections={data.selections} games={games} books={books} sizing={data.sizing} bookFilter={filters.book} onHistory={setHistoryFor} onSlip={slip} onGame={setGameFor} />}
+          {tab === "shop" && data && <BookComparison selections={data.selections} games={games} books={books} sportsbooks={sportsbooks.data?.sportsbooks} onToggleFavoriteBook={(book) => void toggleFavoriteBook(book)} onHistory={setHistoryFor} onGame={setGameFor} />}
           {tab === "ev" && <EvScanner data={ev.data?.sport === sport ? ev.data : undefined} books={books} loading={ev.isLoading} keyless={keyless} onOpen={openSelection} />}
           {tab === "arbitrage" && <ArbitrageScanner data={arbitrage.data?.sport === sport ? arbitrage.data : undefined} books={books} loading={arbitrage.isLoading} keyless={keyless} total={arbTotal} onTotal={setArbTotal} onOpen={openSelection} />}
           {tab === "props" && (
@@ -305,40 +311,50 @@ export function OddsPage() {
           )}
           {tab === "movement" && <MovementView data={movement.data?.sport === sport ? movement.data : undefined} books={books} loading={movement.isLoading} onOpen={openSelection} />}
           {tab === "injuries" && <InjuryImpactPanel league={sport} limit={20} />}
-          {tab === "alerts" && (
-            <AlertsPanel alerts={alerts.data?.alerts ?? []} rules={rules} sport={sport} markets={data.markets} books={books} mine={alertsMine} onMine={setAlertsMine}
+          {tab === "alerts" && (alerts.isPending ? <LoadingBlock label="Loading alerts…" /> : (
+            <AlertsPanel alerts={alerts.data?.alerts ?? []} rules={rules} sport={sport} markets={data?.markets ?? []} books={books} mine={alertsMine} onMine={setAlertsMine}
               onCreate={async (rule: AlertRuleInput) => { await api.createAlertRule(rule); await queryClient.invalidateQueries({ queryKey: ["odds-alerts"] }); setMessage("Alert rule created."); }}
               onToggle={(rule) => void api.updateAlertRule(rule.id, !rule.active).then(() => queryClient.invalidateQueries({ queryKey: ["odds-alerts"] })).catch((error: unknown) => setMessage(error instanceof Error ? error.message : "Could not update rule"))}
-              onDelete={(rule) => void api.deleteAlertRule(rule.id).then(() => queryClient.invalidateQueries({ queryKey: ["odds-alerts"] })).catch((error: unknown) => setMessage(error instanceof Error ? error.message : "Could not delete rule"))}
+              onDelete={(rule) => { setDeleteError(""); setDeletingRule(rule); }}
               onOpen={(alert) => {
                 if (alert.type.startsWith("injury")) { if (games.has(alert.gameId)) { setGameFor(alert.gameId); } else { setTab("injuries"); } return; }
                 if (alert.sideId) { openSelection(alert.sideId); } else { setGameFor(alert.gameId); }
               }} />
-          )}
+          ))}
           {tab === "clv" && <ClvTracker data={clv.data} loading={clv.isLoading} />}
-          <p className="mt-4 text-[10px] text-muted">Source: {data.status.label}. {data.status.notes.filter((note) => !note.startsWith("Keyless") && !note.startsWith("Credit pacing") && note !== data.status.warning).join(" ")} Odds are informational; confirm prices with the sportsbook before wagering.</p>
-        </>
-      ) : null}
+        </>}
+      {data && <p className="mt-4 text-xs text-muted">Odds source: {data.status.label}. Confirm the current price with the sportsbook before using it.</p>}
+
+      {deletingRule && <ConfirmAction title={`Delete “${deletingRule.name}”?`} confirmLabel="Delete rule" onClose={() => setDeletingRule(null)} onConfirm={async () => {
+        try {
+          setDeleteError("");
+          await api.deleteAlertRule(deletingRule.id);
+          await queryClient.invalidateQueries({ queryKey: ["odds-alerts"] });
+          setDeletingRule(null);
+          setMessage("Alert rule deleted.");
+        } catch { setDeleteError("Couldn’t delete this rule. Try again."); }
+      }}>
+        <p>You’ll stop receiving alerts from this rule.</p>
+        {deleteError && <p role="alert" className="mt-2 text-danger">{deleteError}</p>}
+      </ConfirmAction>}
 
       {historyFor && <LineHistoryDrawer sport={sport} selection={historyFor} books={books} onClose={() => setHistoryFor(null)} />}
       {gameFor && <GameDrawer sport={sport} gameId={gameFor} books={books} keyless={keyless} onClose={() => setGameFor(null)} onHistory={(selection) => { setHistoryFor(selection); }} />}
 
-      {toasts.length > 0 && (
-        <div className="fixed bottom-20 right-4 z-60 flex w-[min(360px,calc(100vw-2rem))] lg:bottom-4 flex-col gap-2" aria-live="polite">
+      <div aria-live="polite" className="pointer-events-none fixed bottom-[calc(8rem+env(safe-area-inset-bottom))] end-4 z-60 flex max-h-[45dvh] w-[min(360px,calc(100vw-2rem))] flex-col gap-2 overflow-y-auto overscroll-contain lg:bottom-20">
           {toasts.map((alert) => (
-            <div key={alert.id} className="rounded-xl border border-lime/40 bg-panel p-3 shadow-2xl">
+            <div key={alert.id} className="pointer-events-auto rounded-xl border border-accent-border bg-panel p-3 shadow-2xl">
               <div className="flex items-start justify-between gap-2">
-                <button type="button" onClick={() => { setTab("alerts"); setToasts((current) => current.filter((item) => item.id !== alert.id)); }} className="min-w-0 text-left">
-                  <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-lime"><Bell size={11} />{ALERT_LABELS[alert.type]}</p>
-                  <p className="mt-1 truncate text-xs font-semibold text-white">{alert.title}</p>
-                  <p className="mt-0.5 line-clamp-2 text-[11px] text-muted">{alert.message}</p>
+                <button type="button" onClick={() => { setTab("alerts"); setToasts((current) => current.filter((item) => item.id !== alert.id)); }} className="min-w-0 text-start">
+                  <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-accent"><Bell size={11} />{ALERT_LABELS[alert.type]}</p>
+                  <p className="mt-1 text-xs font-semibold wrap-anywhere text-foreground">{alert.title}</p>
+                  <p className="mt-0.5 text-xs wrap-anywhere text-muted">{alert.message}</p>
                 </button>
-                <button type="button" aria-label="Dismiss alert" onClick={() => setToasts((current) => current.filter((item) => item.id !== alert.id))} className="text-muted hover:text-white"><X size={13} /></button>
+                <button type="button" aria-label={`Dismiss ${alert.title}`} onClick={() => setToasts((current) => current.filter((item) => item.id !== alert.id))} className="text-muted hover:text-foreground"><X size={13} /></button>
               </div>
             </div>
           ))}
-        </div>
-      )}
+      </div>
     </section>
   );
 }

@@ -1,5 +1,7 @@
+import { useRefreshInterval, useUpdatesPaused } from "../lib/autoRefresh";
+import { QueryError } from "../components/QueryError";
 import { NcaaHub } from "../components/ncaa/NcaaHub";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, Clock3, RefreshCw, X } from "lucide-react";
 import { api } from "../lib/api";
@@ -34,6 +36,8 @@ function storedLeague(): League {
 
 export function StatsPage() {
   const queryClient = useQueryClient();
+  const updatesPaused = useUpdatesPaused();
+  const viewRef = useRef<HTMLElement>(null);
   const [league, setLeagueState] = useState<League>(storedLeague);
   const [filters, setFilters] = useState<StatsFilterState>({ window: "season", ...EMPTY_FILTERS });
   const [tab, setTab] = useState<Tab>("leaders");
@@ -49,7 +53,7 @@ export function StatsPage() {
   const statsQuery = useQuery({
     queryKey: ["stats", league, filters.window],
     queryFn: () => api.stats(league, filters.window),
-    refetchInterval: REFRESH_MS,
+    refetchInterval: useRefreshInterval(REFRESH_MS),
     staleTime: 60 * 1000,
     placeholderData: (previous) => previous?.league === league ? previous : undefined,
   });
@@ -66,7 +70,10 @@ export function StatsPage() {
   };
   const open = useCallback((next: View) => {
     setView(next);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    requestAnimationFrame(() => {
+      viewRef.current?.focus({ preventScroll: true });
+      viewRef.current?.scrollIntoView({ block: "start" });
+    });
   }, []);
 
   const favorites = useMemo(() => (favoritesQuery.data?.favorites ?? []).filter((item) => item.league === league), [favoritesQuery.data, league]);
@@ -143,22 +150,21 @@ export function StatsPage() {
   const groupLabels = useMemo(() => Object.fromEntries((data?.groups ?? []).map((item) => [item.key, item.label])), [data]);
   const onSortedPlayers = useCallback((rows: Array<PlayerRow>) => { sortedPlayers.current = rows; }, []);
   const onSortedTeams = useCallback((rows: Array<TeamRow>) => { sortedTeams.current = rows; }, []);
-  useEffect(() => { if (!message) { return; } const timer = setTimeout(() => setMessage(""), 5000); return () => clearTimeout(timer); }, [message]);
 
 
   const header = (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div>
-        <p className="mb-2 text-[10px] font-bold tracking-[0.17em] text-lime">RESEARCH</p>
+        <p className="mb-2 text-[10px] font-bold tracking-[0.17em] text-accent">RESEARCH</p>
         <h2 className="font-display text-2xl font-extrabold">Stats</h2>
         <p className="mt-1.5 text-sm text-muted">Current-season player and team statistics for betting research.</p>
       </div>
       {<div className="flex flex-wrap items-center gap-2">
         <span className="flex items-center gap-1.5 rounded-xl border border-line px-3 py-2.5 text-[11px] text-muted">
-          <Clock3 size={13} className="text-lime" />Last Updated: <span className="text-white">{formatUpdated(data?.fetchedAt)}</span>
+          <Clock3 size={13} className="text-accent" />Last Updated: <span className="text-foreground">{formatUpdated(data?.fetchedAt)}</span>
         </span>
-        <button type="button" onClick={() => void refresh()} disabled={refreshing || !data} className="flex items-center gap-2 rounded-xl border border-line px-3 py-2.5 text-xs text-muted hover:text-white disabled:opacity-60">
-          <RefreshCw size={14} className={refreshing ? "animate-spin text-lime" : ""} />Refresh
+        <button type="button" onClick={() => { if (!refreshing) { void refresh(); } }} aria-disabled={refreshing} aria-busy={refreshing} className="flex items-center gap-2 rounded-xl border border-line px-3 py-2.5 text-xs text-muted hover:text-foreground disabled:opacity-60">
+          <RefreshCw size={14} className={refreshing ? "motion-safe:animate-spin text-accent" : ""} />{refreshing ? "Refreshing…" : "Refresh"}
         </button>
       </div>}
     </div>
@@ -173,6 +179,9 @@ export function StatsPage() {
           onChange={setSearch}
           players={data?.players ?? []}
           teams={data?.teams ?? []}
+          loading={!data && statsQuery.isPending}
+          failed={!data && statsQuery.isError}
+          onRetry={() => void statsQuery.refetch()}
           onPlayer={(id) => open({ kind: "player", id })}
           onTeam={(id) => open({ kind: "team", id })}
         />
@@ -184,9 +193,10 @@ export function StatsPage() {
   const notices = (
     <>
       {league === "ncaab" && view.kind === "hub" && <NcaaHub onTeam={(id) => open({ kind: "team", id })} />}
-      {message && <div className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-line bg-panel px-4 py-3 text-xs text-muted">{message}<button type="button" onClick={() => setMessage("")} aria-label="Dismiss"><X size={14} /></button></div>}
-      {statsQuery.error && !data && <div className="mb-4 rounded-xl border border-rose-900/60 bg-rose-950/30 px-4 py-3 text-sm text-rose-300">{statsQuery.error instanceof Error ? statsQuery.error.message : "Stats are unavailable"} <button type="button" onClick={() => void statsQuery.refetch()} className="ml-2 underline">Retry</button></div>}
-      {data?.stale && <div className="mb-4 flex items-center gap-2 rounded-xl border border-amber-900/50 bg-amber-950/20 px-4 py-3 text-xs text-amber-200"><AlertTriangle size={14} />The stats provider did not respond. Showing the last saved data from {formatUpdated(data.fetchedAt)}.</div>}
+      <div role="status">{message && <div className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-line bg-panel px-4 py-3 text-xs text-muted"><span>{message}</span><button type="button" onClick={() => setMessage("")} aria-label="Dismiss status"><X size={14} /></button></div>}</div>
+      {statsQuery.isError && !data && <div className="mb-4"><QueryError message="Couldn’t load statistics for this league." onRetry={() => void statsQuery.refetch()} /></div>}
+      {favoritesQuery.isError && !favoritesQuery.data && <div className="mb-4"><QueryError message="Couldn’t load favorites." onRetry={() => void favoritesQuery.refetch()} /></div>}
+      {data?.stale && <div className="mb-4 flex items-center gap-2 rounded-xl border border-warning-border bg-warning-subtle px-4 py-3 text-xs text-warning"><AlertTriangle size={14} />The stats provider did not respond. Showing the last saved data from {formatUpdated(data.fetchedAt)}.</div>}
     </>
   );
 
@@ -194,7 +204,7 @@ export function StatsPage() {
     return (
       <section>
         {header}{toolbar}{notices}
-        <PlayerProfileView
+        <section ref={viewRef} tabIndex={-1} aria-label="Player profile"><PlayerProfileView
           key={`${league}-${view.id}`}
           league={league}
           playerId={view.id}
@@ -206,7 +216,7 @@ export function StatsPage() {
           onCompare={() => toggleCompare("players", view.id)}
           onBack={() => open({ kind: "hub" })}
           onTeam={(id) => open({ kind: "team", id })}
-        />
+        /></section>
       </section>
     );
   }
@@ -214,7 +224,7 @@ export function StatsPage() {
     return (
       <section>
         {header}{toolbar}{notices}
-        <TeamProfileView
+        <section ref={viewRef} tabIndex={-1} aria-label="Team profile"><TeamProfileView
           key={`${league}-${view.id}`}
           league={league}
           teamId={view.id}
@@ -225,27 +235,27 @@ export function StatsPage() {
           onCompare={() => toggleCompare("teams", view.id)}
           onBack={() => open({ kind: "hub" })}
           onPlayer={(id) => open({ kind: "player", id })}
-        />
+        /></section>
       </section>
     );
   }
 
   const compareCount = compare[league].players.length + compare[league].teams.length;
   return (
-    <section>
+    <section ref={viewRef} tabIndex={-1} aria-label="League statistics">
       {header}{toolbar}{notices}
       {favorites.length > 0 && (
-        <div className="scrollbar-hide mb-4 flex items-center gap-2 overflow-x-auto pb-1">
+        <div className="mb-4 flex flex-wrap items-center gap-2">
           <span className="shrink-0 text-[10px] font-bold tracking-[0.14em] text-muted">FAVORITES</span>
           {favorites.map((favorite) => (
             <button
               key={`${favorite.entity_type}-${favorite.entity_id}`}
               type="button"
               onClick={() => open({ kind: favorite.entity_type, id: favorite.entity_id })}
-              className="flex shrink-0 items-center gap-2 rounded-xl border border-line bg-panel py-1.5 pl-1.5 pr-3 text-xs hover:border-[#536048]"
+              className="flex min-w-0 items-center gap-2 rounded-xl border border-line bg-panel py-1.5 ps-1.5 pe-3 text-xs hover:border-accent-border"
             >
               <Avatar src={favorite.image_url} name={favorite.name} size={24} square={favorite.entity_type === "team"} />
-              <span className="text-white">{favorite.name}</span>
+              <span className="text-start wrap-anywhere text-foreground">{favorite.name}</span>
               {favorite.entity_type === "player" && favorite.team_abbr && <span className="text-[10px] text-muted">{favorite.team_abbr}</span>}
             </button>
           ))}
@@ -265,21 +275,21 @@ export function StatsPage() {
         />
         {data && (
           <p className="text-[11px] text-muted">
-            {data.name} {data.season.displayName} · {WINDOW_LABELS[filters.window]} · auto-refresh every {data.refreshMinutes} min
+            {data.name} {data.season.displayName} · {WINDOW_LABELS[filters.window]} · {updatesPaused ? "Automatic updates paused" : `Updates every ${data.refreshMinutes} min`}
           </p>
         )}
       </div>
-      {data?.windowNote && tab !== "teams" && <p className="mb-4 rounded-xl border border-line bg-[#0e1416] px-4 py-3 text-[11px] leading-relaxed text-muted">{data.windowNote}</p>}
+      {data?.windowNote && tab !== "teams" && <p className="mb-4 rounded-xl border border-line bg-surface-inset px-4 py-3 text-[11px] leading-relaxed text-muted">{data.windowNote}</p>}
 
-      {!data ? <LoadingBlock label={filters.window === "season" ? "Loading statistics…" : "Building form view from recent game logs…"} /> : (
+      {!data ? (statsQuery.isPending && <LoadingBlock label={filters.window === "season" ? "Loading statistics…" : "Loading recent game statistics…"} />) : (
         <>
           {tab === "leaders" && <LeagueLeaders boards={data.leaders} groupLabels={groupLabels} filter={leaderMatches} onPlayer={(id) => open({ kind: "player", id })} showSample={filters.window !== "season"} />}
           {tab === "players" && group && (
             <div className="overflow-hidden rounded-2xl border border-line bg-panel">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-4 sm:px-5">
                 <div>
-                  <p className="text-sm font-semibold">Player statistics <span className="ml-1 rounded-sm bg-[#20292e] px-1.5 py-0.5 text-[10px] text-muted">{groupPlayers.length}</span></p>
-                  <p className="mt-1 text-[11px] text-muted">Click a player for the full profile · use the compare icon to pick up to {MAX_COMPARE}</p>
+                  <p className="text-sm font-semibold">Player statistics <span className="ml-1 rounded-sm bg-surface-muted px-1.5 py-0.5 text-[10px] text-muted">{groupPlayers.length}</span></p>
+                  <p className="mt-1 text-[11px] text-muted">Select a player name to open their profile. Compare up to {MAX_COMPARE} players.</p>
                 </div>
                 {data.groups.length > 1 && <Segmented label="Position group" value={group.key} onChange={setGroupKey} options={data.groups.map((item) => ({ value: item.key, label: item.label }))} />}
               </div>
@@ -299,7 +309,7 @@ export function StatsPage() {
           {tab === "teams" && (
             <div className="overflow-hidden rounded-2xl border border-line bg-panel">
               <div className="border-b border-line px-4 py-4 sm:px-5">
-                <p className="text-sm font-semibold">Team statistics <span className="ml-1 rounded-sm bg-[#20292e] px-1.5 py-0.5 text-[10px] text-muted">{filteredTeams.length}</span></p>
+                <p className="text-sm font-semibold">Team statistics <span className="ml-1 rounded-sm bg-surface-muted px-1.5 py-0.5 text-[10px] text-muted">{filteredTeams.length}</span></p>
                 <p className="mt-1 text-[11px] text-muted">
                   Full regular season · {data.pointsLabel.toLowerCase()} per game, advanced metrics and league ranks
                   {data.unavailableMetrics.length > 0 && ` · ${data.unavailableMetrics.join(" and ")} not published by the provider`}
@@ -307,6 +317,7 @@ export function StatsPage() {
               </div>
               <TeamStatsTable
                 teams={filteredTeams}
+                leagueTeamCount={data.teams.length}
                 columns={data.teamColumns}
                 favorites={favoriteTeams}
                 onFavorite={favoriteTeam}
@@ -330,7 +341,7 @@ export function StatsPage() {
               onBrowse={setTab}
             />
           )}
-          <p className="mt-4 text-[10px] text-[#69757a]">Source: {data.source}. Data is cached on the server and refreshed every {data.refreshMinutes} minutes. Statistics are informational and not betting advice.</p>
+          <p className="mt-4 text-[10px] text-muted">Source: {data.source}. Data is cached on the server and refreshed every {data.refreshMinutes} minutes. Statistics are informational and not betting advice.</p>
         </>
       )}
     </section>

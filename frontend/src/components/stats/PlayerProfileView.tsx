@@ -1,9 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
+import { useRefreshInterval } from "../../lib/autoRefresh";
+import { useEffect, useId, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, GitCompare, RefreshCw, Star } from "lucide-react";
 import { api } from "../../lib/api";
 import type { League, PlayerProfile, PropMetric, StatFormat, StatsWindow } from "../../lib/statsTypes";
 import { average, averageFormat, formatStat, formatUpdated, median, shortDate, WINDOW_LABELS } from "../../lib/statsFormat";
+import { ScrollTable } from "../ScrollTable";
 import { BettingInsightsPanel } from "./BettingInsightsPanel";
 import { PlayerProfileCard } from "./PlayerProfileCard";
 import { HistoryChart, PropTrendChart } from "./StatsCharts";
@@ -19,7 +21,8 @@ function guessFormat(key: string, values: Array<number>): StatFormat {
   return values.some((value) => !Number.isInteger(value)) ? "dec1" : "int";
 }
 
-function rate(values: Array<number | null>, line: number, direction: "over" | "under") {
+function rate(values: Array<number | null>, line: number | null, direction: "over" | "under") {
+  if (line === null) { return { hits: 0, games: 0 }; }
   const played = values.filter((value): value is number => value !== null);
   return { hits: played.filter((value) => direction === "over" ? value >= line : value <= line).length, games: played.length };
 }
@@ -27,20 +30,27 @@ function rate(values: Array<number | null>, line: number, direction: "over" | "u
 function HitCell({ hits, games }: { hits: number; games: number }) {
   if (!games) { return <td className="px-3 py-2.5 text-right text-muted">—</td>; }
   const share = hits / games;
-  const color = share >= 0.7 ? "text-lime" : share <= 0.3 ? "text-rose-400" : "text-[#d9e0dc]";
+  const color = share >= 0.7 ? "text-accent" : share <= 0.3 ? "text-danger" : "text-secondary";
   return (
-    <td className="px-3 py-2.5 text-right">
+    <td className="px-3 py-2.5 text-right tabular-nums">
       <span className={`font-semibold ${color}`}>{Math.round(share * 100)}%</span>
       <span className="ml-1 text-[10px] text-muted">{hits}/{games}</span>
     </td>
   );
 }
 
+function propLine(metric: PropMetric, edited: string | undefined): number | null {
+  if (edited === undefined) { return metric.line ?? metric.lines[0] ?? null; }
+  const value = Number(edited);
+  return edited && Number.isFinite(value) && value >= 0 ? value : null;
+}
+
 /** Prop research table. Lines start at the milestone nearest the recent median and can be edited. */
-function PropResearch({ metrics, unit, lines, setLine }: { metrics: Array<PropMetric>; unit: string; lines: Record<string, number>; setLine: (key: string, value: number) => void }) {
+function PropResearch({ metrics, unit, lines, setLine }: { metrics: Array<PropMetric>; unit: string; lines: Record<string, string>; setLine: (key: string, value: string) => void }) {
+  const id = useId();
   if (!metrics.length) { return <EmptyState>No prop-relevant stats are logged for this player yet.</EmptyState>; }
   return (
-    <div className="overflow-x-auto">
+    <ScrollTable label="Player prop statistics">
       <table className="w-full min-w-[900px] text-left">
         <thead>
           <tr className={thClass}>
@@ -60,13 +70,16 @@ function PropResearch({ metrics, unit, lines, setLine }: { metrics: Array<PropMe
         </thead>
         <tbody>
           {metrics.map((metric) => {
-            const line = lines[metric.key] ?? metric.line ?? metric.lines[0] ?? 0;
+            const edited = lines[metric.key];
+            const line = propLine(metric, edited);
+            const invalid = Boolean(edited) && line === null;
+            const errorId = `${id}-${metric.key}-error`;
             const played = metric.values.filter((value): value is number => value !== null);
             const avgFormat = averageFormat(metric.format);
             return (
               <tr key={metric.key} className="border-t border-line text-xs">
                 <td className="px-5 py-2.5">
-                  <p className="font-medium text-white">{metric.label}</p>
+                  <p className="font-medium text-foreground">{metric.label}</p>
                   <p className="mt-0.5 text-[10px] text-muted">{metric.direction === "over" ? "Over" : "Under"} · {played.length} {unit}</p>
                 </td>
                 <td className="px-3 py-2.5">
@@ -74,35 +87,38 @@ function PropResearch({ metrics, unit, lines, setLine }: { metrics: Array<PropMe
                     type="number"
                     step={metric.format === "int" ? 0.5 : 0.1}
                     min={0}
-                    value={line}
+                    value={edited ?? line ?? ""}
                     aria-label={`${metric.label} line`}
-                    onChange={(event) => setLine(metric.key, Number(event.target.value))}
-                    className={`${inputClass} w-20 py-1.5`}
+                    aria-invalid={invalid || undefined}
+                    aria-describedby={invalid ? errorId : undefined}
+                    onChange={(event) => setLine(metric.key, event.target.value)}
+                    className={`${inputClass} w-20 py-1.5 tabular-nums`}
                   />
+                  {invalid && <p className="mt-1 text-[10px] text-danger" id={errorId}>Enter 0 or more.</p>}
                 </td>
                 <HitCell {...rate(played.slice(0, 5), line, metric.direction)} />
                 <HitCell {...rate(played.slice(0, 10), line, metric.direction)} />
                 <HitCell {...rate(played, line, metric.direction)} />
-                <td className="px-3 py-2.5 text-right tabular-nums text-[#d9e0dc]">{formatStat(average(played.slice(0, 5)), avgFormat)}</td>
-                <td className="px-3 py-2.5 text-right tabular-nums text-[#d9e0dc]">{formatStat(average(played.slice(0, 10)), avgFormat)}</td>
-                <td className="px-3 py-2.5 text-right tabular-nums text-[#d9e0dc]">{formatStat(average(played), avgFormat)}</td>
-                <td className="px-3 py-2.5 text-right tabular-nums text-[#d9e0dc]">{formatStat(median(played.slice(0, 10)), avgFormat)}</td>
+                <td className="px-3 py-2.5 text-right tabular-nums text-secondary">{formatStat(average(played.slice(0, 5)), avgFormat)}</td>
+                <td className="px-3 py-2.5 text-right tabular-nums text-secondary">{formatStat(average(played.slice(0, 10)), avgFormat)}</td>
+                <td className="px-3 py-2.5 text-right tabular-nums text-secondary">{formatStat(average(played), avgFormat)}</td>
+                <td className="px-3 py-2.5 text-right tabular-nums text-secondary">{formatStat(median(played.slice(0, 10)), avgFormat)}</td>
                 <td className="px-3 py-2.5 text-right tabular-nums text-muted">{formatStat(metric.stdDev10, "dec1")}</td>
-                <td className="px-3 py-2.5 text-right tabular-nums text-[#d9e0dc]">{formatStat(metric.high10, metric.format)} / {formatStat(metric.low10, metric.format)}</td>
-                <td className="px-5 py-2.5 text-right tabular-nums text-[#d9e0dc]">{formatStat(metric.homeAvg, avgFormat)} / {formatStat(metric.awayAvg, avgFormat)}</td>
+                <td className="px-3 py-2.5 text-right tabular-nums text-secondary">{formatStat(metric.high10, metric.format)} / {formatStat(metric.low10, metric.format)}</td>
+                <td className="px-5 py-2.5 text-right tabular-nums text-secondary">{formatStat(metric.homeAvg, avgFormat)} / {formatStat(metric.awayAvg, avgFormat)}</td>
               </tr>
             );
           })}
         </tbody>
       </table>
-    </div>
+    </ScrollTable>
   );
 }
 
 function SplitTable({ rows, metrics, firstLabel }: { rows: PlayerProfile["splits"]["homeAway"]; metrics: Array<PropMetric>; firstLabel: string }) {
   if (!rows.length) { return <EmptyState>No games in this window.</EmptyState>; }
   return (
-    <div className="overflow-x-auto">
+    <ScrollTable label={firstLabel === "OPPONENT" ? "Opponent splits" : "Home and away splits"}>
       <table className="w-full min-w-[420px] text-left">
         <thead>
           <tr className={thClass}>
@@ -114,14 +130,14 @@ function SplitTable({ rows, metrics, firstLabel }: { rows: PlayerProfile["splits
         <tbody>
           {rows.map((row) => (
             <tr key={row.label} className="border-t border-line text-xs">
-              <td className="px-5 py-2.5 font-medium text-white">{row.label}</td>
+              <td className="px-5 py-2.5 font-medium text-foreground">{row.label}</td>
               <td className="px-3 py-2.5 text-right text-muted">{row.games}</td>
-              {metrics.map((metric) => <td key={metric.key} className="px-3 py-2.5 text-right tabular-nums text-[#d9e0dc]">{formatStat(row.averages[metric.key], averageFormat(metric.format))}</td>)}
+              {metrics.map((metric) => <td key={metric.key} className="px-3 py-2.5 text-right tabular-nums text-secondary">{formatStat(row.averages[metric.key], averageFormat(metric.format))}</td>)}
             </tr>
           ))}
         </tbody>
       </table>
-    </div>
+    </ScrollTable>
   );
 }
 
@@ -141,12 +157,12 @@ export function PlayerProfileView({ league, playerId, window, onWindow, isFavori
   const query = useQuery({
     queryKey: ["stats-player", league, playerId, window],
     queryFn: () => api.statsPlayer(league, playerId, window),
-    refetchInterval: 15 * 60 * 1000,
+    refetchInterval: useRefreshInterval(15 * 60 * 1000),
     staleTime: 60 * 1000,
   });
   const [refreshing, setRefreshing] = useState(false);
   const [refreshError, setRefreshError] = useState("");
-  const [lines, setLines] = useState<Record<string, number>>({});
+  const [lines, setLines] = useState<Record<string, string>>({});
   const [trendStat, setTrendStat] = useState("");
   const [historyKey, setHistoryKey] = useState("");
   const [opponentLimit, setOpponentLimit] = useState(8);
@@ -197,20 +213,20 @@ export function PlayerProfileView({ league, playerId, window, onWindow, isFavori
       const fresh = await api.statsPlayer(league, playerId, window, true);
       queryClient.setQueryData(["stats-player", league, playerId, window], fresh);
     } catch (error) {
-      setRefreshError(error instanceof Error ? error.message : "Refresh failed");
+      setRefreshError(error instanceof Error ? error.message : "Could not refresh player stats.");
     } finally {
       setRefreshing(false);
     }
   }
 
 
-  const back = <button type="button" onClick={onBack} className="mb-4 flex items-center gap-1.5 text-xs text-muted hover:text-white"><ArrowLeft size={14} />Back to stats</button>;
+  const back = <button type="button" onClick={onBack} className="mb-4 flex items-center gap-1.5 text-xs text-muted hover:text-foreground"><ArrowLeft size={14} className="rtl:-scale-x-100" />Back to stats</button>;
   if (query.isLoading) { return <div>{back}<LoadingBlock label="Loading player profile…" /></div>; }
-  if (query.error || !profile) {
+  if (!profile) {
     return (
       <div>
         {back}
-        <div className="rounded-xl border border-rose-900/60 bg-rose-950/30 px-4 py-3 text-sm text-rose-300">
+        <div role="alert" className="rounded-xl border border-danger-border bg-danger-subtle px-4 py-3 text-sm text-danger">
           {query.error instanceof Error ? query.error.message : "Player not found"} <button type="button" onClick={() => void query.refetch()} className="ml-2 underline">Retry</button>
         </div>
       </div>
@@ -231,22 +247,20 @@ export function PlayerProfileView({ league, playerId, window, onWindow, isFavori
         profile={profile}
         actions={(
           <>
-            <button type="button" onClick={() => onFavorite(profile)} aria-pressed={isFavorite} className={`flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs ${isFavorite ? "border-lime bg-lime/10 text-lime" : "border-line text-muted hover:text-white"}`}>
-              <Star size={14} className={isFavorite ? "fill-lime" : ""} />{isFavorite ? "Favorited" : "Favorite"}
+            <button type="button" onClick={() => onFavorite(profile)} aria-pressed={isFavorite} className={`flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs ${isFavorite ? "border-selection-edge bg-accent-subtle text-accent" : "border-line text-muted hover:text-foreground"}`}>
+              <Star size={14} className={isFavorite ? "fill-current" : ""} />Favorite
             </button>
-            <button type="button" onClick={onCompare} aria-pressed={inCompare} className={`flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs ${inCompare ? "border-lime bg-lime/10 text-lime" : "border-line text-muted hover:text-white"}`}>
-              <GitCompare size={14} />{inCompare ? "In compare" : "Compare"}
+            <button type="button" onClick={onCompare} aria-pressed={inCompare} className={`flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs ${inCompare ? "border-selection-edge bg-accent-subtle text-accent" : "border-line text-muted hover:text-foreground"}`}>
+              <GitCompare size={14} />Compare
             </button>
-            {profile.player.teamId && <button type="button" onClick={() => onTeam(profile.player.teamId)} className="rounded-xl border border-line px-3 py-2 text-xs text-muted hover:text-white">Team stats</button>}
+            {profile.player.teamId && <button type="button" onClick={() => onTeam(profile.player.teamId)} className="rounded-xl border border-line px-3 py-2 text-xs text-muted hover:text-foreground">Team stats</button>}
           </>
         )}
       />
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted">
-        <span>Last Updated: {formatUpdated(profile.fetchedAt)}{profile.stale ? " · provider unavailable, showing last saved data" : ""}</span>
-        <span className="flex items-center gap-3">
-          {refreshError && <span className="text-rose-400">{refreshError}</span>}
-          <button type="button" onClick={() => void refresh()} disabled={refreshing} className="flex items-center gap-1.5 font-semibold text-lime disabled:opacity-60"><RefreshCw size={13} className={refreshing ? "animate-spin" : ""} />Refresh</button>
-        </span>
+        <span>Last updated {formatUpdated(profile.fetchedAt)}{profile.stale || query.isError ? " · showing saved stats" : ""}</span>
+        <button type="button" onClick={() => { if (!refreshing) { void refresh(); } }} aria-disabled={refreshing} aria-busy={refreshing} className="flex min-h-6 items-center gap-1.5 font-semibold text-accent disabled:opacity-60"><RefreshCw size={13} className={refreshing ? "animate-spin" : ""} />{refreshing ? "Refreshing…" : "Refresh"}</button>
+        <span role="status" className={refreshError ? "basis-full text-danger" : "sr-only"}>{refreshError && `${refreshError} Select Refresh to try again.`}</span>
       </div>
 
       <Panel title={window === "season" ? `${profile.season.displayName} season stats` : `${WINDOW_LABELS[window]} vs season`} subtitle={`${profile.group.label} · ${window === "season" ? `${profile.gameLog.games.length} ${unit} logged` : `${windowGames.length} ${unit} in window`}`} className="mt-4">
@@ -264,17 +278,17 @@ export function PlayerProfileView({ league, playerId, window, onWindow, isFavori
 
       <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(300px,0.9fr)]">
         <div className="min-w-0 space-y-4">
-        <Panel title="Trend chart" subtitle={`Game by game in ${WINDOW_LABELS[window].toLowerCase()} · bars clear the line in green · blue is the 5-game average`} action={metrics.length ? (
+        <Panel title="Trend chart" subtitle={`Game by game in ${WINDOW_LABELS[window].toLowerCase()}, with a 5-game average`} action={metrics.length ? (
           <select aria-label="Trend stat" value={trendMetric?.key ?? ""} onChange={(event) => setTrendStat(event.target.value)} className={inputClass}>
             {metrics.map((metric) => <option key={metric.key} value={metric.key}>{metric.label}</option>)}
           </select>
         ) : undefined}>
-          {trendMetric ? <PropTrendChart points={trendPoints} line={lines[trendMetric.key] ?? trendMetric.line} direction={trendMetric.direction} format={trendMetric.format} label={trendMetric.label} /> : <EmptyState>No game data yet.</EmptyState>}
+          {trendMetric ? <PropTrendChart points={trendPoints} line={propLine(trendMetric, lines[trendMetric.key])} direction={trendMetric.direction} format={trendMetric.format} label={trendMetric.label} /> : <EmptyState>No game data yet.</EmptyState>}
         </Panel>
           <Panel title="Recent performance" subtitle={`Averages over the last 5 and last 10 ${unit}, against the season`}>
             <div className="grid gap-3 md:grid-cols-2">
               {[5, 10].map((count) => (
-                <div key={count} className="rounded-xl border border-line bg-[#0e1416] p-4">
+                <div key={count} className="rounded-xl border border-line bg-surface-inset p-4">
                   <p className="text-xs font-semibold">Last {count} {unit}</p>
                   <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
                     {recentMetrics.map((metric) => {
@@ -287,7 +301,7 @@ export function PlayerProfileView({ league, playerId, window, onWindow, isFavori
                         <div key={metric.key}>
                           <p className="text-[10px] text-muted">{metric.short}</p>
                           <p className="mt-1 font-display text-lg font-bold">{formatStat(recent, averageFormat(metric.format))}</p>
-                          <p className={`text-[10px] ${delta === null || Math.abs(delta) < 0.02 ? "text-muted" : good ? "text-lime" : "text-rose-400"}`}>
+                          <p className={`text-[10px] ${delta === null || Math.abs(delta) < 0.02 ? "text-muted" : good ? "text-accent" : "text-danger"}`}>
                             {delta === null ? "—" : `${delta > 0 ? "+" : ""}${Math.round(delta * 100)}% vs season`}
                           </p>
                         </div>
@@ -311,7 +325,7 @@ export function PlayerProfileView({ league, playerId, window, onWindow, isFavori
         <Panel title="Home vs away splits" subtitle={`Per-game averages · ${WINDOW_LABELS[window].toLowerCase()}`} flush>
           <SplitTable rows={profile.splits.homeAway} metrics={metrics} firstLabel="SPLIT" />
         </Panel>
-        <Panel title="Opponent splits" subtitle={`Per-game averages by opponent · ${WINDOW_LABELS[window].toLowerCase()}`} flush action={profile.splits.opponents.length > opponentLimit ? <button type="button" onClick={() => setOpponentLimit(opponentLimit + 10)} className="text-[11px] font-semibold text-lime">Show more</button> : undefined}>
+        <Panel title="Opponent splits" subtitle={`Per-game averages by opponent · ${WINDOW_LABELS[window].toLowerCase()}`} flush action={profile.splits.opponents.length > opponentLimit ? <button type="button" onClick={() => setOpponentLimit(opponentLimit + 10)} className="text-[11px] font-semibold text-accent">Show more</button> : undefined}>
           <SplitTable rows={profile.splits.opponents.slice(0, opponentLimit)} metrics={metrics} firstLabel="OPPONENT" />
         </Panel>
       </div>
@@ -326,7 +340,7 @@ export function PlayerProfileView({ league, playerId, window, onWindow, isFavori
 
       <Panel title="Game log" subtitle={`${profile.season.displayName} regular season · ${WINDOW_LABELS[window].toLowerCase()} · ${windowGames.length} ${unit}`} className="mt-4" flush>
         {windowGames.length ? (
-          <div className="overflow-x-auto">
+          <ScrollTable label="Player game log">
             <table className="w-full min-w-[760px] text-left">
               <thead>
                 <tr className={thClass}>
@@ -340,17 +354,17 @@ export function PlayerProfileView({ league, playerId, window, onWindow, isFavori
                 {windowGames.map((game) => (
                   <tr key={game.eventId} className="border-t border-line text-xs">
                     <td className="whitespace-nowrap px-5 py-2.5 text-muted">{shortDate(game.date)}</td>
-                    <td className="whitespace-nowrap px-3 py-2.5 text-white"><span className="text-muted">{game.home ? "vs" : "@"}</span> {game.opponentAbbr}</td>
-                    <td className="whitespace-nowrap px-3 py-2.5"><span className={game.result === "W" ? "text-lime" : game.result === "L" ? "text-rose-400" : "text-muted"}>{game.result}</span> <span className="text-muted">{game.score}</span></td>
-                    {profile.gameLog.columns.map((column) => <td key={column.key} className="whitespace-nowrap px-3 py-2.5 text-right tabular-nums text-[#d9e0dc]">{game.display[column.key] || "—"}</td>)}
+                    <td className="whitespace-nowrap px-3 py-2.5 text-foreground"><span className="text-muted">{game.home ? "vs" : "@"}</span> {game.opponentAbbr}</td>
+                    <td className="whitespace-nowrap px-3 py-2.5"><span className={game.result === "W" ? "text-accent" : game.result === "L" ? "text-danger" : "text-muted"}>{game.result}</span> <span className="text-muted">{game.score}</span></td>
+                    {profile.gameLog.columns.map((column) => <td key={column.key} className="whitespace-nowrap px-3 py-2.5 text-right tabular-nums text-secondary">{game.display[column.key] || "—"}</td>)}
                   </tr>
                 ))}
               </tbody>
             </table>
-          </div>
+          </ScrollTable>
         ) : <EmptyState>No games in this window.</EmptyState>}
       </Panel>
-      <p className="mt-4 text-[10px] text-[#69757a]">Source: {profile.source}. Statistics are informational; verify lines and availability before wagering.</p>
+      <p className="mt-4 text-[10px] text-muted">Source: {profile.source}. Statistics are informational; verify lines and availability before wagering.</p>
     </section>
   );
 }

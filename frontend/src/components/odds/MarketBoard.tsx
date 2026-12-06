@@ -1,3 +1,4 @@
+import { ScrollTable } from "../ScrollTable";
 import { useMemo, useState } from "react";
 import { LineChart, ReceiptText } from "lucide-react";
 import type { BookInfo, BookPrice, OddsGame, Selection, Sizing } from "../../lib/oddsTypes";
@@ -72,8 +73,8 @@ export function MarketBoard({ selections, games, books, sizing, bookFilter, onHi
         <Segmented label="Board rows" value={mode} onChange={(next) => { setMode(next); setLimit(PAGE); }} options={[{ value: "best", label: "Best price per selection" }, { value: "all", label: "Every sportsbook" }]} />
       </div>
       {!rows.length ? <EmptyState>No prices match these filters.</EmptyState> : (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[1580px] text-left">
+        <ScrollTable label="Market odds">
+          <table className="w-full min-w-[1580px] text-start">
             <thead>
               <tr className={thClass}>
                 <th className="px-4 py-3">GAME</th>
@@ -81,17 +82,17 @@ export function MarketBoard({ selections, games, books, sizing, bookFilter, onHi
                 {header("market", "MARKET", undefined, "left")}
                 <th className="px-3 py-3">SELECTION</th>
                 <th className="px-3 py-3">SPORTSBOOK</th>
-                <th className="px-3 py-3 text-right">CURRENT</th>
-                <th className="px-3 py-3 text-right">OPENING</th>
+                <th className="px-3 py-3 text-end">CURRENT</th>
+                <th className="px-3 py-3 text-end">OPENING</th>
                 {header("move", "LINE MOVE", "Move since the opening number")}
-                <th className="px-3 py-3 text-right">BEST</th>
-                <th className="px-3 py-3 text-right">MKT AVG</th>
-                <th className="px-3 py-3 text-right" title="Implied probability of this price">IMPLIED</th>
-                <th className="px-3 py-3 text-right" title="No-vig fair probability (sharp reference or consensus)">MODEL</th>
+                <th className="px-3 py-3 text-end">BEST</th>
+                <th className="px-3 py-3 text-end">MKT AVG</th>
+                <th className="px-3 py-3 text-end" title="Implied probability of this price">IMPLIED</th>
+                <th className="px-3 py-3 text-end" title="No-vig fair probability (sharp reference or consensus)">MODEL</th>
                 {header("ev", "EV %")}
                 {header("arb", "ARB %", "Arbitrage profit when combined with the best opposing price")}
                 {header("kelly", "KELLY %", "Fractional Kelly stake as a share of bankroll")}
-                <th className="px-3 py-3 text-right">STAKE</th>
+                <th className="px-3 py-3 text-end">STAKE</th>
                 {header("updated", "UPDATED")}
                 <th className="px-4 py-3" />
               </tr>
@@ -101,36 +102,37 @@ export function MarketBoard({ selections, games, books, sizing, bookFilter, onHi
                 const kellyShare = price.kelly && sizing ? Math.min(sizing.maxStakeFraction, price.kelly * sizing.kellyMultiplier) : null;
                 const stake = recommendedStake(price.kelly, sizing);
                 return (
-                  <tr key={`${selection.id}|${price.book}`} className="border-t border-line text-xs hover:bg-white/1.5">
+                  <tr key={`${selection.id}|${price.book}`} className="border-t border-line text-xs hover:bg-surface-hover">
                     <td className="px-4 py-3 align-middle">
-                      <button type="button" onClick={() => onGame(selection.gameId)} className="block max-w-[200px] truncate text-left font-medium text-white hover:text-lime" title={game?.label}>{game?.label ?? selection.gameId}</button>
+                      <button type="button" onClick={() => onGame(selection.gameId)} className="block max-w-[200px] truncate text-start font-medium text-foreground hover:text-accent" title={game?.label}>{game?.label ?? selection.gameId}</button>
                       <span className="mt-1 flex items-center gap-1.5"><LiveDot live={game?.status === "live"} /></span>
                     </td>
-                    <td className={`${tdClass} whitespace-nowrap text-[#d9e0dc]`}>{game ? startTime(game.commenceTime) : "—"}</td>
+                    <td className={`${tdClass} whitespace-nowrap text-secondary`}>{game ? startTime(game.commenceTime) : "—"}</td>
                     <td className={`${tdClass} whitespace-nowrap text-muted`}>{selection.marketLabel}</td>
                     <td className={tdClass}>
-                      <span className="flex flex-wrap items-center gap-1.5"><span className="font-medium text-white">{selection.label}</span><TierBadge tier={price.ev !== null && price.ev >= 0.005 ? (price.ev >= 0.06 ? "elite" : price.ev >= 0.03 ? "strong" : "positive") : null} /><SignalBadges signals={selection.signals} /></span>
-                      {!price.atLine && <span className="mt-0.5 block text-[10px] text-amber-300">Different number: {priceLine(selection, price)}</span>}
+                      <span className="flex flex-wrap items-center gap-1.5"><span className="font-medium text-foreground">{selection.label}</span><TierBadge tier={price.ev !== null && price.ev >= 0.005 ? (price.ev >= 0.06 ? "elite" : price.ev >= 0.03 ? "strong" : "positive") : null} /><SignalBadges signals={selection.signals} /></span>
+                      {!price.atLine && <span className="mt-0.5 block text-[10px] text-warning">Different number: {priceLine(selection, price)}</span>}
                     </td>
                     <td className={tdClass}><BookTag book={price.book} books={books} /></td>
-                    <td className={`${numClass} font-semibold ${price.isBest ? "text-lime" : "text-white"}`}>
-                      {priceLine(selection, price) && <span className="mr-1 text-[10px] font-normal text-muted">{priceLine(selection, price)}</span>}{american(price.american)}
+                    <td className={`${numClass} font-semibold ${price.isBest ? "text-accent" : "text-foreground"}`}>
+                      {priceLine(selection, price) && <span className="me-1 text-[10px] font-normal text-muted">{priceLine(selection, price)}</span>}{american(price.american)}
+                      {price.isBest && <span className="block text-xs font-medium">Best price</span>}
                     </td>
-                    <td className={`${numClass} text-[#d9e0dc]`}>{price.open ? <>{price.open.point !== null && <span className="mr-1 text-[10px] text-muted">{priceLine(selection, { point: price.open.point })}</span>}{american(price.open.american)}</> : "—"}</td>
+                    <td className={`${numClass} text-secondary`}>{price.open ? <>{price.open.point !== null && <span className="me-1 text-[10px] text-muted">{priceLine(selection, { point: price.open.point })}</span>}{american(price.open.american)}</> : "—"}</td>
                     <td className={numClass}><span className="flex flex-col items-end gap-0.5"><span className="whitespace-nowrap text-[10px] text-muted">{lineMoveText(selection, price)}</span><MoveIndicator value={price.probabilityMove} points={price.pointMove} /></span></td>
-                    <td className={`${numClass} text-lime`}>{selection.best ? <span title={books.find((book) => book.key === selection.best!.book)?.name}>{american(selection.best.american)}</span> : "—"}</td>
-                    <td className={`${numClass} text-[#d9e0dc]`}>{american(selection.average?.american)}</td>
-                    <td className={`${numClass} text-[#d9e0dc]`}>{pct(price.implied)}</td>
-                    <td className={`${numClass} text-[#d9e0dc]`} title={selection.fair?.sourceLabel}>{selection.fair ? pct(selection.fair.probability) : "—"}</td>
-                    <td className={`${numClass} font-semibold ${price.ev === null ? "text-muted" : price.ev > 0 ? "text-lime" : "text-rose-400"}`}>{signedPct(price.ev)}</td>
-                    <td className={`${numClass} ${selection.arbitrage !== null ? "font-semibold text-amber-300" : "text-muted"}`}>{selection.arbitrage !== null ? pct(selection.arbitrage, 2) : "—"}</td>
-                    <td className={`${numClass} text-[#d9e0dc]`}>{kellyShare ? pct(kellyShare, 2) : "—"}</td>
-                    <td className={`${numClass} text-white`}>{stake ? money(stake) : "—"}</td>
+                    <td className={`${numClass} text-accent`}>{selection.best ? <span title={books.find((book) => book.key === selection.best!.book)?.name}>{american(selection.best.american)}</span> : "—"}</td>
+                    <td className={`${numClass} text-secondary`}>{american(selection.average?.american)}</td>
+                    <td className={`${numClass} text-secondary`}>{pct(price.implied)}</td>
+                    <td className={`${numClass} text-secondary`} title={selection.fair?.sourceLabel}>{selection.fair ? pct(selection.fair.probability) : "—"}</td>
+                    <td className={`${numClass} font-semibold ${price.ev === null ? "text-muted" : price.ev > 0 ? "text-accent" : "text-danger"}`}>{signedPct(price.ev)}</td>
+                    <td className={`${numClass} ${selection.arbitrage !== null ? "font-semibold text-warning" : "text-muted"}`}>{selection.arbitrage !== null ? pct(selection.arbitrage, 2) : "—"}</td>
+                    <td className={`${numClass} text-secondary`}>{kellyShare ? pct(kellyShare, 2) : "—"}</td>
+                    <td className={`${numClass} text-foreground`}>{stake ? money(stake) : "—"}</td>
                     <td className={`${numClass} whitespace-nowrap text-muted`} title={price.lastChangeAt ? `Price changed ${new Date(price.lastChangeAt).toLocaleString()}` : `Seen ${new Date(price.lastSeenAt).toLocaleString()}`}>{timeAgo(price.lastChangeAt ?? price.lastSeenAt)}</td>
-                    <td className="px-4 py-3 text-right align-middle">
+                    <td className="px-4 py-3 text-end align-middle">
                       <span className="inline-flex gap-1">
-                        <button type="button" onClick={() => onHistory(selection)} aria-label={`Line history for ${selection.label}`} title="Line movement & odds history" className="rounded-md border border-line p-1.5 text-muted hover:border-lime hover:text-lime"><LineChart size={12} /></button>
-                        {onSlip && <button type="button" onClick={() => onSlip(selection, price)} aria-label={`Add ${selection.label} at ${price.book} to the bet slip`} title="Add to bet slip" className="rounded-md border border-[#3b4a2c] bg-[#1a2118] p-1.5 text-lime hover:bg-[#243020]"><ReceiptText size={12} /></button>}
+                        <button type="button" onClick={() => onHistory(selection)} aria-label={`Line history for ${selection.label}`} title="Line movement & odds history" className="rounded-md border border-line p-1.5 text-muted hover:border-accent-border hover:text-accent"><LineChart size={12} /></button>
+                        {onSlip && <button type="button" onClick={() => onSlip(selection, price)} aria-label={`Add ${selection.label} at ${price.book} to the bet slip`} title="Add to bet slip" className="rounded-md border border-accent-border bg-accent-subtle p-1.5 text-accent hover:bg-accent-selected"><ReceiptText size={12} /></button>}
                       </span>
                     </td>
                   </tr>
@@ -138,11 +140,11 @@ export function MarketBoard({ selections, games, books, sizing, bookFilter, onHi
               })}
             </tbody>
           </table>
-        </div>
+        </ScrollTable>
       )}
       {rows.length > limit && (
         <div className="border-t border-line p-3 text-center">
-          <button type="button" onClick={() => setLimit((value) => value + PAGE * 2)} className="text-[11px] font-semibold text-lime">Show more ({(rows.length - limit).toLocaleString()} remaining)</button>
+          <button type="button" onClick={() => setLimit((value) => value + PAGE * 2)} className="text-[11px] font-semibold text-accent">Show more ({(rows.length - limit).toLocaleString()} remaining)</button>
         </div>
       )}
       <p className="border-t border-line px-5 py-3 text-[10px] text-muted">Model probability is the no-vig fair price. Stakes use fractional Kelly{sizing ? ` (${sizing.kellyMultiplier}×)` : ""} capped at {sizing ? pct(sizing.maxStakeFraction, 0) : "5%"} of your bankroll. Verify every price at the sportsbook before betting.</p>

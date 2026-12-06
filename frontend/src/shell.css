@@ -1,0 +1,97 @@
+:root {
+  scroll-padding-block: calc(5rem + env(safe-area-inset-top)) calc(8rem + env(safe-area-inset-bottom));
+}
+
+.app-header {
+  min-block-size: calc(68px + env(safe-area-inset-top));
+  padding-block-start: env(safe-area-inset-top);
+}
+
+.route-content {
+  padding-block-end: calc(8rem + env(safe-area-inset-bottom));
+}
+
+@media (min-width: 64rem) {
+  :root { scroll-padding-block-end: 5rem; }
+  .route-content { padding-block-end: 2rem; }
+}
+
+.skip-link {
+  position: fixed;
+  z-index: 45;
+  inset-block-start: calc(.5rem + env(safe-area-inset-top));
+  inset-inline-start: .5rem;
+  padding: .75rem 1rem;
+  border-radius: .5rem;
+  background: var(--color-panel);
+  color: var(--color-accent);
+}
+
+.skip-link:not(:focus) {
+  clip-path: inset(50%);
+}
+
+.app-shell button[aria-busy="true"] {
+  opacity: 1;
+  cursor: wait;
+}
+
+.app-shell :focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.app-shell :is(input, select, textarea):focus-visible {
+  outline-offset: 1px;
+}
+
+.app-modal.sidebar-drawer {
+  inset-inline-start: env(safe-area-inset-left);
+  inset-inline-end: auto;
+  margin-inline-start: 0;
+}
+
+.app-modal.sidebar-drawer:dir(rtl) { inset-inline-start: env(safe-area-inset-right); }
+
+.elevated-popover {
+  box-shadow: 0 0 0 1px oklch(1 0 0 / 0.08);
+}
+
+.light-mode .elevated-popover {
+  box-shadow: 0 0 0 1px oklch(0 0 0 / 0.06), 0 1px 2px -1px oklch(0 0 0 / 0.06), 0 2px 4px oklch(0 0 0 / 0.04);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-shell *, .app-shell *::before, .app-shell *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media (forced-colors: active) {
+  .app-shell :focus-visible {
+    outline-color: Highlight;
+  }
+}
+
+@media (max-height: 32rem) {
+  .sidebar-content {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .sidebar-navigation {
+    flex: none;
+    overflow: visible;
+  }
+}
+
+.content-image {
+  outline: 1px solid oklch(1 0 0 / 0.1);
+  outline-offset: -1px;
+}
+
+.light-mode .content-image {
+  outline-color: oklch(0 0 0 / 0.1);
+}

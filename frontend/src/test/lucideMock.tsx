@@ -1,7 +1,7 @@
-import type { SVGProps } from "react";
+import type { LucideProps } from "lucide-react";
 
-function Icon(props: SVGProps<SVGSVGElement>) {
-  return <svg aria-hidden="true" {...props} />;
+function Icon({ size, absoluteStrokeWidth: _absoluteStrokeWidth, ...props }: LucideProps) {
+  return <svg aria-hidden="true" width={size} height={size} {...props} />;
 }
 
 export const ArrowDownRight = Icon;

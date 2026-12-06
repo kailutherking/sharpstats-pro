@@ -1,0 +1,30 @@
+:root {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+p {
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+:is(button, a[href], [role="button"], [role="tab"]):is([class~="text-[9px]"], [class~="text-[10px]"], [class~="text-[11px]"]) {
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+:where(input:not([type="checkbox"], [type="radio"], [type="hidden"]), select, textarea) {
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+@media (width < 40rem), (any-pointer: coarse) {
+  :where(input:not([type="checkbox"], [type="radio"], [type="hidden"]), select, textarea) {
+    font-size: 1rem;
+  }
+}

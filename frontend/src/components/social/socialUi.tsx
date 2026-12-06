@@ -13,7 +13,7 @@ export function BadgeIcon({ icon, size = 14 }: { icon: string; size?: number }) 
 }
 
 export function LevelPill({ level, rank }: { level: number; rank?: string }) {
-  return <span className="whitespace-nowrap rounded-md bg-lime/10 px-1.5 py-0.5 text-[9px] font-bold text-lime" title={rank ? `${rank} · level ${level}` : `Level ${level}`}>LV {level}{rank ? ` · ${rank.toUpperCase()}` : ""}</span>;
+  return <span className="whitespace-nowrap rounded-md bg-accent-subtle px-1.5 py-0.5 text-[9px] font-bold text-accent" title={rank ? `${rank} · level ${level}` : `Level ${level}`}>LV {level}{rank ? ` · ${rank.toUpperCase()}` : ""}</span>;
 }
 
 export function UserChip({ name, handle, avatarUrl, onOpen, sub, size = 30 }: { name: string; handle: string; avatarUrl: string | null; onOpen?: (handle: string) => void; sub?: ReactNode; size?: number }) {
@@ -21,7 +21,7 @@ export function UserChip({ name, handle, avatarUrl, onOpen, sub, size = 30 }: { 
     <button type="button" onClick={() => onOpen?.(handle)} disabled={!onOpen} className="flex min-w-0 items-center gap-2 text-left disabled:cursor-default">
       <Avatar src={avatarUrl} name={name} size={size} />
       <span className="min-w-0">
-        <span className="block truncate text-xs font-semibold text-white hover:text-lime">{name}</span>
+        <span className="block truncate text-xs font-semibold text-foreground hover:text-accent">{name}</span>
         <span className="block truncate text-[10px] text-muted">@{handle}{sub ? <> · {sub}</> : null}</span>
       </span>
     </button>
@@ -47,7 +47,7 @@ export function XpBar({ current, next, level }: { current: number; next: number;
   return (
     <div>
       <div className="mb-1 flex justify-between text-[10px] text-muted"><span>Level {level}</span><span className="tabular-nums">{current} / {next} XP</span></div>
-      <div className="h-1.5 overflow-hidden rounded-full bg-[#1b2428]"><div className="h-full rounded-full bg-lime" style={{ width: `${Math.min(100, (current / Math.max(1, next)) * 100)}%` }} /></div>
+      <div className="h-1.5 overflow-hidden rounded-full bg-surface-muted"><div className="h-full rounded-full bg-accent" style={{ width: `${Math.min(100, (current / Math.max(1, next)) * 100)}%` }} /></div>
     </div>
   );
 }
