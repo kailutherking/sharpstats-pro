@@ -1,12 +1,13 @@
 import type { Request } from "express";
 
-export interface AuthUser {
+/** The anonymous local profile behind this request's device ID (see middleware/profile.ts). */
+export interface ProfileUser {
   id: number;
-  email: string;
   username: string;
+  deviceHash: string;
 }
 
-export type AuthRequest = Request & { user?: AuthUser };
+export type ProfileRequest = Request & { user?: ProfileUser };
 
 export interface BetRow {
   id: number;

@@ -46,6 +46,8 @@ export interface PostView {
     sport: string | null; league: string | null; event: string | null; eventId: string | null; market: string | null; betType: string | null; selection: string | null;
     line: number | null; odds: number | null; units: number | null; sportsbook: string | null; eventStart: string | null; locked: boolean;
     result: "pending" | "win" | "loss" | "push"; resultUnits: number | null; autoGraded: boolean; settledAt: string | null;
+    /** The same selection as a bet slip leg, for tailing: open single-leg simulated wagers before the start. */
+    tail: null | { sport: string; gameId: string; selectionId: string; book: string; bookName: string; american: number; label: string; event: string };
   };
   reactions: Record<Reaction, number>;
   mine: Reaction[];
@@ -57,7 +59,8 @@ interface PostRow {
   id: string; kind: "pick" | "post"; user_id: number; handle: string; username: string; avatar_url: string | null; xp: number; body: string; visibility: Visibility; created_at: Date;
   sport: string | null; league: string | null; event: string | null; event_id: string | null; market_key: string | null; bet_type: string | null; selection: string | null;
   line_value: string | null; odds: string | null; units: string | null; sportsbook: string | null; event_start: Date | null; locked: boolean; result: "pending" | "win" | "loss" | "push";
-  result_units: string | null; auto_graded: boolean; settled_at: Date | null; reaction_counts: Record<string, number> | null; my_reactions: string[] | null; comment_count: string;
+  result_units: string | null; auto_graded: boolean; settled_at: Date | null;
+  tail_leg: { sport: string; gameId: string; lineId: string; book: string; bookName: string; american: number; label: string; event: string } | null; reaction_counts: Record<string, number> | null; my_reactions: string[] | null; comment_count: string;
 }
 
 const num = (value: string | null) => (value === null ? null : Number(value));
@@ -72,12 +75,20 @@ function view(row: PostRow, viewerId: number): PostView {
       sport: row.sport, league: row.league, event: row.event, eventId: row.event_id, market: row.market_key, betType: row.bet_type, selection: row.selection,
       line: num(row.line_value), odds: num(row.odds), units: num(row.units), sportsbook: row.sportsbook, eventStart: row.event_start?.toISOString() ?? null, locked: row.locked,
       result: row.result, resultUnits: num(row.result_units), autoGraded: row.auto_graded, settledAt: row.settled_at?.toISOString() ?? null,
+      tail: tailLeg(row.tail_leg),
     } : null,
     reactions: Object.fromEntries(REACTIONS.map((reaction) => [reaction, Number(counts[reaction] ?? 0)])) as Record<Reaction, number>,
     mine: (row.my_reactions ?? []) as Reaction[],
     comments: Number(row.comment_count),
     isMine: row.user_id === viewerId,
   };
+}
+
+/** Simulated legs store line_id as `<selectionId>|<book>`; the slip needs the selection ID back. */
+export function tailLeg(leg: PostRow["tail_leg"]): NonNullable<PostView["pick"]>["tail"] {
+  if (!leg?.lineId || !leg.lineId.endsWith(`|${leg.book}`)) return null;
+  const { lineId, ...rest } = leg;
+  return { ...rest, selectionId: lineId.slice(0, -(leg.book.length + 1)) };
 }
 
 /** Visibility rule shared by every post query: public, mine, or followers-only from someone I follow. */
@@ -88,7 +99,14 @@ const SELECT_POSTS = `
   SELECT p.*, pr.handle, u.username, pr.avatar_url, pr.xp,
     (SELECT jsonb_object_agg(reaction, n) FROM (SELECT reaction, COUNT(*) AS n FROM reactions WHERE post_id=p.id GROUP BY reaction) rc) AS reaction_counts,
     (SELECT array_agg(reaction) FROM reactions WHERE post_id=p.id AND user_id=$1) AS my_reactions,
-    (SELECT COUNT(*) FROM comments WHERE post_id=p.id) AS comment_count
+    (SELECT COUNT(*) FROM comments WHERE post_id=p.id) AS comment_count,
+    (SELECT jsonb_build_object('sport', l.sport, 'gameId', l.game_id, 'lineId', l.line_id, 'book', l.book_key, 'bookName', sb.sportsbook,
+        'american', l.odds_american, 'label', l.label, 'event', l.event)
+      FROM simulated_bets sb JOIN simulated_bet_legs l ON l.sim_bet_id=sb.id
+      WHERE sb.bet_id=p.bet_id AND sb.status='open' AND l.market_type <> 'future' AND l.line_id IS NOT NULL
+        AND (l.commence_time IS NULL OR l.commence_time > NOW())
+        AND (SELECT COUNT(*) FROM simulated_bet_legs x WHERE x.sim_bet_id=sb.id) = 1
+      LIMIT 1) AS tail_leg
   FROM posts p JOIN user_profiles pr ON pr.user_id=p.user_id JOIN users u ON u.id=p.user_id`;
 
 export type PickSort = "recent" | "popular" | "tailed" | "props" | "winners" | "sharp";
@@ -260,7 +278,7 @@ export async function onBetSettled(userId: number, betId: number, source: "manua
         type: prop && row.result === "win" ? "prop_hit" : "bet_result",
         title: prop && row.result === "win" ? `Prop hit: ${label}` : `Bet ${row.result === "win" ? "won" : row.result === "loss" ? "lost" : "pushed"}: ${label}`,
         body: `${row.event} · ${units >= 0 ? "+" : ""}${units.toFixed(2)}u`,
-        link: { page: "Bet tracker" },
+        link: { page: "Make A Bet" },
         dedupeKey: `bet:${betId}:${row.result}`,
       }]);
     }

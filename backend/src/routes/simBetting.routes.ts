@@ -1,12 +1,12 @@
 import { Router, type NextFunction, type Response } from "express";
 import rateLimit from "express-rate-limit";
 import { z } from "zod";
-import { requireAuth } from "../middleware/auth";
+import { requireProfile } from "../middleware/profile";
 import { ODDS_SPORTS, type OddsSport } from "../services/oddsCatalog";
 import {
   gradeOpenWagers, listOpenWagers, listWagerHistory, MAX_SLIP_WAGERS, placeSlip, quoteSlip, settleWagerManually, simAnalytics, SlipError, voidWager,
 } from "../services/simBetting.service";
-import type { AuthRequest } from "../types";
+import type { ProfileRequest } from "../types";
 
 /**
  * Simulated betting: bet slips, open wagers and analytics. Nothing here moves real money or talks
@@ -43,41 +43,41 @@ function fail(error: unknown, res: Response, next: NextFunction) {
   next(error);
 }
 
-const placeLimit = rateLimit({ windowMs: 60 * 1000, limit: 30, standardHeaders: true, legacyHeaders: false, keyGenerator: (req) => String((req as AuthRequest).user?.id ?? req.ip), message: { error: "Too many bet slips. Wait a moment and try again." } });
-const gradeLimit = rateLimit({ windowMs: 60 * 1000, limit: 6, standardHeaders: true, legacyHeaders: false, keyGenerator: (req) => String((req as AuthRequest).user?.id ?? req.ip), message: { error: "Grading runs automatically every few minutes. Try again shortly." } });
+const placeLimit = rateLimit({ windowMs: 60 * 1000, limit: 30, standardHeaders: true, legacyHeaders: false, keyGenerator: (req) => String((req as ProfileRequest).user?.id ?? req.ip), message: { error: "Too many bet slips. Wait a moment and try again." } });
+const gradeLimit = rateLimit({ windowMs: 60 * 1000, limit: 6, standardHeaders: true, legacyHeaders: false, keyGenerator: (req) => String((req as ProfileRequest).user?.id ?? req.ip), message: { error: "Grading runs automatically every few minutes. Try again shortly." } });
 
 export const betSlipRouter = Router();
-betSlipRouter.use(requireAuth);
+betSlipRouter.use(requireProfile);
 /** Review step: current prices, payout, EV and risk without placing anything. */
-betSlipRouter.post("/quote", async (req: AuthRequest, res, next) => {
+betSlipRouter.post("/quote", async (req: ProfileRequest, res, next) => {
   try {
     res.json(await quoteSlip(req.user!.id, slipSchema.parse(req.body)));
   } catch (error) { fail(error, res, next); }
 });
-betSlipRouter.post("/", placeLimit, async (req: AuthRequest, res, next) => {
+betSlipRouter.post("/", placeLimit, async (req: ProfileRequest, res, next) => {
   try {
     res.status(201).json(await placeSlip(req.user!.id, slipSchema.parse(req.body)));
   } catch (error) { fail(error, res, next); }
 });
 
 export const openBetsRouter = Router();
-openBetsRouter.use(requireAuth);
-openBetsRouter.get("/", async (req: AuthRequest, res, next) => {
+openBetsRouter.use(requireProfile);
+openBetsRouter.get("/", async (req: ProfileRequest, res, next) => {
   try {
     res.json(await listOpenWagers(req.user!.id));
   } catch (error) { fail(error, res, next); }
 });
-openBetsRouter.post("/grade", gradeLimit, async (req: AuthRequest, res, next) => {
+openBetsRouter.post("/grade", gradeLimit, async (req: ProfileRequest, res, next) => {
   try {
     res.json(await gradeOpenWagers(req.user!.id));
   } catch (error) { fail(error, res, next); }
 });
-openBetsRouter.post("/:id/void", async (req: AuthRequest, res, next) => {
+openBetsRouter.post("/:id/void", async (req: ProfileRequest, res, next) => {
   try {
     res.json({ bankroll: await voidWager(req.user!.id, wagerId.parse(req.params.id)) });
   } catch (error) { fail(error, res, next); }
 });
-openBetsRouter.post("/:id/settle", async (req: AuthRequest, res, next) => {
+openBetsRouter.post("/:id/settle", async (req: ProfileRequest, res, next) => {
   try {
     const body = z.object({ result: z.enum(["won", "lost", "push"]) }).parse(req.body);
     res.json({ bankroll: await settleWagerManually(req.user!.id, wagerId.parse(req.params.id), body.result) });
@@ -85,8 +85,8 @@ openBetsRouter.post("/:id/settle", async (req: AuthRequest, res, next) => {
 });
 
 export const simRouter = Router();
-simRouter.use(requireAuth);
-simRouter.get("/bets", async (req: AuthRequest, res, next) => {
+simRouter.use(requireProfile);
+simRouter.get("/bets", async (req: ProfileRequest, res, next) => {
   try {
     const query = z.object({
       status: z.enum(["open", "settled", "won", "lost", "push", "void"]).optional(),
@@ -96,7 +96,7 @@ simRouter.get("/bets", async (req: AuthRequest, res, next) => {
     res.json(await listWagerHistory(req.user!.id, query));
   } catch (error) { fail(error, res, next); }
 });
-simRouter.get("/analytics", async (req: AuthRequest, res, next) => {
+simRouter.get("/analytics", async (req: ProfileRequest, res, next) => {
   try {
     res.json(await simAnalytics(req.user!.id));
   } catch (error) { fail(error, res, next); }

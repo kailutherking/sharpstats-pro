@@ -70,7 +70,7 @@ export interface BankrollTransaction { id: string; kind: "stake" | "payout" | "r
 export interface BankrollHistory {
   bankroll: BankrollOverview;
   transactions: BankrollTransaction[];
-  curve: Array<{ date: string; profitLoss: number; bankroll: number; bets: number }>;
+  curve: Array<{ date: string; profitLoss: number; rewards: number; bankroll: number; bets: number }>;
 }
 
 export interface SimGroup { label: string; bets: number; wins: number; losses: number; staked: number; profitLoss: number; roi: number; winRate: number; units: number; avgClv: number | null; avgEv: number | null }

@@ -2,7 +2,7 @@ import type { NextFunction, Response } from "express";
 import { z } from "zod";
 import { INJURY_STATUSES, type InjuryStatus } from "../providers/espnInjuries";
 import { LEAGUES, StatsProviderError, type League } from "../providers/espnStats";
-import type { AuthRequest } from "../types";
+import type { ProfileRequest } from "../types";
 import { getInjuryImpact, getInjuryReport, getPlayerInjury, getTeamInjuries } from "../services/injury.service";
 import { NotFoundError } from "../services/stats.service";
 
@@ -34,7 +34,7 @@ function handleError(error: unknown, res: Response, next: NextFunction) {
 
 const lower = (query: Record<string, unknown>) => ({ ...query, league: typeof query.league === "string" ? query.league.toLowerCase() : query.league });
 
-export async function injuryReport(req: AuthRequest, res: Response, next: NextFunction) {
+export async function injuryReport(req: ProfileRequest, res: Response, next: NextFunction) {
   const query = reportQuery.safeParse(lower(req.query));
   if (!query.success) {
     res.status(400).json({ error: "Invalid filters. Use league=nba|nfl|mlb|nhl|ncaab." });
@@ -48,7 +48,7 @@ export async function injuryReport(req: AuthRequest, res: Response, next: NextFu
   }
 }
 
-export async function playerInjury(req: AuthRequest, res: Response, next: NextFunction) {
+export async function playerInjury(req: ProfileRequest, res: Response, next: NextFunction) {
   const league = leagueSchema.safeParse(lower(req.query).league);
   const id = idSchema.safeParse(req.params.id);
   if (!league.success || !id.success) {
@@ -62,7 +62,7 @@ export async function playerInjury(req: AuthRequest, res: Response, next: NextFu
   }
 }
 
-export async function teamInjuries(req: AuthRequest, res: Response, next: NextFunction) {
+export async function teamInjuries(req: ProfileRequest, res: Response, next: NextFunction) {
   const league = leagueSchema.safeParse(lower(req.query).league);
   const id = idSchema.safeParse(req.params.id);
   if (!league.success || !id.success) {
@@ -76,7 +76,7 @@ export async function teamInjuries(req: AuthRequest, res: Response, next: NextFu
   }
 }
 
-export async function injuryImpact(req: AuthRequest, res: Response, next: NextFunction) {
+export async function injuryImpact(req: ProfileRequest, res: Response, next: NextFunction) {
   const query = impactQuery.safeParse(lower(req.query));
   if (!query.success) {
     res.status(400).json({ error: "Invalid parameters. Use league, min (0-100) and limit (1-60)." });

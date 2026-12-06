@@ -15,6 +15,7 @@ import { LivePlayerTracker } from "../components/live/LivePlayerTracker";
 import { StatusBadge, WinBar } from "../components/live/liveUi";
 import { LiveGameChat, PlayReactions } from "../components/live/LiveGameChat";
 import { useNavStore } from "../lib/navStore";
+import { LeagueSelector } from "../components/stats/LeagueSelector";
 
 const REFRESH_MS = 15_000;
 const PERIOD_NAMES: Record<League, string> = { nba: "Q", nfl: "Q", mlb: "", nhl: "P", ncaab: "H" };
@@ -256,3 +257,25 @@ export function LiveGamesPage({ league }: { league: League }) {
     </div>
   );
 }
+
+/** Research → Live games: today's games for every league, with the live game reward explained. */
+export function LiveGamesScreen() {
+  const liveTarget = useNavStore((state) => state.live);
+  const [league, setLeague] = useState<League>(liveTarget?.league ?? "nba");
+  // A notification deep link can arrive while this page is open: switch to its league (LiveGamesPage opens the game).
+  useEffect(() => { if (liveTarget) setLeague(liveTarget.league); }, [liveTarget]);
+  return (
+    <section>
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="mb-2 text-[10px] font-bold tracking-[0.17em] text-lime">RESEARCH</p>
+          <h2 className="font-display text-2xl font-extrabold">Live games</h2>
+          <p className="mt-1.5 text-sm text-muted">Scores, win probability, live lines and player trackers. Reviewing one of today's games earns a $100 research credit, up to five games a day.</p>
+        </div>
+        <LeagueSelector value={league} onChange={setLeague} />
+      </div>
+      <LiveGamesPage league={league} />
+    </section>
+  );
+}
+

@@ -7,7 +7,7 @@ import { inputClass } from "../stats/StatsUi";
 
 const NOTIFICATION_LABELS: Array<[NotificationType, string, string]> = [
   ["prop_hit", "Player prop hits", "A tracked prop cashes, live or at the final"],
-  ["bet_result", "Bet results", "Your tracked bets settle"],
+  ["bet_result", "Bet results", "Your bets are graded"],
   ["injury", "Injury updates", "Players and teams you follow; injury alert rules"],
   ["line_move", "Line movement", "Matches for your line-move, steam and sharp rules"],
   ["odds_change", "Odds changes", "Best-price and CLV rule matches"],
@@ -17,7 +17,7 @@ const NOTIFICATION_LABELS: Array<[NotificationType, string, string]> = [
   ["follower", "New followers", ""],
   ["reaction", "Reactions on your picks", "Likes, tails, fades"],
   ["comment", "Comments on your picks", ""],
-  ["streak", "Streaks", "Daily streak milestones"],
+  ["streak", "Research streak", "Research streak milestones"],
   ["achievement", "Badges", "New badges and level-ups"],
 ];
 const SPORTS: League[] = ["nba", "nfl", "mlb", "nhl", "ncaab"];
@@ -49,7 +49,7 @@ export function SocialSettings() {
     <div className="mt-4 grid gap-4 lg:grid-cols-2">
       <div className="rounded-2xl border border-line bg-panel p-5">
         <h3 className="text-sm font-semibold">Community profile</h3>
-        <p className="mt-1 text-xs text-muted">How you appear on picks, leaderboards and your public profile. Your bet tracker and dollar amounts are never shown.</p>
+        <p className="mt-1 text-xs text-muted">How you appear on picks, leaderboards and your public profile. Your bet history and dollar amounts are never shown.</p>
         <label className="mt-4 block text-xs text-muted">Handle<div className="mt-2 flex items-center rounded-lg border border-line bg-[#0c1114] px-3"><span className="text-sm text-muted">@</span><input value={form.handle} onChange={(event) => setForm({ ...form, handle: event.target.value.toLowerCase() })} maxLength={30} className="w-full bg-transparent px-1 py-2.5 text-sm text-white outline-none" /></div></label>
         <label className="mt-3 block text-xs text-muted">Bio<textarea value={form.bio} onChange={(event) => setForm({ ...form, bio: event.target.value })} maxLength={280} rows={2} className={`${inputClass} mt-2 w-full resize-none`} /></label>
         <p className="mt-3 text-xs text-muted">Favorite sports</p>

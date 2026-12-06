@@ -1,6 +1,7 @@
+import type { PoolClient } from "pg";
 import { pool } from "../../db/pool";
 import { NotFoundError } from "../stats.service";
-import { evaluateUser, levelFor } from "./gamification.service";
+import { levelFor } from "./gamification.service";
 import { notify } from "./notification.service";
 import { pickRecord, listPosts, type PickRecord, type PostView } from "./pick.service";
 
@@ -27,11 +28,15 @@ export async function ensureProfile(userId: number): Promise<string> {
 
 const STREAK_MILESTONES = new Set([3, 7, 14, 30, 60, 100]);
 
-/** Records today's visit (US Eastern date) and extends or resets the daily streak. */
-export async function touchActivity(userId: number): Promise<{ streak: number }> {
+/**
+ * Records a research day (US Eastern date): the first research action of the day extends the research
+ * streak (or restarts it after a missed day). Called by the research credit transaction, so it takes
+ * that client. `newDay` is false for every later action the same day.
+ */
+export async function recordResearchDay(userId: number, today: string, db: Pick<PoolClient, "query"> = pool): Promise<{ streak: number; newDay: boolean }> {
   await ensureProfile(userId);
-  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date());
-  const result = await pool.query<{ streak_days: number }>(
+  const before = await db.query<{ last_active_date: string | null }>("SELECT last_active_date::text FROM user_profiles WHERE user_id=$1", [userId]);
+  const result = await db.query<{ streak_days: number }>(
     `UPDATE user_profiles SET
        streak_days = CASE WHEN last_active_date = $2::date - 1 THEN streak_days + 1 WHEN last_active_date = $2::date THEN streak_days ELSE 1 END,
        visit_days = CASE WHEN last_active_date = $2::date THEN visit_days ELSE visit_days + 1 END,
@@ -41,18 +46,12 @@ export async function touchActivity(userId: number): Promise<{ streak: number }>
      RETURNING streak_days`,
     [userId, today],
   );
-  return { streak: result.rows[0]?.streak_days ?? 1 };
-}
-
-export async function recordVisit(userId: number): Promise<void> {
-  const before = await pool.query<{ last_active_date: string | null }>("SELECT last_active_date::text FROM user_profiles WHERE user_id=$1", [userId]);
-  const { streak } = await touchActivity(userId);
-  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date());
-  if (before.rows[0]?.last_active_date === today) return;
-  if (STREAK_MILESTONES.has(streak)) {
-    await notify([{ userId, type: "streak", title: `${streak}-day streak`, body: `You've opened SharpStats ${streak} days in a row. Keep it going tomorrow.`, dedupeKey: `streak:${today}` }]);
+  const streak = result.rows[0]?.streak_days ?? 1;
+  const newDay = before.rows[0]?.last_active_date !== today;
+  if (newDay && STREAK_MILESTONES.has(streak)) {
+    void notify([{ userId, type: "streak", title: `${streak}-day research streak`, body: `You've researched ${streak} days in a row. Research tomorrow to keep the streak going.`, dedupeKey: `streak:${today}` }]).catch(() => undefined);
   }
-  void evaluateUser(userId);
+  return { streak, newDay };
 }
 
 interface ProfileRow { user_id: number; handle: string; username: string; bio: string; avatar_url: string | null; favorite_sports: string[]; is_public: boolean; xp: number; streak_days: number; best_streak: number; onboarding_dismissed: boolean; created_at: Date }

@@ -1,42 +1,70 @@
 # SharpStats Pro API
 
-Base URL: `http://localhost:4000/api`. JSON requests use `Content-Type: application/json`. Private endpoints require `Authorization: Bearer <access-token>`. Login/register also set a rotating, HTTP-only `sharpstats_refresh` cookie; send credentials for refresh/logout.
+Base URL: `http://localhost:4000/api`. JSON requests use `Content-Type: application/json`.
 
-## Authentication
+## Profiles (no accounts)
 
-| Method | Path | Description |
-|---|---|---|
-| POST | `/auth/register` | Create user, bankroll, access token, and refresh cookie |
-| POST | `/auth/login` | Verify credentials and issue tokens |
-| POST | `/auth/refresh` | Rotate refresh cookie and issue a new short-lived access token |
-| POST | `/auth/logout` | Revoke refresh token and clear cookie |
-| GET | `/auth/me` | Return the authenticated profile |
-
-Refresh tokens are random opaque values stored only as SHA-256 hashes in PostgreSQL. Rotation is atomic; reusing a revoked token is rejected. The browser refresh cookie is HTTP-only, same-site, path-scoped, and secure in production. Access tokens expire after 15 minutes by default.
-
-## Betting and reports
+SharpStats has no sign-in. Every request except `/health` sends `X-SharpStats-Device: <id>`, a random 22–64 character ID (`[A-Za-z0-9_-]`) that the browser creates on first visit and keeps in localStorage. The first request from a new ID creates its anonymous profile with a $500 bankroll; the server stores only a SHA-256 hash of the ID. A missing or malformed header returns 400. New profiles are capped at 30 per client IP per hour (429), and every client IP gets `API_RATE_LIMIT` requests per minute across `/api` (1200 by default).
 
 | Method | Path | Description |
 |---|---|---|
-| GET | `/bets?search=` | List a user's recent bets |
-| POST | `/bets` | Validate and create a bet |
-| PATCH | `/bets/:id` | Update a bet |
-| DELETE | `/bets/:id` | Delete a bet |
-| POST | `/bets/import` | Import up to 500 validated rows |
-| POST | `/bets/grade` | Grade supported completed events with provider scores |
-| GET | `/bets/export` | CSV export |
-| GET | `/bets/report/xlsx` | Excel report |
-| GET | `/bets/report/pdf` | PDF report |
+| GET | `/profile` | This profile: `{ user: { id, username, created_at } }` |
+| PUT | `/profile` | `{ "username" }` sets the display name (2–40 characters) |
+| DELETE | `/profile` | Reset Application Data: deletes the profile and everything tied to it (204) |
+| POST | `/bankroll/reset` | Reset Bankroll: $500, no wagers, bet slips, ledger or rewards; favorites and preferences stay |
 
-Bet odds use decimal format. Results are `pending`, `win`, `loss`, and `push`. Winnings are stake × (odds − 1); a loss is −stake; pending and push bets return zero.
+Removed in 3.0.0: `POST /auth/register`, `/auth/login`, `/auth/refresh`, `/auth/logout`, `GET /auth/me`, the `Authorization: Bearer` header and the refresh cookie.
+
+## Games of the Day
+
+| Method | Path | Description |
+|---|---|---|
+| GET | `/games-of-the-day` | Every league: `{ leagues, refreshMinutes, updatedAt, sportsbooks }` |
+| GET | `/games-of-the-day/:league` | One league: `nba`, `nfl`, `mlb`, `nhl` or `ncaa` (NCAA men's basketball) |
+
+Query: `refresh=true` rebuilds now and loads player props for each league's Game of the Day (rate limited to 3 a minute per profile; costs Odds API credits). `preview=true` never spends credits: it returns the last result, or builds from whatever odds are already loaded. Otherwise results are cached 15 minutes (2 minutes while a league's odds haven't loaded), and an empty board is loaded the way the Odds screen loads it (one featured-markets call, about 3 credits).
+
+Each league: `status` (`ok`, `no_games`, `no_picks`, `unavailable`), `message` ("No qualifying Games of the Day available." when there's nothing), `slateDate` (the first US Eastern day with 3+ games in the next 4 days), `gamesEvaluated`, `gameOfDay` (game, both teams' records, last 10, venue record, adjusted margin, league metrics, injuries, rest, rank; current line and total; model line and total; home win probability; `recommended` pick; reasons), `bestBets` (`overall`, `underdog`, `total`, `prop`, `sgp`), `propNote`, `inputs` (`used` and `unavailable` model inputs), `oddsSource`, `oddsUpdatedAt`, `updatedAt`, `nextRefreshAt`.
+
+A pick: `label`, `market`, `game`, `book` (best price), `american`, `decimal`, `line`, `projection`, `modelProbability`, `marketProbability` (no-vig), `winProbability` (blend), `ev`, `edge`, `edgePoints`, `confidence` and `risk` (0–100), `score`, `stars` (1–5) and `rating` (Pass, Lean, Solid, Strong, Elite), `reasons`, `comparison` (every book's line, odds and EV at the model probability) and `legs` (bet slip legs).
+
+Model (`services/projectionEngine.ts`, `services/betRankingEngine.ts`): team rating = scoring margin per game × games / (games + k), plus last-10 form, venue split, 60% of the injury impact model's rating change and a back-to-back penalty; margin = home − away + home advantage; outcomes are normal around the projected margin and total. The model is scaled to the slate's market (least squares on margins, median offset on totals), then blended with the no-vig price on the log-odds scale (model weight 15–25% by league, capped so it moves the market by under 4 points at a coin flip). Confidence drops when the model is far from the market; such picks are capped at Solid. A bet needs positive EV and a Lean (★★) rating to qualify.
+
+## Wagers and rewards
+
+SharpStats is a research game with a simulated bankroll: every account starts with $500, earns rewards for research and wagers only through the bet slip (`POST /bet-slip`). Results come only from the automatic grader.
+
+| Method | Path | Description |
+|---|---|---|
+| GET | `/bets?search=` | Wager history (newest first, up to 500). Each row has `source: "simulated"` and `cancelled: true` for wagers cancelled before the start |
+| GET | `/rewards` | Research progress: `activities` (each research action's credit and today's limit), `objectives` (six daily research objectives with progress), `session` (done, total, complete, bonus, actions today), `streak` (current, best, researched today, last 7 days, next milestone and bonus), `progression` (XP, level, rank, XP in level, next rank), `history` (research log, last 30), `earnedToday`, `lifetimeEarned`, `researchActions`, `bankroll`. Calling it records the daily check-in |
+
+Removed in 2.0.0: `POST /bets`, `PATCH /bets/:id`, `DELETE /bets/:id`, `POST /bets/import`, `POST /bets/grade`, `GET /bets/export`, `GET /bets/report/xlsx`, `GET /bets/report/pdf`.
+
+Rewards are recorded by the research endpoints themselves after a successful response, never by a client claim. One row per item per day (US Eastern), with a per-user lock:
+
+| Activity | Recorded by | Reward | Daily limit |
+|---|---|---|---|
+| `daily_login` | `GET /rewards` (daily visit; not on the profile's first day, so a new profile starts at exactly $500) | $50 | 1 |
+| `live_game` | `GET /live-games/:id` for a game scheduled today or in progress | $100 | 5 |
+| `stats_view` | `GET /stats/:league` | $25 | 1 |
+| `injury_view` | `GET /injuries` | $25 | 1 |
+| `odds_view` | `GET /odds` (not with `context=slip`, the Make A Bet list) | $25 | 1 |
+| `player_research` | `GET /stats/player/:id`, `GET /injuries/player/:id` | $25 | 1 |
+| `prop_research` | `GET /odds/history` for a player prop, `GET /live-games/player/:id` | $25 | 1 |
+| `market_tool` | `GET /odds/ev`, `GET /odds/arbitrage`, `GET /odds/scan` | $25 | 1 |
+| `follow` | `PUT /stats/favorites` with `favorite: true` | $10 | 5 (once per team or player, ever) |
+
+Daily research objectives (bonus once a day): the injury report (+$25), line movement (+$25), prices on 3 distinct games (+$50), 2 distinct teams' trends (+$25), 3 distinct live games (+$75), 2 distinct player props (+$50); all six adds a +$100 session bonus (`kind: "mission"`, ref `full_session`). Research-streak milestones (3, 7, 14, 30, 60, 100 days) pay $50–$1,000 (`kind: "streak"`). New actions: `line_movement` (`GET /odds/movement`, `GET /odds/history` for game lines), `book_compare` (`GET /odds/game/:id`), `team_research` (`GET /stats/team/:id`, `GET /injuries/team/:id`), $25 once a day each. Research actions also update XP and badges (`GET /social/achievements`). Each reward is also written to the bankroll ledger (`kind: "reward"`) and pushed on the personal realtime stream as a `reward` event.
 
 ## Analytics and odds
 
 | Method | Path | Description |
 |---|---|---|
-| GET | `/analytics/summary` | Daily/weekly/monthly P/L, ROI, win rate, bankroll, CLV |
+| GET | `/analytics/summary` | Daily/weekly/monthly P/L, ROI, win rate, units, settled and total bets, longest and current streak, biggest win and loss, best sport/market/sportsbook, research rewards earned, available bankroll, CLV. Cancelled wagers are excluded |
 | GET | `/analytics/performance` | Grouped league/sport/book/market performance and time series |
-| GET/PUT | `/bankroll` | Read/update starting bankroll and unit size |
+| GET | `/bankroll` | `{ bankroll, overview }`: stored bankroll and the live overview (available, exposure, risk %, open bets). `overview` was named `simulation` before 3.2.1 |
+| PUT | `/bankroll` | `{ "unit_size" }` only; the starting bankroll is fixed at $500 |
 | GET | `/odds/scan?sport=basketball_nba&includeProps=true` | Market Lab: provider market prices, no-vig multi-book consensus, EV and arbitrage |
 | GET | `/odds/snapshots` | Market Lab: per-user historical price snapshots |
 | GET | `/odds/model` | Personal odds-calibration model status |
@@ -49,7 +77,7 @@ Market refresh is limited to six requests per minute per user. Historical odds s
 
 ## Stats research center
 
-All stats routes require authentication. `:league` is `nba`, `nfl`, `mlb` or `nhl`. `window` is `season` (default), `last10` or `last30`.
+All stats routes need the device header. `:league` is `nba`, `nfl`, `mlb` or `nhl`. `window` is `season` (default), `last10` or `last30`.
 
 | Method | Path | Description |
 |---|---|---|
@@ -89,8 +117,8 @@ No endpoint here places a real wager.
 | GET | `/open-bets` | Open simulated wagers with legs, plus bankroll exposure |
 | POST | `/open-bets/grade` | Grade your open wagers now (also runs on a schedule) |
 | POST | `/open-bets/:id/void` | Cancel before the first game starts; the stake is refunded |
-| POST | `/open-bets/:id/settle` | `{ "result": "won" \| "lost" \| "push" }` for futures and wagers the grader could not match |
-| GET | `/bankroll/history?limit=` | Bankroll overview, transaction ledger and daily bankroll curve |
+| POST | `/open-bets/:id/settle` | `{ "result": "push" }` refunds a future or a wager the grader could not match. `won` and `lost` return 403: results come only from final scores |
+| GET | `/bankroll/history?limit=` | Bankroll overview, transaction ledger (stakes, payouts, refunds, rewards) and daily bankroll curve (graded wagers plus rewards) |
 | GET | `/sim/bets?status=&sport=&limit=` | Simulated wager history |
 | GET | `/sim/analytics` | ROI by sport, conference, bet type and sportsbook, NCAA splits, CLV, EV and the profit curve |
 
@@ -98,7 +126,7 @@ Slip body: `{ "mode": "single" | "parlay", "stake": 10, "legs": [{ "kind": "mark
 
 ## Live game tracker
 
-All routes require authentication. `league` is `nba` (default), `nfl`, `mlb` or `nhl`.
+All routes need the device header. `league` is `nba` (default), `nfl`, `mlb` or `nhl`.
 
 | Method | Path | Description |
 |---|---|---|
@@ -129,9 +157,9 @@ Alerts (Odds screen alert feed, types `injury_out`, `injury_upgrade`, `injury_do
 
 ## Community, notifications and realtime
 
-All routes require authentication. Full table, data rules and design notes: [REAL_COMPETITIVE_ANALYSIS.md §9](./REAL_COMPETITIVE_ANALYSIS.md#9-api-changes).
+All routes need the device header. Full table, data rules and design notes: [REAL_COMPETITIVE_ANALYSIS.md §9](./REAL_COMPETITIVE_ANALYSIS.md#9-api-changes).
 
-- **Picks:** `POST /social/picks { betId, body, visibility }` shares a pending tracked bet. Odds, line and size (units = stake ÷ unit size) are snapshotted when you share. `locked` = shared before the start time on the odds board; verified = locked and graded from the final score (`auto_graded`). Settled bets can't be shared (409).
+- **Picks:** `POST /social/picks { betId, body, visibility }` shares a pending simulated bet. Pick views include `tail` (a bet slip leg: sport, gameId, selectionId, book, american) for open single-leg simulated picks before their start, so the Tail action adds the same selection to the follower's slip; the server re-prices it. Odds, line and size (units = stake ÷ unit size) are snapshotted when you share. `locked` = shared before the start time on the odds board; verified = locked and graded from the final score (`auto_graded`). Settled bets can't be shared (409).
 - **Records and leaderboards** use public, settled picks only, at the shared odds. ROI = units won ÷ units risked. Rate leaderboards need 5 (7 days) or 10 (30 days / all time) settled picks; units needs 3. Rank change compares against a snapshot from about a day earlier.
 - **Feed:** `GET /social/feed?scope=all|following&filter=all|picks|wins|injuries|market|news`. Injury items for `scope=following` are limited to players and teams in your Stats favorites. Market items are steam, sharp, reverse and arbitrage alerts above info severity. Headlines come from ESPN (cached 10 minutes), for your favorite sports or all four.
 - **Notifications:** types `prop_hit`, `bet_result`, `injury`, `line_move`, `odds_change`, `positive_ev`, `arbitrage`, `follower`, `following_pick`, `reaction`, `comment`, `streak`, `achievement`, `news`. Odds types come from your alert rules; injury notifications come from your rules and your followed players/teams. Each notification is deduplicated per user. Read notifications older than 60 days are pruned.
@@ -141,7 +169,7 @@ All routes require authentication. Full table, data rules and design notes: [REA
 
 ## Error format
 
-Errors use `{ "error": "..." }`. Validation errors may include a `details` field. Common statuses are 400 (invalid input), 401 (authentication), 404 (not found), 409 (duplicate email), and 429 (rate limit).
+Errors use `{ "error": "..." }`. Validation errors may include a `details` field. Common statuses are 400 (invalid input), 404 (not found), 409 (duplicate email), and 429 (rate limit).
 
 
 ## Odds intelligence platform

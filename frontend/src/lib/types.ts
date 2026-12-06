@@ -1,7 +1,7 @@
+/** This browser's anonymous profile (no account, no email). */
 export interface User {
   id: number;
   username: string;
-  email: string;
   created_at?: string;
 }
 
@@ -27,6 +27,8 @@ export interface Bet {
   event_id?: string | null;
   notes?: string;
   source?: BetSource;
+  /** Cancelled before the start; the stake was refunded. */
+  cancelled?: boolean;
 }
 
 export interface Summary {
@@ -43,10 +45,26 @@ export interface Summary {
   risk_exposure: string;
   roi: number;
   win_rate: number;
+  settled_bets: number;
+  total_bets: number;
+  longest_win_streak: number;
+  current_streak: { type: "win" | "loss"; length: number } | null;
+  biggest_win: BetExtreme | null;
+  biggest_loss: BetExtreme | null;
+  best_sport: BestGroup | null;
+  best_market: BestGroup | null;
+  best_sportsbook: BestGroup | null;
+  /** Research rewards earned, all time (simulated bankroll economy). */
+  rewards_earned: number;
+  /** Bankroll not reserved by open wagers. */
+  available: number;
   bankroll: { starting_bankroll: string; current_bankroll: string; unit_size: string };
 }
 
-/** "simulated" bets come from the bet slip and are graded automatically; "manual" bets are logged by hand. */
+export interface BetExtreme { amount: number; event: string; date: string }
+export interface BestGroup { name: string; profit_loss: number; decisions: number; win_rate: number }
+
+/** Every wager comes from the simulated bet slip and is graded automatically. "manual" remains only for archived history. */
 export type BetSource = "manual" | "simulated";
 
 export interface Performance {

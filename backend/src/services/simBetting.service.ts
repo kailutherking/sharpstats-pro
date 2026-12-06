@@ -183,11 +183,6 @@ async function recordTransaction(db: Queryable, userId: number, kind: "stake" | 
   );
 }
 
-/** Logs a change of the starting bankroll so the ledger explains every balance movement. */
-export async function recordAdjustment(db: Queryable, userId: number, delta: number, note: string): Promise<void> {
-  if (Math.abs(delta) >= 0.005) await recordTransaction(db, userId, "adjustment", delta, null, note);
-}
-
 /* ---------- Pricing ---------- */
 
 async function priceMarketLeg(input: Extract<SlipLegInput, { kind: "market" }>, index: number, conferenceOf: (team: string) => string): Promise<PricedLeg> {
@@ -345,7 +340,7 @@ export async function quoteSlip(userId: number, input: SlipInput, db: Queryable 
     if (wager.payout > MAX_PAYOUT) problems.push(`Payouts are capped at $${MAX_PAYOUT.toLocaleString()} per wager. Lower the stake.`);
   }
   const totalStake = round2(wagers.reduce((total, wager) => total + wager.stake, 0));
-  if (totalStake > bankroll.available + 0.001) problems.push(`The slip stakes $${totalStake.toFixed(2)} but only $${bankroll.available.toFixed(2)} of the simulated bankroll is available.`);
+  if (totalStake > bankroll.available + 0.001) problems.push(`The slip stakes $${totalStake.toFixed(2)} but only $${bankroll.available.toFixed(2)} of your Research Bankroll is available.`);
   const oddsChanged = legs.some((leg) => leg.changed);
   if (legs.some((leg) => leg.live)) notes.push("One or more games are in progress: the slip uses the current live price.");
   return {
@@ -395,7 +390,7 @@ export async function placeSlip(userId: number, input: SlipInput): Promise<Place
           (single ? single.event : `${wager.legs.length}-leg ${wager.betType === "sgp" ? "same game parlay" : "parlay"}`).slice(0, 180),
           BET_TYPE_LABEL[wager.betType], (single ? single.participant || single.selection : "").slice(0, 120), Math.round(wager.decimal * 1000) / 1000, wager.stake, wager.bookName,
           single ? single.marketKey : wager.betType, wager.description.slice(0, 180), single?.point ?? null, single && single.marketType !== "future" ? single.gameId : null,
-          "Simulated wager · graded automatically"],
+          "Graded automatically from final scores"],
       );
       const betId = bet.rows[0]!.id;
       const sim = await client.query<{ id: string }>(
@@ -533,7 +528,7 @@ async function applySettlement(client: PoolClient, wager: WagerRow, legs: LegRow
   const paidOdds = settlement.status === "won" ? Math.max(1.001, Math.round(settlement.decimal * 1000) / 1000) : null;
   await client.query(
     `UPDATE bets SET result=$1, profit_loss=$2, odds=COALESCE($3, odds), closing_odds=$4, graded_at=NOW(), notes=$5 WHERE id=$6`,
-    [result, settlement.profitLoss, paidOdds, closing && closing > 1 ? Math.round(closing * 1000) / 1000 : null, `Simulated wager · ${note}`.slice(0, 2000), wager.bet_id],
+    [result, settlement.profitLoss, paidOdds, closing && closing > 1 ? Math.round(closing * 1000) / 1000 : null, `Graded · ${note}`.slice(0, 2000), wager.bet_id],
   );
   await syncBankroll(client, wager.user_id);
   if (settlement.status === "won") await recordTransaction(client, wager.user_id, "payout", settlement.payout, wager.id, `Won: ${wager.description}`);
@@ -570,8 +565,11 @@ export async function voidWager(userId: number, wagerId: string): Promise<Bankro
   return bankrollOverview(userId);
 }
 
-/** Settles a future (or a wager the grader could not resolve) by hand. */
+/** Refunds a future (or a wager the grader could not resolve). Self-reported wins and losses are rejected. */
 export async function settleWagerManually(userId: number, wagerId: string, result: "won" | "lost" | "push"): Promise<BankrollOverview> {
+  // Bankroll is a game currency: wins and losses only come from final scores, never from the player.
+  // Wagers the grader can't resolve (futures, unmatched games) can only be refunded.
+  if (result !== "push") throw new SlipError("Bets are graded from final scores. A bet the grader can't resolve can only be refunded.", 403);
   const betId = await withWager(userId, wagerId, async (client, wager, legs) => {
     if (!wagerView(wager, legs).canSettle) throw new SlipError("This wager is graded automatically once its games finish.", 409);
     const status: LegStatus = result === "push" ? "void" : result;
@@ -749,10 +747,13 @@ export async function bankrollHistory(userId: number, limit = 200) {
     pool.query<{ id: string; kind: string; amount: string; balance_after: string; sim_bet_id: string | null; note: string; created_at: Date }>(
       "SELECT id, kind, amount, balance_after, sim_bet_id, note, created_at FROM bankroll_transactions WHERE user_id=$1 ORDER BY created_at DESC, id DESC LIMIT $2", [userId, Math.min(1000, Math.max(1, limit))],
     ),
-    // Settled bankroll by day: the starting bankroll plus every graded bet (simulated and manually tracked).
-    pool.query<{ day: Date; profit_loss: string; bets: string }>(
-      `SELECT COALESCE(graded_at, bet_date)::date AS day, SUM(profit_loss) AS profit_loss, COUNT(*) AS bets
-       FROM bets WHERE user_id=$1 AND result <> 'pending' GROUP BY 1 ORDER BY 1`, [userId],
+    // Settled bankroll by day: the starting bankroll plus graded wagers and research rewards.
+    pool.query<{ day: Date; profit_loss: string; rewards: string; bets: string }>(
+      `SELECT day, SUM(profit_loss) AS profit_loss, SUM(rewards) AS rewards, SUM(bets) AS bets FROM (
+         SELECT COALESCE(graded_at, bet_date)::date AS day, profit_loss, 0 AS rewards, 1 AS bets FROM counted_bets WHERE user_id=$1 AND result <> 'pending'
+         UNION ALL
+         SELECT reward_day AS day, 0, amount, 0 FROM bankroll_rewards WHERE user_id=$1 AND amount > 0
+       ) movements GROUP BY day ORDER BY day`, [userId],
     ),
   ]);
   let balance = bankroll.startingBankroll;
@@ -760,8 +761,8 @@ export async function bankrollHistory(userId: number, limit = 200) {
     bankroll,
     transactions: transactions.rows.map((row) => ({ id: row.id, kind: row.kind, amount: Number(row.amount), balanceAfter: Number(row.balance_after), wagerId: row.sim_bet_id, note: row.note, createdAt: row.created_at.toISOString() })),
     curve: curve.rows.map((row) => {
-      balance = round2(balance + Number(row.profit_loss));
-      return { date: row.day.toISOString().slice(0, 10), profitLoss: Number(row.profit_loss), bankroll: balance, bets: Number(row.bets) };
+      balance = round2(balance + Number(row.profit_loss) + Number(row.rewards));
+      return { date: row.day.toISOString().slice(0, 10), profitLoss: Number(row.profit_loss), rewards: Number(row.rewards), bankroll: balance, bets: Number(row.bets) };
     }),
   };
 }

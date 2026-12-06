@@ -1,5 +1,253 @@
 # Release notes
 
+## SharpStats Pro 3.2.3
+
+**Version:** 3.2.3
+**Release date:** 2026-12-05
+
+### Features added
+- None.
+
+### Bug fixes
+- Security: patched two vulnerable build and test dependencies (`cross-spawn`, critical; `ws`, high). This fixes the CI dependency-audit failure that blocked deployments. Neither package ships in the production API or frontend bundle.
+
+### Performance improvements
+- None.
+
+### Breaking changes
+- None. Both are patch or minor updates within the ranges their parent packages already declare.
+
+### Known issues
+- `npm audit` still lists 25 moderate advisories (`minimatch`/`glob` inside jest 29 and typescript-eslint). They don't fail CI (`--audit-level=high`). Fixing them requires upgrading jest to a new major version.
+
+## SharpStats Pro 3.2.2
+
+**Version:** 3.2.2
+**Release date:** 2026-12-05
+
+### Features added
+- None.
+
+### Bug fixes
+- Vercel preview deployments now load data. Each new Vercel deployment has its own URL, and the API used to block every one except the production URL with a CORS error. The API now accepts this project's Vercel URLs and still blocks other sites.
+
+### Performance improvements
+- Browsers cache the CORS preflight for 10 minutes, so most API calls skip an extra OPTIONS request.
+
+### Breaking changes
+- None. Websites outside the allowlist now get a `403` response instead of a response without CORS headers. Browsers blocked those responses before as well.
+
+### Known issues
+- Vercel previews call the production API and use its database. Set `CORS_VERCEL_PROJECT=off` on the production API if previews should use a separate backend.
+
+## SharpStats Pro 3.2.1
+
+**Version:** 3.2.1
+**Release date:** 2026-11-29
+
+### Features added
+- None.
+
+### Bug fixes
+- None.
+
+### Changed
+- SharpStats now reads as a sports research and analytics platform: "practice" and "simulated" wording is gone from every screen. Your bets are just bets, tracked in your Research Bankroll, with the same bankroll tracking, analytics and research progression as before.
+
+### Performance improvements
+- None.
+
+### Breaking changes
+- `GET /api/bankroll` renames the `simulation` field to `overview` (the SharpStats frontend didn't use it).
+
+### Known issues
+- The NFL injury "practice participation" report keeps the word "practice": it refers to team practices.
+
+## SharpStats Pro 3.2.0
+
+**Version:** 3.2.0
+**Release date:** 2026-11-29
+
+### Features added
+- **Daily research objectives:** six steps of a pre-game research session (injury report, line movement, sportsbook prices, team trends, live games, player props), with a bonus for finishing all six.
+- **Research streak:** count the days you research in a row, with credits at 3, 7, 14, 30, 60 and 100 days.
+- **Research level and badges:** research earns XP toward your level (Scout to Master Analyst) and new badges like Injury Analyst, Line Watcher and Iron Researcher.
+- **Research hub and dashboard progress:** see today's objectives, your level, streak, badges and a log of the research you've done.
+
+### Bug fixes
+- None.
+
+### Performance improvements
+- None.
+
+### Breaking changes
+- **Streaks restarted:** the streak now counts research days instead of app opens, so every current streak starts over (best streaks are kept). Migration `008_research_progression.sql` runs at startup.
+- Ranks are renamed (Rookie → Scout, Contender → Analyst, Pro → Strategist, Legend → Master Analyst). Levels and XP carry over.
+
+### Known issues
+- Sportsbook price comparison is recorded when a game opens on the Odds screen, which may load extra markets (Odds API credits), as before.
+
+## SharpStats Pro 3.1.2
+
+**Version:** 3.1.2
+**Release date:** 2026-11-27
+
+### Features added
+- None. Same features as 3.1.0 (Games of the Day).
+
+### Bug fixes
+- The frontend Docker image builds again (a newer JavaScript method in Make A Bet broke the standalone build). This unblocks the release and production images.
+
+### Performance improvements
+- None.
+
+### Breaking changes
+- None beyond those in 3.0.0 and 2.0.0, whose database migrations run on the first production deploy since 1.7.0.
+
+### Known issues
+- Same as 3.1.1.
+
+## SharpStats Pro 3.1.1
+
+**Version:** 3.1.1
+**Release date:** 2026-11-27
+
+### Features added
+- None. Same features as 3.1.0 (Games of the Day).
+
+### Bug fixes
+- **Security:** a high-severity vulnerability in `effect`, a library used by Prisma's command-line tools, is patched by pinning `effect` 3.22.5. Prisma stays on version 7.
+- The 3.1.0 release pipeline was blocked by the dependency audit; 3.1.1 publishes the release and production images.
+
+### Performance improvements
+- None.
+
+### Breaking changes
+- None beyond those in 3.0.0 and 2.0.0 (this is the first production release since 1.7.0, so their database migrations run on deploy).
+
+### Known issues
+- 24 moderate-severity npm audit findings remain; CI fails only on high or critical.
+
+## SharpStats Pro 3.1.0
+
+**Version:** 3.1.0
+**Release date:** 2026-11-27
+
+### Features added
+- **Games of the Day:** the best game and best bets for NBA, NFL, MLB, NHL and college basketball, every day, from live sportsbook odds, team stats, injuries and line movement. Each pick shows the line, the model's number, expected value, confidence, risk, a star rating, the reasons behind it and where it's priced best, with one tap to add it to your bet slip.
+- **Five best bets per league:** overall, underdog, player prop, total and same game parlay.
+- **Dashboard widget** with each league's pick.
+
+### Bug fixes
+- None.
+
+### Performance improvements
+- Picks are cached for 15 minutes; the dashboard widget reuses them and never triggers new odds requests.
+
+### Breaking changes
+- None.
+
+### Known issues
+- **Data limits:** public betting %, sharp money %, DVOA, EPA, expected goals, FIP, wRC+, weather and probable pitchers aren't available from SharpStats' data sources, so the model doesn't use them. Line-movement signals stand in for sharp action. Each league's "Model inputs" shows exactly what's used.
+- **Player props** load only when you press Refresh (one game per league), to protect Odds API credits, and only once sportsbooks have posted them. The Odds API can refuse rapid requests ("Requests are too frequent"); the prop slot says so.
+- **Odds API credits:** opening Games of the Day after a server restart loads each league's board (about 3 credits per league), like opening the Odds screen. Refresh also loads props for each Game of the Day.
+- **Early-season college basketball** ratings aren't schedule-adjusted, so NCAAB picks lean heavily on the market.
+- **Same game parlays** are priced as independent legs, as the bet slip does; real sportsbooks price them lower.
+
+## SharpStats Pro 3.0.0
+
+**Version:** 3.0.0
+**Release date:** 2026-11-14
+
+### Features added
+- **No sign-in.** SharpStats opens straight to the dashboard. Your browser gets its own profile automatically, starting at $500 with $0 rewards, and keeps your bankroll, bets, rewards, favorites and preferences between visits.
+- **Profile menu** with Settings, Preferences, Theme, Reset Bankroll and Reset Application Data.
+- **Real page addresses** such as `/stats` and `/bets` that you can bookmark and share.
+- Dashboard shortcuts to Odds, Stats and the Injury report.
+
+### Bug fixes
+- None.
+
+### Performance improvements
+- No sign-in check before the app renders: the dashboard loads immediately.
+
+### Breaking changes
+- **Accounts are gone.** Existing email accounts (including the demo account) can't be signed into any more; their data stays in the database but no browser is linked to it. Each browser starts a fresh $500 profile.
+- **API:** the `/auth/*` routes, bearer tokens and refresh cookies are removed. Clients send `X-SharpStats-Device` with a random 22–64 character ID instead.
+- **Settings removed:** `JWT_SECRET`, `JWT_EXPIRES_IN`, `DEMO_EMAIL`, `DEMO_PASSWORD`. New: `API_RATE_LIMIT`.
+- Migration `007_anonymous_profiles.sql` runs automatically at startup.
+
+### Known issues
+- **A profile lives in one browser.** Clearing site data, private windows or another device start a new profile; there's no way to move a profile between browsers.
+- **The device ID works like a session cookie:** anyone who copies it from the browser's storage can use that profile.
+- **Vercel:** page paths need the `frontend/vercel.json` rewrite; if the Vercel project root isn't `frontend`, copy the rewrite to the root.
+
+## SharpStats Pro 2.0.0
+
+**Version:** 2.0.0
+**Release date:** 2026-11-14
+
+SharpStats is now a sports research game. You start with $500 of simulated bankroll, earn more by researching real games, and bet it on real lines. It's a game currency: not real money, never withdrawable.
+
+### Features added
+- **Earn bankroll by researching:** $100 for each of today's live games you open (up to 5 a day), $25 for stats, the injury report, the odds screen, player research, prop research and market tools, $50 for logging in each day, and $10 for following teams and players.
+- **Daily missions** with bonus rewards, and a **Research** page that shows today's limits, missions and every reward you've earned.
+- **Make A Bet:** real moneyline, spread and total prices for every league; tap a price, set a stake, review the payout and risk level, and confirm. Bets are graded automatically from final scores and update your bankroll, ROI, units, charts and analytics.
+- **New dashboard:** bankroll, open bets, today's activity, live games available, missions, rewards, bankroll growth and performance.
+- **Analytics:** ROI, win rate, units, best sport, market and sportsbook, longest win streak, biggest win and biggest loss.
+- **Live games** has its own page under Research.
+- **Tail** a community pick to put the same selection on your slip.
+
+### Bug fixes
+- Closed a hole that let a futures bet be marked as won right after it was placed. Results now come only from final scores; bets the grader can't resolve can be refunded.
+- Cancelled bets no longer count toward ROI and win rate.
+
+### Performance improvements
+- Repeat views (live games refresh every 15 seconds) are de-duplicated in memory before reaching the database.
+
+### Breaking changes
+- **Bet tracker is now Make A Bet.** Bets can't be logged, edited, deleted, imported or graded by hand. Every wager goes through the bet slip.
+- **Exports removed:** CSV, Excel and PDF reports, and CSV export on the Odds screen, Stats and Injury report.
+- **History reset:** manual and imported bets (and community picks built on them) were moved to archive tables and no longer count. Every bankroll is reset to the $500 start plus simulated results; custom starting bankrolls no longer apply. Migrations `005_bankroll_economy.sql` and `006_counted_bets.sql` run automatically at startup.
+- **API removals:** `POST /bets`, `PATCH/DELETE /bets/:id`, `POST /bets/import`, `POST /bets/grade`, `GET /bets/export`, `GET /bets/report/:format`; `PUT /bankroll` accepts only `unit_size`; `POST /open-bets/:id/settle` accepts only `push`.
+
+### Known issues
+- **Futures can't win yet.** They're placed and priced normally, but there's no automatic futures grading, so they can only be refunded.
+- **Rewards follow data loads:** a page that loads league stats or the odds board in the background counts as a visit. Reward checks can't prove someone read the page, only that the real data was served to them.
+- **Mission refs:** prop missions count distinct props; the server checks the prop belongs to a player market but doesn't verify every ID against the board.
+- The NCAAB stats payload (about 3 MB) and other open items from the 1.8.0 audit (`docs/APP_AUDIT.md`) still apply.
+
+## SharpStats Pro 1.8.0
+
+**Version:** 1.8.0
+**Release date:** 2026-11-14
+
+### Features added
+- **Edit and delete bets** from the Bet tracker. Fix a typo, add closing odds for CLV, or remove a duplicate.
+- **Log a parlay** from the Parlay builder straight into your tracker.
+- **Pages have URLs.** Refreshing keeps your page, Back and Forward work, and you can bookmark any page.
+- **Help center** in the footer, with a guide to each page and responsible-gambling resources.
+- **⌘K / Ctrl+K** jumps to bet search.
+- **Light mode** now looks right everywhere and is remembered.
+
+### Bug fixes
+- **Settling a bet no longer erases its details.** Picking Win/Loss/Push used to reset the bet's date, bet type, market, league, pick, line and notes. Bets you settle now keep everything.
+- Saving all five favorite sports works again.
+- Tailed picks keep their "Tailed @handle" note.
+- The Bankroll page can no longer save placeholder values if opened while still loading.
+- The Help center link works, and the Bet slip button no longer covers the footer.
+
+### Performance improvements
+- None in this release. See `docs/APP_AUDIT.md` (S1, S2) for the planned NCAAB payload and bundle-size work.
+
+### Breaking changes
+- None. No database migration. `PATCH /api/bets/:id` now changes only the fields sent, which is what clients already expected.
+
+### Known issues
+- **Bets settled before 1.8.0** may already have lost their league, bet type, date, selection, line or notes. This can't be rebuilt automatically. Use the new Edit button to correct any that look wrong.
+- Open items from the audit (Market lab and Odds screen overlap, NCAAB payload size, password reset, American-odds entry, wider search) are listed with recommendations in `docs/APP_AUDIT.md`.
+- Earlier known issues from 1.7.0 still apply.
+
 ## SharpStats Pro 1.7.0
 
 **Version:** 1.7.0

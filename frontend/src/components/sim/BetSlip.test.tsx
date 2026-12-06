@@ -2,11 +2,15 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useBetSlip } from "../../lib/betSlipStore";
 import type { SlipQuote } from "../../lib/simTypes";
-import { BetSlip } from "./BetSlip";
+import { BetSlip, riskLevel } from "./BetSlip";
 
 const quoteSlip = jest.fn();
 const placeSlip = jest.fn();
-jest.mock("../../lib/api", () => ({ api: { quoteSlip: (...args: unknown[]) => quoteSlip(...args), placeSlip: (...args: unknown[]) => placeSlip(...args) } }));
+jest.mock("../../lib/api", () => ({ api: {
+  quoteSlip: (...args: unknown[]) => quoteSlip(...args),
+  placeSlip: (...args: unknown[]) => placeSlip(...args),
+  openBets: () => Promise.resolve({ wagers: [], bankroll: { startingBankroll: 1000, currentBankroll: 1000, unitSize: 25, exposure: 0, available: 1000, pendingBets: 0, potentialPayout: 0, riskPct: 0, exposureUnits: 0 } }),
+} }));
 
 const bankroll = { startingBankroll: 1000, currentBankroll: 1000, unitSize: 25, exposure: 0, available: 1000, pendingBets: 0, potentialPayout: 0, riskPct: 0, exposureUnits: 0 };
 const leg = { key: "g1|spreads||Duke Blue Devils", kind: "market" as const, sport: "ncaab" as const, gameId: "g1", selectionId: "g1|spreads||Duke Blue Devils", book: "draftkings", american: -110, label: "Duke Blue Devils -4.5 · Spread", event: "Kansas Jayhawks @ Duke Blue Devils", bookName: "DraftKings" };
@@ -37,21 +41,32 @@ describe("BetSlip", () => {
     expect(useBetSlip.getState().open).toBe(true);
   });
 
-  it("reviews the payout and places a simulated wager", async () => {
+  it("reviews the payout and places a bet", async () => {
     quoteSlip.mockImplementation((slip: { legs: Array<{ stake?: number }> }) => Promise.resolve(quote(-110, slip.legs[0]?.stake ?? 0)));
     placeSlip.mockResolvedValue({ slipId: "1", wagerIds: ["1"], quote: quote(-110, 25), bankroll: { ...bankroll, available: 975, exposure: 25 } });
     useBetSlip.getState().add(leg);
     renderSlip();
-    expect(screen.getByText("SIMULATED · NO REAL MONEY")).toBeInTheDocument();
+    expect(screen.getByText("RESEARCH BANKROLL · NO REAL MONEY")).toBeInTheDocument();
     expect(screen.getByText("Enter a stake")).toBeDisabled();
     fireEvent.change(screen.getByLabelText(`Stake for ${leg.label}`), { target: { value: "25" } });
-    const submit = await screen.findByRole("button", { name: /Place simulated bet · \$25\.00/ }, { timeout: 3000 });
+    const submit = await screen.findByRole("button", { name: /Place bet · \$25\.00/ }, { timeout: 3000 });
     await waitFor(() => expect(submit).toBeEnabled());
     expect(screen.getByText("$47.73")).toBeInTheDocument();
+    expect(screen.getByText("Moderate")).toBeInTheDocument();
     fireEvent.click(submit);
+    expect(placeSlip).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: /Confirm bet · \$25\.00/ }));
     await waitFor(() => expect(placeSlip).toHaveBeenCalledWith(expect.objectContaining({ mode: "single", legs: [expect.objectContaining({ selectionId: leg.selectionId, book: "draftkings", american: -110, stake: 25 })] })));
     expect(await screen.findByText(/Wager placed/)).toBeInTheDocument();
     expect(useBetSlip.getState().legs).toHaveLength(0);
+  });
+
+  it("labels risk by the share of bankroll staked", () => {
+    expect(riskLevel(10, 1000).label).toBe("Low");
+    expect(riskLevel(40, 1000).label).toBe("Moderate");
+    expect(riskLevel(80, 1000).label).toBe("High");
+    expect(riskLevel(200, 1000).label).toBe("Very high");
+    expect(riskLevel(5, 0).label).toBe("Very high");
   });
 
   it("blocks placement until a moved price is accepted", async () => {
@@ -60,7 +75,7 @@ describe("BetSlip", () => {
     useBetSlip.getState().setStake(leg.key, "25");
     renderSlip();
     expect(await screen.findByText("Price moved to -120.", {}, { timeout: 3000 })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Place simulated bet/ })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /Place bet/ })).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "Accept new odds" }));
     expect(useBetSlip.getState().legs[0]!.american).toBe(-120);
   });

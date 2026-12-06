@@ -1,10 +1,10 @@
 import { NcaaHub } from "../components/ncaa/NcaaHub";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, Clock3, Download, RefreshCw, X } from "lucide-react";
+import { AlertTriangle, Clock3, RefreshCw, X } from "lucide-react";
 import { api } from "../lib/api";
 import type { FavoriteInput, FavoriteStat, League, LeaderEntry, LeagueStats, PlayerRow, TeamRow } from "../lib/statsTypes";
-import { downloadCsv, formatStat, formatUpdated, WINDOW_LABELS } from "../lib/statsFormat";
+import { formatUpdated, WINDOW_LABELS } from "../lib/statsFormat";
 import { LeagueSelector } from "../components/stats/LeagueSelector";
 import { StatsSearch, matchesQuery } from "../components/stats/StatsSearch";
 import { EMPTY_FILTERS, StatsFilters, type StatsFilterState } from "../components/stats/StatsFilters";
@@ -15,10 +15,8 @@ import { PlayerProfileView } from "../components/stats/PlayerProfileView";
 import { TeamProfileView } from "../components/stats/TeamProfileView";
 import { ComparePanel, MAX_COMPARE } from "../components/stats/ComparePanel";
 import { Avatar, LoadingBlock, Segmented } from "../components/stats/StatsUi";
-import { LiveGamesPage } from "./LiveGamesPage";
-import { useNavStore } from "../lib/navStore";
 
-type Tab = "leaders" | "players" | "teams" | "compare" | "live";
+type Tab = "leaders" | "players" | "teams" | "compare";
 type View = { kind: "hub" } | { kind: "player"; id: string } | { kind: "team"; id: string };
 const LEAGUE_KEY = "sharpstats_stats_league";
 const REFRESH_MS = 15 * 60 * 1000;
@@ -45,14 +43,6 @@ export function StatsPage() {
   const [message, setMessage] = useState("");
   const [refreshing, setRefreshing] = useState(false);
   const sortedPlayers = useRef<PlayerRow[]>([]);
-  const liveTarget = useNavStore((state) => state.live);
-  useEffect(() => {
-    // Deep link from a notification: open Live games for the right league (LiveGamesPage opens the game).
-    if (!liveTarget) return;
-    setLeagueState(liveTarget.league);
-    setTab("live");
-    setView({ kind: "hub" });
-  }, [liveTarget]);
   const sortedTeams = useRef<TeamRow[]>([]);
 
   const statsQuery = useQuery({
@@ -154,29 +144,6 @@ export function StatsPage() {
   const onSortedTeams = useCallback((rows: TeamRow[]) => { sortedTeams.current = rows; }, []);
   useEffect(() => { if (!message) return; const timer = setTimeout(() => setMessage(""), 5000); return () => clearTimeout(timer); }, [message]);
 
-  function exportCsv() {
-    if (!data) return;
-    const stamp = `${league}-${data.season.year}-${filters.window}`;
-    if (tab === "teams") {
-      const rows = sortedTeams.current.length ? sortedTeams.current : filteredTeams;
-      downloadCsv(`sharpstats-${stamp}-teams.csv`,
-        ["Team", "Abbr", data.conferenceLabel, "Division", "Record", "Home", "Away", "Win%", ...data.teamColumns.map((column) => column.label), "Offensive rank", "Defensive rank"],
-        rows.map((team) => [team.name, team.abbr, team.conference, team.division, team.record, team.home, team.away, formatStat(team.winPct, "rate3"), ...data.teamColumns.map((column) => formatStat(team.values[column.key], column.format)), team.offRank ?? "", team.defRank ?? ""]));
-      return;
-    }
-    if (tab === "leaders") {
-      downloadCsv(`sharpstats-${stamp}-leaders.csv`, ["Category", "Rank", "Player", "Team", "Position", "Value"],
-        data.leaders.flatMap((board) => board.leaders.filter(leaderMatches).map((entry) => [board.label, entry.rank, entry.name, entry.teamAbbr, entry.position, formatStat(entry.value, board.format)])));
-      return;
-    }
-    const exportGroup = group ?? data.groups[0]!;
-    const rows = tab === "compare"
-      ? compare[league].players.map((id) => playersById.get(id)).filter((player): player is PlayerRow => Boolean(player))
-      : sortedPlayers.current.length ? sortedPlayers.current : groupPlayers;
-    downloadCsv(`sharpstats-${stamp}-${tab === "compare" ? "compare" : exportGroup.key}.csv`,
-      ["Player", "Team", "Position", ...(filters.window !== "season" ? ["Games in window"] : []), ...exportGroup.columns.map((column) => column.label)],
-      rows.map((player) => [player.name, player.teamAbbr, player.position, ...(filters.window !== "season" ? [player.sample ?? ""] : []), ...exportGroup.columns.map((column) => formatStat(player.values[column.key], column.format))]));
-  }
 
   const header = (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
@@ -185,18 +152,13 @@ export function StatsPage() {
         <h2 className="font-display text-2xl font-extrabold">Stats</h2>
         <p className="mt-1.5 text-sm text-muted">Current-season player and team statistics for betting research.</p>
       </div>
-      {!(view.kind === "hub" && tab === "live") && <div className="flex flex-wrap items-center gap-2">
+      {<div className="flex flex-wrap items-center gap-2">
         <span className="flex items-center gap-1.5 rounded-xl border border-line px-3 py-2.5 text-[11px] text-muted">
           <Clock3 size={13} className="text-lime" />Last Updated: <span className="text-white">{formatUpdated(data?.fetchedAt)}</span>
         </span>
         <button type="button" onClick={() => void refresh()} disabled={refreshing || !data} className="flex items-center gap-2 rounded-xl border border-line px-3 py-2.5 text-xs text-muted hover:text-white disabled:opacity-60">
           <RefreshCw size={14} className={refreshing ? "animate-spin text-lime" : ""} />Refresh
         </button>
-        {view.kind === "hub" && (
-          <button type="button" onClick={exportCsv} disabled={!data} className="flex items-center gap-2 rounded-xl bg-lime px-4 py-2.5 text-xs font-bold text-[#11170c] transition hover:bg-[#d4ff85] disabled:opacity-60">
-            <Download size={14} />Export CSV
-          </button>
-        )}
       </div>}
     </div>
   );
@@ -214,13 +176,13 @@ export function StatsPage() {
           onTeam={(id) => open({ kind: "team", id })}
         />
       </div>
-      {view.kind === "hub" && tab !== "live" && <div className="border-t border-line pt-3"><StatsFilters data={data} value={filters} onChange={setFilters} showPosition={tab !== "teams"} /></div>}
+      {view.kind === "hub" && <div className="border-t border-line pt-3"><StatsFilters data={data} value={filters} onChange={setFilters} showPosition={tab !== "teams"} /></div>}
     </div>
   );
 
   const notices = (
     <>
-      {league === "ncaab" && view.kind === "hub" && tab !== "live" && <NcaaHub onTeam={(id) => open({ kind: "team", id })} />}
+      {league === "ncaab" && view.kind === "hub" && <NcaaHub onTeam={(id) => open({ kind: "team", id })} />}
       {message && <div className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-line bg-panel px-4 py-3 text-xs text-muted">{message}<button type="button" onClick={() => setMessage("")} aria-label="Dismiss"><X size={14} /></button></div>}
       {statsQuery.error && !data && <div className="mb-4 rounded-xl border border-rose-900/60 bg-rose-950/30 px-4 py-3 text-sm text-rose-300">{statsQuery.error instanceof Error ? statsQuery.error.message : "Stats are unavailable"} <button type="button" onClick={() => void statsQuery.refetch()} className="ml-2 underline">Retry</button></div>}
       {data?.stale && <div className="mb-4 flex items-center gap-2 rounded-xl border border-amber-900/50 bg-amber-950/20 px-4 py-3 text-xs text-amber-200"><AlertTriangle size={14} />The stats provider did not respond. Showing the last saved data from {formatUpdated(data.fetchedAt)}.</div>}
@@ -271,7 +233,7 @@ export function StatsPage() {
   return (
     <section>
       {header}{toolbar}{notices}
-      {favorites.length > 0 && tab !== "live" && (
+      {favorites.length > 0 && (
         <div className="scrollbar-hide mb-4 flex items-center gap-2 overflow-x-auto pb-1">
           <span className="shrink-0 text-[10px] font-bold tracking-[0.14em] text-muted">FAVORITES</span>
           {favorites.map((favorite) => (
@@ -298,18 +260,17 @@ export function StatsPage() {
             { value: "players", label: "Players" },
             { value: "teams", label: "Teams" },
             { value: "compare", label: compareCount ? `Compare (${compareCount})` : "Compare" },
-            { value: "live", label: "Live games" },
           ]}
         />
-        {data && tab !== "live" && (
+        {data && (
           <p className="text-[11px] text-muted">
             {data.name} {data.season.displayName} · {WINDOW_LABELS[filters.window]} · auto-refresh every {data.refreshMinutes} min
           </p>
         )}
       </div>
-      {data?.windowNote && tab !== "teams" && tab !== "live" && <p className="mb-4 rounded-xl border border-line bg-[#0e1416] px-4 py-3 text-[11px] leading-relaxed text-muted">{data.windowNote}</p>}
+      {data?.windowNote && tab !== "teams" && <p className="mb-4 rounded-xl border border-line bg-[#0e1416] px-4 py-3 text-[11px] leading-relaxed text-muted">{data.windowNote}</p>}
 
-      {tab === "live" ? <LiveGamesPage league={league} /> : !data ? <LoadingBlock label={filters.window === "season" ? "Loading statistics…" : "Building form view from recent game logs…"} /> : (
+      {!data ? <LoadingBlock label={filters.window === "season" ? "Loading statistics…" : "Building form view from recent game logs…"} /> : (
         <>
           {tab === "leaders" && <LeagueLeaders boards={data.leaders} groupLabels={groupLabels} filter={leaderMatches} onPlayer={(id) => open({ kind: "player", id })} showSample={filters.window !== "season"} />}
           {tab === "players" && group && (
