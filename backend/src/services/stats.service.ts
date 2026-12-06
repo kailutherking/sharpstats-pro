@@ -176,10 +176,12 @@ function toPlayerRow(definition: LeagueDefinition, athlete: ProviderAthlete): Pl
 }
 
 function leaderEntry(player: PlayerRow, value: number, rank: number, sample?: number): LeaderEntry {
-  return {
+  const entry: LeaderEntry = {
     rank, id: player.id, name: player.name, shortName: player.shortName, headshot: player.headshot,
-    teamAbbr: player.teamAbbr, position: player.position, value, ...(sample === undefined ? {} : { sample }),
+    teamAbbr: player.teamAbbr, position: player.position, value,
   };
+  if (sample !== undefined) { entry.sample = sample; }
+  return entry;
 }
 
 function seasonLeaders(definition: LeagueDefinition, athletes: Array<ProviderAthlete>, players: Map<string, PlayerRow>): Array<LeaderBoard> {
@@ -516,8 +518,7 @@ export async function getTeamProfile(league: League, teamId: string, options: { 
   const trends = league === "ncaab"
     ? await teamTrends(games, (id) => winPct.get(id) ?? null).catch(() => undefined)
     : undefined;
-  return {
-    ...(trends ? { trends } : {}),
+  const profile: TeamProfileResponse = {
     league,
     season: base.data.season,
     fetchedAt: base.fetchedAt.toISOString(),
@@ -550,6 +551,7 @@ export async function getTeamProfile(league: League, teamId: string, options: { 
       };
     }).filter((entry) => entry.players.length),
   };
+  return trends ? { trends, ...profile } : profile;
 }
 
 /* ------------------------------- Favorites ------------------------------- */

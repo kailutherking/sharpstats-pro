@@ -17,7 +17,6 @@ export default defineConfig({
   rules: {
     "@nkzw/no-instanceof": "off",
     "quality/no-array-filter-map": "off",
-    "quality/no-conditional-empty-object-spread": "off",
     "quality/no-known-value-widening": "off",
     "quality/no-unknown-returns": "off",
     "quality/no-unsafe-dictionary-type": "off",

@@ -39,7 +39,7 @@ const wagerId = z.string().regex(/^\d{1,18}$/, "Invalid wager ID");
 
 function fail(error: unknown, res: Response, next: NextFunction) {
   if (error instanceof SlipError) {
-    res.status(error.status).json({ error: error.message, ...(error.details ? { details: error.details } : {}) });
+    res.status(error.status).json(error.details ? { error: error.message, details: error.details } : { error: error.message });
     return;
   }
   next(error);
