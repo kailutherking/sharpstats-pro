@@ -15,7 +15,6 @@ export default defineConfig({
     reportUnusedDisableDirectives: "error",
   },
   rules: {
-    "quality/no-unknown-returns": "off",
     "quality/no-unsafe-dictionary-type": "off",
     "react/purity": "off",
     "react/set-state-in-effect": "off",
@@ -33,6 +32,16 @@ export default defineConfig({
     }],
   },
   overrides: [
+    {
+      // These data boundaries hand untrusted payloads to a separate parser or schema.
+      files: [
+        "backend/src/middleware/asyncHandler.ts",
+        "backend/src/providers/ncaaData.ts",
+        "backend/src/providers/sportradar.ts",
+        "backend/src/routes/social.routes.ts",
+      ],
+      rules: { "quality/no-unknown-returns": "off" },
+    },
     {
       // Existing public return contracts and dynamically keyed tables intentionally declare a wider type.
       files: [
