@@ -60,7 +60,7 @@ export function RewardToasts() {
     return () => window.removeEventListener("sharpstats:reward", onReward);
   }, []);
   if (!items.length) { return null; }
-  return <div aria-live="polite" className="fixed left-1/2 top-20 z-[60] flex w-[min(92vw,380px)] -translate-x-1/2 flex-col gap-2">
+  return <div aria-live="polite" className="fixed left-1/2 top-20 z-60 flex w-[min(92vw,380px)] -translate-x-1/2 flex-col gap-2">
     {items.map((item) => {
       const Icon = item.kind === "streak" ? Flame : item.kind === "mission" ? CheckCircle2 : NotebookPen;
       const eyebrow = item.kind === "streak" ? "Streak milestone" : item.kind === "mission" ? "Objective complete" : "Research logged";
@@ -135,7 +135,7 @@ export function RewardActivities({ rewards, onGo }: { rewards: RewardsSummary; o
   return <ul className="divide-y divide-line">{rewards.activities.map((activity) => {
     const full = activity.rewardsToday >= activity.maxPerDay;
     return <li key={activity.kind}>
-      <button type="button" onClick={() => onGo(REWARD_PAGE[activity.kind])} className="flex w-full items-center gap-3 px-5 py-3 text-left hover:bg-white/[0.02]">
+      <button type="button" onClick={() => onGo(REWARD_PAGE[activity.kind])} className="flex w-full items-center gap-3 px-5 py-3 text-left hover:bg-white/2">
         <span className="min-w-0 flex-1"><span className="block text-xs font-semibold text-white">{activity.label}</span><span className="mt-0.5 block text-[10px] text-muted">{HOW[activity.kind]} · {wholeUsd(activity.amount)} credit{activity.maxPerDay > 1 ? `, up to ${activity.maxPerDay} a day` : ", once a day"}</span></span>
         <span className="text-right"><span className={`block text-xs font-bold ${full ? "text-muted" : "text-lime"}`}>{wholeUsd(activity.earnedToday)} / {wholeUsd(activity.maxDaily)}</span><span className="block text-[10px] text-muted">{full ? "Credited for today" : `${activity.rewardsToday}/${activity.maxPerDay} today`}</span></span>
       </button>

@@ -149,7 +149,7 @@ export function TeamProfileView({ league, teamId, allTeams, isFavorite, onFavori
                 <div key={group.group}>
                   <p className="mb-1.5 text-[10px] font-bold tracking-[0.14em] text-muted">{group.label.toUpperCase()} · {group.metric.short}</p>
                   {group.players.map((player) => (
-                    <button key={player.id} type="button" onClick={() => onPlayer(player.id)} className="flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-xs hover:bg-white/[0.04]">
+                    <button key={player.id} type="button" onClick={() => onPlayer(player.id)} className="flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-xs hover:bg-white/4">
                       <Avatar src={player.headshot} name={player.name} size={26} />
                       <span className="min-w-0 flex-1 truncate text-white">{player.name}<span className="ml-1.5 text-[10px] text-muted">{player.position}</span></span>
                       <span className="font-semibold text-lime">{formatStat(player.value, group.metric.format)}</span>

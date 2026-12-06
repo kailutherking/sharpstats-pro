@@ -278,7 +278,7 @@ export function StatsPage() {
             <div className="overflow-hidden rounded-2xl border border-line bg-panel">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-4 sm:px-5">
                 <div>
-                  <p className="text-sm font-semibold">Player statistics <span className="ml-1 rounded bg-[#20292e] px-1.5 py-0.5 text-[10px] text-muted">{groupPlayers.length}</span></p>
+                  <p className="text-sm font-semibold">Player statistics <span className="ml-1 rounded-sm bg-[#20292e] px-1.5 py-0.5 text-[10px] text-muted">{groupPlayers.length}</span></p>
                   <p className="mt-1 text-[11px] text-muted">Click a player for the full profile · use the compare icon to pick up to {MAX_COMPARE}</p>
                 </div>
                 {data.groups.length > 1 && <Segmented label="Position group" value={group.key} onChange={setGroupKey} options={data.groups.map((item) => ({ value: item.key, label: item.label }))} />}
@@ -299,7 +299,7 @@ export function StatsPage() {
           {tab === "teams" && (
             <div className="overflow-hidden rounded-2xl border border-line bg-panel">
               <div className="border-b border-line px-4 py-4 sm:px-5">
-                <p className="text-sm font-semibold">Team statistics <span className="ml-1 rounded bg-[#20292e] px-1.5 py-0.5 text-[10px] text-muted">{filteredTeams.length}</span></p>
+                <p className="text-sm font-semibold">Team statistics <span className="ml-1 rounded-sm bg-[#20292e] px-1.5 py-0.5 text-[10px] text-muted">{filteredTeams.length}</span></p>
                 <p className="mt-1 text-[11px] text-muted">
                   Full regular season · {data.pointsLabel.toLowerCase()} per game, advanced metrics and league ranks
                   {data.unavailableMetrics.length > 0 && ` · ${data.unavailableMetrics.join(" and ")} not published by the provider`}

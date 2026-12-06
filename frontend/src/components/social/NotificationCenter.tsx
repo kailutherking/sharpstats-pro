@@ -70,7 +70,7 @@ export function NotificationCenter({ onNavigate }: { onNavigate: (link: Notifica
           </div>
           <div className="max-h-[calc(70vh-52px)] overflow-y-auto">
             {(query.data?.notifications ?? []).length ? query.data!.notifications.map((item) => (
-              <button key={item.id} type="button" onClick={() => void openItem(item)} className={`flex w-full gap-3 border-b border-line/60 px-4 py-3 text-left last:border-0 hover:bg-white/[0.03] ${item.readAt ? "" : "bg-lime/[0.03]"}`}>
+              <button key={item.id} type="button" onClick={() => void openItem(item)} className={`flex w-full gap-3 border-b border-line/60 px-4 py-3 text-left last:border-0 hover:bg-white/3 ${item.readAt ? "" : "bg-lime/3"}`}>
                 <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${item.readAt ? "bg-[#27312a]" : TYPE_DOT[item.type] ?? "bg-lime"}`} />
                 <span className="min-w-0">
                   <span className="block text-xs font-semibold text-white">{item.title}</span>
@@ -83,7 +83,7 @@ export function NotificationCenter({ onNavigate }: { onNavigate: (link: Notifica
         </div>
       )}
       {toast && !open && (
-        <button type="button" onClick={() => void openItem(toast)} className="fixed bottom-20 right-4 z-[60] w-[min(340px,calc(100vw-2rem))] rounded-xl border border-lime/40 bg-panel p-3 text-left shadow-2xl lg:bottom-4" aria-live="polite">
+        <button type="button" onClick={() => void openItem(toast)} className="fixed bottom-20 right-4 z-60 w-[min(340px,calc(100vw-2rem))] rounded-xl border border-lime/40 bg-panel p-3 text-left shadow-2xl lg:bottom-4" aria-live="polite">
           <p className="text-xs font-semibold text-white">{toast.title}</p>
           {toast.body && <p className="mt-0.5 line-clamp-2 text-[11px] text-muted">{toast.body}</p>}
         </button>

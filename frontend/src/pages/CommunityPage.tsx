@@ -28,7 +28,7 @@ function PeopleSearch({ onProfile }: { onProfile: (handle: string) => void }) {
       {q.trim().length >= 2 && (
         <div className="absolute inset-x-0 top-11 z-20 rounded-xl border border-line bg-panel p-1 shadow-xl">
           {results.data?.profiles.length ? results.data.profiles.map((profile) => (
-            <button key={profile.userId} type="button" onClick={() => { onProfile(profile.handle); setQ(""); }} className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left hover:bg-white/[0.04]">
+            <button key={profile.userId} type="button" onClick={() => { onProfile(profile.handle); setQ(""); }} className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left hover:bg-white/4">
               <Avatar src={profile.avatarUrl} name={profile.name} size={26} /><span className="text-xs text-white">{profile.name}</span><span className="text-[10px] text-muted">@{profile.handle} · LV {profile.level}</span>
             </button>
           )) : <p className="px-2 py-2 text-[11px] text-muted">{results.isLoading ? "Searching…" : "No bettors found."}</p>}

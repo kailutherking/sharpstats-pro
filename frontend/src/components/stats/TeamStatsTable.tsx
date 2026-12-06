@@ -59,7 +59,7 @@ export function TeamStatsTable({ teams, columns, favorites, onFavorite, compare,
         </thead>
         <tbody>
           {rows.map((team) => (
-            <tr key={team.id} onClick={() => onTeam(team.id)} className="cursor-pointer border-t border-line text-xs transition hover:bg-white/[0.02]">
+            <tr key={team.id} onClick={() => onTeam(team.id)} className="cursor-pointer border-t border-line text-xs transition hover:bg-white/2">
               <td className="px-4 py-2.5">
                 <div className="flex items-center gap-1">
                   <FavoriteButton active={favorites.has(team.id)} onToggle={() => onFavorite(team)} label={team.name} />

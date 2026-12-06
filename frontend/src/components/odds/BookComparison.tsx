@@ -46,7 +46,7 @@ export function BookComparison({ selections, games, books, sportsbooks, onToggle
           <p className="mt-1 text-[11px] text-muted"><span className="text-lime">Green</span> = best price · ringed = highest value vs fair odds · arrows show movement since open</p>
         </div>
         <label className="flex items-center gap-2 text-[11px] text-muted">
-          <input type="checkbox" checked={hideEmpty} onChange={(event) => setHideEmpty(event.target.checked)} className="accent-[#c5f467]" />
+          <input type="checkbox" checked={hideEmpty} onChange={(event) => setHideEmpty(event.target.checked)} className="accent-lime" />
           Hide books without prices
         </label>
       </div>

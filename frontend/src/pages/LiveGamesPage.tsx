@@ -102,7 +102,7 @@ function BoxTable({ group, onPlayer }: { group: BoxGroup; onPlayer: (id: string)
         <thead><tr className={`${thClass} border-b border-line`}><th className="px-3 py-2 text-left">{group.label.toUpperCase()}</th>{group.labels.map((label) => <th key={label} className="px-2 py-2 text-right">{label}</th>)}</tr></thead>
         <tbody>
           {group.players.map((player) => (
-            <tr key={player.id} className="border-b border-line/50 last:border-0 hover:bg-white/[0.02]">
+            <tr key={player.id} className="border-b border-line/50 last:border-0 hover:bg-white/2">
               <td className="px-3 py-1.5">
                 <button type="button" onClick={() => onPlayer(player.id)} className="flex items-center gap-2 text-left hover:text-lime" title="Track live props">
                   <span className={`font-medium ${player.starter ? "text-white" : "text-[#c9d2cf]"}`}>{player.shortName || player.name}</span>

@@ -81,7 +81,7 @@ export function ActivityFeed({ compact = false, onProfile, onTail, onMore }: { c
     return (
       <div className="space-y-2.5">
         {feed.isLoading ? <LoadingBlock label="Loading activity…" /> : items.length ? items.slice(0, 5).map((item) => <FeedItemView key={`${item.kind}-${item.kind === "post" ? item.post.id : item.kind === "event" ? item.event.id : item.news.id}`} item={item} onProfile={onProfile} onTail={onTail} />) : <EmptyState>No activity yet.</EmptyState>}
-        {onMore && <button type="button" onClick={onMore} className="w-full rounded-lg border border-line py-2.5 text-xs font-semibold text-lime hover:bg-white/[0.03]">Open community feed</button>}
+        {onMore && <button type="button" onClick={onMore} className="w-full rounded-lg border border-line py-2.5 text-xs font-semibold text-lime hover:bg-white/3">Open community feed</button>}
       </div>
     );
   }

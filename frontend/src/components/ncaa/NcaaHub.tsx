@@ -53,7 +53,7 @@ export function NcaaHub({ onTeam }: { onTeam?: (teamId: string) => void }) {
     </div>
     <div className={card}>
       <div className="flex flex-wrap items-center justify-between gap-3 px-5 pb-3 pt-4"><p className="text-sm font-semibold">Conference standings</p>
-        <select value={selected?.conference ?? ""} onChange={(event) => setConference(event.target.value)} aria-label="Conference" className="max-w-[230px] rounded-lg border border-line bg-[#0c1114] px-3 py-2 text-xs outline-none focus:border-lime">{conferences.map((item) => <option key={item.conference} value={item.conference}>{item.conference}</option>)}</select></div>
+        <select value={selected?.conference ?? ""} onChange={(event) => setConference(event.target.value)} aria-label="Conference" className="max-w-[230px] rounded-lg border border-line bg-[#0c1114] px-3 py-2 text-xs outline-hidden focus:border-lime">{conferences.map((item) => <option key={item.conference} value={item.conference}>{item.conference}</option>)}</select></div>
       {!selected ? <p className="px-5 pb-6 text-xs text-muted">{standings.isLoading ? "Loading standings…" : "Standings are not available right now."}</p> : <div className="overflow-x-auto"><table className="w-full min-w-[440px] text-left text-xs">
         <thead><tr className="text-[9px] font-semibold tracking-wider text-[#738087]"><th className="px-5 py-2">TEAM</th><th className="px-3 py-2 text-right">CONF</th><th className="px-3 py-2 text-right">OVERALL</th><th className="px-3 py-2 text-right">HOME</th><th className="px-3 py-2 text-right">AWAY</th><th className="px-5 py-2 text-right">STRK</th></tr></thead>
         <tbody>{selected.teams.map((team) => <tr key={team.id} className="border-t border-line">
@@ -81,7 +81,7 @@ export function NcaaFutures() {
   return <div className={card}>
     <div className="flex flex-wrap items-center justify-between gap-3 px-5 pb-3 pt-4">
       <div><p className="text-sm font-semibold">NCAA futures</p><p className="mt-1 text-[11px] text-muted">{futures.data?.season.displayName} · {futures.data?.source}</p></div>
-      <select value={market.id} onChange={(event) => { setMarketId(event.target.value); setAll(false); }} aria-label="Futures market" className="max-w-[280px] rounded-lg border border-line bg-[#0c1114] px-3 py-2 text-xs outline-none focus:border-lime">
+      <select value={market.id} onChange={(event) => { setMarketId(event.target.value); setAll(false); }} aria-label="Futures market" className="max-w-[280px] rounded-lg border border-line bg-[#0c1114] px-3 py-2 text-xs outline-hidden focus:border-lime">
         {(Object.keys(CATEGORY_LABEL) as Array<FutureMarket["category"]>).map((category) => { const items = markets.filter((item) => item.category === category); return items.length ? <optgroup key={category} label={CATEGORY_LABEL[category]}>{items.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</optgroup> : null; })}
       </select>
     </div>

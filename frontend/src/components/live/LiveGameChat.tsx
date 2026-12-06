@@ -26,7 +26,7 @@ export function PlayReactions({ league, gameId, playId }: { league: League; game
     <span className="ml-2 inline-flex gap-0.5">
       {(["fire", "shock", "clap"] as Array<LiveReaction>).map((reaction) => (
         <button key={reaction} type="button" disabled={mine.has(reaction)} onClick={() => void api.reactLive(league, gameId, reaction, playId).then(() => queryClient.invalidateQueries({ queryKey: chatKey(league, gameId) }))}
-          className={`rounded px-1 text-[10px] ${mine.has(reaction) ? "bg-lime/10" : "opacity-60 hover:opacity-100"}`} aria-label={`React ${reaction} to this play`}>
+          className={`rounded-sm px-1 text-[10px] ${mine.has(reaction) ? "bg-lime/10" : "opacity-60 hover:opacity-100"}`} aria-label={`React ${reaction} to this play`}>
           {LIVE_EMOJI[reaction]}{counts[reaction] ? <span className="ml-0.5 tabular-nums text-muted">{counts[reaction]}</span> : null}
         </button>
       ))}
@@ -98,7 +98,7 @@ export function LiveGameChat({ league, gameId, live }: { league: League; gameId:
           </div>
           <div className="flex flex-wrap gap-1 border-t border-line px-3 py-2">
             {REACTIONS.map((reaction) => (
-              <button key={reaction} type="button" onClick={() => void react(reaction)} disabled={mine.has(reaction)} className={`flex min-h-[32px] items-center gap-1 rounded-lg px-2 text-sm ${mine.has(reaction) ? "bg-lime/10" : "hover:bg-white/[0.04]"}`} aria-label={`React ${reaction}`}>
+              <button key={reaction} type="button" onClick={() => void react(reaction)} disabled={mine.has(reaction)} className={`flex min-h-[32px] items-center gap-1 rounded-lg px-2 text-sm ${mine.has(reaction) ? "bg-lime/10" : "hover:bg-white/4"}`} aria-label={`React ${reaction}`}>
                 {LIVE_EMOJI[reaction]}<span className="text-[10px] tabular-nums text-muted">{data?.reactions[reaction] ?? 0}</span>
               </button>
             ))}

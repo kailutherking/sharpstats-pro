@@ -54,14 +54,14 @@ export function OddsSearch({ value, onChange, onPick }: { value: string; onChang
           if (event.key === "Escape") { setOpen(false); }
         }}
         placeholder="Search game, player, team, market, book…"
-        className="w-full rounded-lg border border-line bg-[#0c1114] py-2 pl-9 pr-8 text-xs text-white outline-none placeholder:text-[#5f6b70] focus:border-lime"
+        className="w-full rounded-lg border border-line bg-[#0c1114] py-2 pl-9 pr-8 text-xs text-white outline-hidden placeholder:text-[#5f6b70] focus:border-lime"
       />
       {value && <button type="button" aria-label="Clear search" onClick={() => { onChange(""); setResults([]); }} className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-muted hover:text-white"><X size={13} /></button>}
       {open && results.length > 0 && (
         <ul id="odds-search-results" role="listbox" className="absolute z-30 mt-1 max-h-80 w-full overflow-y-auto rounded-xl border border-line bg-[#11171b] p-1 shadow-2xl">
           {results.map((result, index) => (
             <li key={`${result.kind}-${result.label}-${result.gameId ?? ""}-${result.market ?? ""}-${index}`} role="option" aria-selected={index === active}>
-              <button type="button" onMouseEnter={() => setActive(index)} onClick={() => pick(result)} className={`flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left ${index === active ? "bg-white/[0.05]" : ""}`}>
+              <button type="button" onMouseEnter={() => setActive(index)} onClick={() => pick(result)} className={`flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left ${index === active ? "bg-white/5" : ""}`}>
                 <span className="min-w-0">
                   <span className="block truncate text-xs text-white">{result.label}</span>
                   <span className="block truncate text-[10px] text-muted">{result.detail}</span>
