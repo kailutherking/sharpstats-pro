@@ -15,7 +15,6 @@ export default defineConfig({
     reportUnusedDisableDirectives: "error",
   },
   rules: {
-    "quality/no-unsafe-dictionary-type": "off",
     "react/purity": "off",
     "react/set-state-in-effect": "off",
     "typescript/no-non-null-assertion": "off",
@@ -32,6 +31,18 @@ export default defineConfig({
     }],
   },
   overrides: [
+    {
+      // Unvalidated provider payloads and extensible social metadata narrow their fields at the point of use.
+      files: [
+        "backend/src/controllers/injury.controller.ts",
+        "backend/src/providers/espnInjuries.ts",
+        "backend/src/providers/espnLive.ts",
+        "backend/src/providers/ncaaData.ts",
+        "backend/src/services/social/feed.service.ts",
+        "frontend/src/lib/socialTypes.ts",
+      ],
+      rules: { "quality/no-unsafe-dictionary-type": "off" },
+    },
     {
       // These data boundaries hand untrusted payloads to a separate parser or schema.
       files: [
