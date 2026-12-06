@@ -5,9 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
-    "build": "tsc --noEmit && vite build",
-    "typecheck": "tsc --noEmit",
-    "test": "jest --runInBand"
+    "build": "npm run tsc:native -- --noEmit && vite build",
+    "typecheck": "npm run tsc:native -- --noEmit",
+    "test": "jest --runInBand",
+    "tsc:native": "node --input-type=module -e \"const cli = new URL('./bin/tsc', import.meta.resolve('typescript-native/package.json')); process.argv.splice(1, 0, cli.href); await import(cli);\" --"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.108.4",
@@ -30,7 +31,8 @@
     "postcss": "^8.5.34",
     "tailwindcss": "^4.3.5",
     "ts-jest": "^29.4.15",
-    "typescript": "^5.7.2",
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "typescript-native": "npm:typescript@^7.0.2",
     "vite": "^8.4.1"
   }
 }
