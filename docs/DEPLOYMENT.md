@@ -17,8 +17,8 @@ Railway assigns the port through `PORT`, and the API listens on it (4000 when un
 
 ## CI/CD
 
-- `ci.yml` runs on pushes to `main`, `develop`, `feature/**` and `fix/**`, and on pull requests: lint, Prisma generation, schema apply, tests, type checks, backend and frontend builds, `npm audit --audit-level=high`, and Docker image builds.
-- `deploy.yml` runs on `main`: it reruns CI, then publishes `ghcr.io/<owner>/<repo>-backend` and `-frontend` images tagged `latest` and `sha-<commit>`. Set the `VITE_API_URL` repository variable to the public API URL, and the `DEPLOY_WEBHOOK_URL` secret to have your host pull the new images. The job uses the `production` environment, so you can require approval in repository settings.
+- `ci.yml` runs on pushes to `develop`, `feature/**` and `fix/**` and on pull requests targeting `main` or `develop`. It checks lint, Prisma generation, schema apply, tests, type checks, backend and frontend builds, `npm audit --audit-level=high`, and Docker image builds.
+- `deploy.yml` runs on pushes to `main` or by manual dispatch. It calls `ci.yml` and waits for its checks to pass before publishing `ghcr.io/<owner>/<repo>-backend` and `-frontend` images tagged `latest` and `sha-<commit>`. Set the `VITE_API_URL` repository variable to the public API URL, and the `DEPLOY_WEBHOOK_URL` secret to have your host pull the new images. The job uses the `production` environment, so you can require approval in repository settings.
 - `release.yml` runs on `vX.Y.Z` tags: it checks the tag matches `package.json`, creates a GitHub release from that version's `CHANGELOG.md` section, and publishes versioned images.
 - `codeql.yml` runs security analysis on `main`/`develop` and weekly; Dependabot opens weekly dependency PRs against `develop`.
 
