@@ -1,5 +1,5 @@
-import { canonicalTeam, clvPct, evPct, gradeGameLeg, gradePropLeg, periodScore, settleWager, teamSimilarity, toAmerican, BASKETBALL_PROP_STATS } from './simGrading';
-import type { FinalScore, GradableLeg } from './simGrading';
+import { canonicalTeam, clvPct, evPct, gradeGameLeg, gradePropLeg, periodScore, settleWager, teamSimilarity, toAmerican, BASKETBALL_PROP_STATS } from "./simGrading";
+import type { FinalScore, GradableLeg } from "./simGrading";
 import { gameMatchScore } from "./simBetting.service";
 
 jest.mock("../db/pool", () => ({ pool: { query: jest.fn(), connect: jest.fn() } }));

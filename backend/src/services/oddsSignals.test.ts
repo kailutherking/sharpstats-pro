@@ -1,6 +1,6 @@
 import { americanToDecimal, confidenceRating } from "./evCalculator.service";
-import { aggregate, lineId, reverseLineSide } from './oddsAggregator.service';
-import type { LineState, SideSignals } from './oddsAggregator.service';
+import { aggregate, lineId, reverseLineSide } from "./oddsAggregator.service";
+import type { LineState, SideSignals } from "./oddsAggregator.service";
 import { providerMode, providerSetting, providerStatus } from "./odds.service";
 import { parseMigrationFile } from "../db/migrate";
 import { buildAlerts } from "./oddsAlerts.service";

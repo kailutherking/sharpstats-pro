@@ -3,8 +3,8 @@ import { pool } from "../../db/pool";
 import { NotFoundError } from "../stats.service";
 import { levelFor } from "./gamification.service";
 import { notify } from "./notification.service";
-import { pickRecord, listPosts } from './pick.service';
-import type { PickRecord, PostView } from './pick.service';
+import { pickRecord, listPosts } from "./pick.service";
+import type { PickRecord, PostView } from "./pick.service";
 
 export function slugify(name: string): string {
   const base = name.toLowerCase().normalize("NFD").replaceAll(/[̀-ͯ]/g, "").replaceAll(/[^a-z0-9]+/g, "_").replaceAll(/^_+|_+$/g, "").slice(0, 20);

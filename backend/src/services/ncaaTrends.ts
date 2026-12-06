@@ -1,5 +1,5 @@
-import { fetchClosingLine } from '../providers/ncaaData';
-import type { ClosingLine } from '../providers/ncaaData';
+import { fetchClosingLine } from "../providers/ncaaData";
+import type { ClosingLine } from "../providers/ncaaData";
 import type { ProviderTeamGame } from "../providers/espnStats";
 import { cached } from "./statsCache";
 

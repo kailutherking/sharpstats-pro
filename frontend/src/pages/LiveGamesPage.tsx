@@ -8,8 +8,8 @@ import type { BoxGroup, LiveGame, LiveGameDetail, LiveGamesResponse } from "../l
 import { inProgress } from "../lib/liveTypes";
 import { Avatar, EmptyState, LoadingBlock, Panel, Segmented, thClass } from "../components/stats/StatsUi";
 import { Notice } from "../components/odds/OddsUi";
-import { GameTrackerHeader } from '../components/live/GameTrackerHeader';
-import type { GameFilter } from '../components/live/GameTrackerHeader';
+import { GameTrackerHeader } from "../components/live/GameTrackerHeader";
+import type { GameFilter } from "../components/live/GameTrackerHeader";
 import { LineCells, LiveGameCard, SituationStrip } from "../components/live/LiveGameCard";
 import { LiveOddsPanel } from "../components/live/LiveOddsPanel";
 import { LivePlayerTracker } from "../components/live/LivePlayerTracker";

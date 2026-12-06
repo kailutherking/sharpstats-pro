@@ -1,6 +1,6 @@
 import { pool } from "../db/pool";
-import { bookByKey } from './oddsCatalog';
-import type { OddsSport } from './oddsCatalog';
+import { bookByKey } from "./oddsCatalog";
+import type { OddsSport } from "./oddsCatalog";
 import type { ArbitrageOpportunity, Selection } from "./oddsAggregator.service";
 import type { MoveEvent } from "./lineMovement.service";
 import type { OddsGame } from "./oddsTypes";

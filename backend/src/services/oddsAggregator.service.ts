@@ -1,7 +1,7 @@
-import { bookByKey, isPricedBook, marketDef } from './oddsCatalog';
-import type { MarketDef, OddsSport } from './oddsCatalog';
-import { americanToDecimal, average, confidenceRating, evTier, expectedValue, kellyFraction, probabilityToAmerican, removeVig, riskRating } from './evCalculator.service';
-import type { Confidence, EvTier, RiskRating } from './evCalculator.service';
+import { bookByKey, isPricedBook, marketDef } from "./oddsCatalog";
+import type { MarketDef, OddsSport } from "./oddsCatalog";
+import { americanToDecimal, average, confidenceRating, evTier, expectedValue, kellyFraction, probabilityToAmerican, removeVig, riskRating } from "./evCalculator.service";
+import type { Confidence, EvTier, RiskRating } from "./evCalculator.service";
 import type { OddsGame, RawQuote } from "./oddsTypes";
 
 /** Tracked history for one price (one book, one side), maintained by lineMovement.service. */

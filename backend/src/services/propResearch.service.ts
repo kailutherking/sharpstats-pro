@@ -1,8 +1,8 @@
 import type { ProviderGame } from "../providers/espnStats";
-import { getLeagueDirectory, getPlayerGames } from './stats.service';
-import type { LeagueDirectory } from './stats.service';
-import { marketDef } from './oddsCatalog';
-import type { OddsSport } from './oddsCatalog';
+import { getLeagueDirectory, getPlayerGames } from "./stats.service";
+import type { LeagueDirectory } from "./stats.service";
+import { marketDef } from "./oddsCatalog";
+import type { OddsSport } from "./oddsCatalog";
 import type { BookPrice, Selection } from "./oddsAggregator.service";
 import type { OddsGame } from "./oddsTypes";
 

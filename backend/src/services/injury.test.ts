@@ -1,6 +1,6 @@
 import { normalizeInjury, normalizeStatus } from "../providers/espnInjuries";
-import { classifyChange, filterInjuries, injuryLabel, practiceNotes, workloadNotes } from './injury.service';
-import type { InjuryRow } from './injury.service';
+import { classifyChange, filterInjuries, injuryLabel, practiceNotes, workloadNotes } from "./injury.service";
+import type { InjuryRow } from "./injury.service";
 import { computeImpact, teamHealthScore, teamNameMatches, tierOf } from "./injuryImpact.service";
 import type { PlayerRow } from "./stats.service";
 

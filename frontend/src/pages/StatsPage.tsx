@@ -7,8 +7,8 @@ import type { FavoriteInput, FavoriteStat, League, LeaderEntry, LeagueStats, Pla
 import { formatUpdated, WINDOW_LABELS } from "../lib/statsFormat";
 import { LeagueSelector } from "../components/stats/LeagueSelector";
 import { StatsSearch, matchesQuery } from "../components/stats/StatsSearch";
-import { EMPTY_FILTERS, StatsFilters } from '../components/stats/StatsFilters';
-import type { StatsFilterState } from '../components/stats/StatsFilters';
+import { EMPTY_FILTERS, StatsFilters } from "../components/stats/StatsFilters";
+import type { StatsFilterState } from "../components/stats/StatsFilters";
 import { LeagueLeaders } from "../components/stats/LeagueLeaders";
 import { PlayerStatsTable } from "../components/stats/PlayerStatsTable";
 import { TeamStatsTable } from "../components/stats/TeamStatsTable";

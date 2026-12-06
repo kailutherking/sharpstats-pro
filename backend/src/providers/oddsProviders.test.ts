@@ -1,7 +1,7 @@
-import { fetchEventMarkets, normalizeEventQuotes, rejectedMarketKeys } from './theOddsApi';
-import type { ApiEvent } from './theOddsApi';
-import { normalizeEspnEvent, parseAmerican, parseLine } from './espnOdds';
-import type { EspnEvent } from './espnOdds';
+import { fetchEventMarkets, normalizeEventQuotes, rejectedMarketKeys } from "./theOddsApi";
+import type { ApiEvent } from "./theOddsApi";
+import { normalizeEspnEvent, parseAmerican, parseLine } from "./espnOdds";
+import type { EspnEvent } from "./espnOdds";
 
 /** Shape of The Odds API v4 /events/{id}/odds responses (american odds format). */
 const event: ApiEvent = {

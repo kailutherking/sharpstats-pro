@@ -1,10 +1,10 @@
-import { Router } from 'express';
+import { Router } from "express";
 import { asyncHandler } from "../middleware/asyncHandler";
-import type { NextFunction, Response } from 'express';
+import type { NextFunction, Response } from "express";
 import rateLimit from "express-rate-limit";
 import { z } from "zod";
 import { profileUser, requireProfile } from "../middleware/profile";
-import { ODDS_SPORTS } from '../services/oddsCatalog';
+import { ODDS_SPORTS } from "../services/oddsCatalog";
 import {
   gradeOpenWagers, listOpenWagers, listWagerHistory, MAX_SLIP_WAGERS, placeSlip, quoteSlip, settleWagerManually, simAnalytics, SlipError, voidWager,
 } from "../services/simBetting.service";

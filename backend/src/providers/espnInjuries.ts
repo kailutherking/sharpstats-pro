@@ -3,8 +3,8 @@
  * type, body part, side, expected return and beat-writer notes) and athlete overview feeds
  * (latest player news). No API key required.
  */
-import { StatsProviderError } from './espnStats';
-import type { League } from './espnStats';
+import { StatsProviderError } from "./espnStats";
+import type { League } from "./espnStats";
 
 const SITE_API = (process.env.ESPN_SITE_API_URL ?? "https://site.api.espn.com").replace(/\/+$/, "");
 const WEB_API = (process.env.ESPN_WEB_API_URL ?? "https://site.web.api.espn.com").replace(/\/+$/, "");

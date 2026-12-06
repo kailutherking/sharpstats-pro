@@ -1,5 +1,5 @@
-import { inningsToDecimal } from '../providers/espnStats';
-import type { League, ProviderAthlete, ProviderGame, ProviderStanding, ProviderTeamStats } from '../providers/espnStats';
+import { inningsToDecimal } from "../providers/espnStats";
+import type { League, ProviderAthlete, ProviderGame, ProviderStanding, ProviderTeamStats } from "../providers/espnStats";
 
 export type StatFormat = "int" | "dec1" | "dec2" | "pct1" | "rate3" | "signed" | "minutes" | "innings";
 type Stats = Record<string, number | null>;

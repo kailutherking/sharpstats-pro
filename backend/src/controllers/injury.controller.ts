@@ -1,8 +1,8 @@
 import type { NextFunction, Response } from "express";
 import { z } from "zod";
-import { INJURY_STATUSES } from '../providers/espnInjuries';
-import type { InjuryStatus } from '../providers/espnInjuries';
-import { LEAGUES, StatsProviderError } from '../providers/espnStats';
+import { INJURY_STATUSES } from "../providers/espnInjuries";
+import type { InjuryStatus } from "../providers/espnInjuries";
+import { LEAGUES, StatsProviderError } from "../providers/espnStats";
 import type { ProfileRequest } from "../types";
 import { getInjuryImpact, getInjuryReport, getPlayerInjury, getTeamInjuries } from "../services/injury.service";
 import { NotFoundError } from "../services/stats.service";

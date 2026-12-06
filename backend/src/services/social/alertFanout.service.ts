@@ -1,9 +1,9 @@
 import { pool } from "../../db/pool";
-import { ruleMatches } from '../oddsAlerts.service';
-import type { AlertRule, AlertType, OddsAlert } from '../oddsAlerts.service';
+import { ruleMatches } from "../oddsAlerts.service";
+import type { AlertRule, AlertType, OddsAlert } from "../oddsAlerts.service";
 import { addFeedEvent } from "./feed.service";
-import { notify } from './notification.service';
-import type { NotificationDraft, NotificationType } from './notification.service';
+import { notify } from "./notification.service";
+import type { NotificationDraft, NotificationType } from "./notification.service";
 
 const TYPE_FOR: Record<AlertType, NotificationType> = {
   line_move: "line_move", steam: "line_move", sharp: "line_move", reverse_move: "line_move", best_price: "odds_change", clv: "odds_change",

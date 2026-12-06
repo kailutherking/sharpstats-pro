@@ -1,8 +1,8 @@
 import {
   americanToDecimal, decimalToAmerican, evTier, expectedValue, kellyFraction, recommendedStake, removeVig, riskRating,
 } from "./evCalculator.service";
-import { aggregate } from './oddsAggregator.service';
-import type { SideSignals } from './oddsAggregator.service';
+import { aggregate } from "./oddsAggregator.service";
+import type { SideSignals } from "./oddsAggregator.service";
 import { arbitrageStakes } from "./arbitrage.service";
 import { moveScore } from "./lineMovement.service";
 import { buildPropRows, hitWindow, normalizeName, PROP_STATS, researchFromGames } from "./propResearch.service";

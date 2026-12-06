@@ -1,10 +1,10 @@
 import { pool } from "../db/pool";
-import { fetchEspnPolls, fetchFutures, fetchKenpom, fetchNetRankings, kenpomConfigured } from '../providers/ncaaData';
-import type { FutureMarket, Poll, PollKey, RankedTeam } from '../providers/ncaaData';
+import { fetchEspnPolls, fetchFutures, fetchKenpom, fetchNetRankings, kenpomConfigured } from "../providers/ncaaData";
+import type { FutureMarket, Poll, PollKey, RankedTeam } from "../providers/ncaaData";
 import { canonicalTeam } from "./simGrading";
 import { cached } from "./statsCache";
-import { getLeagueStats, REFRESH_MINUTES } from './stats.service';
-import type { LeagueStatsResponse, PlayerRow, StatsWindow, TeamRow } from './stats.service';
+import { getLeagueStats, REFRESH_MINUTES } from "./stats.service";
+import type { LeagueStatsResponse, PlayerRow, StatsWindow, TeamRow } from "./stats.service";
 
 /**
  * NCAA Division I men's basketball: rankings, conference standings, team and player directories and

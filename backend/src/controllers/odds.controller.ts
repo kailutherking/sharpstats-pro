@@ -4,7 +4,7 @@ import { z } from "zod";
 import { pool } from "../db/pool";
 import type { ProfileRequest } from "../types";
 import { OddsProviderError } from "../providers/theOddsApi";
-import { ODDS_SPORTS } from '../services/oddsCatalog';
+import { ODDS_SPORTS } from "../services/oddsCatalog";
 import { ALERT_TYPES, createRule, deleteRule, listAlerts, updateRule } from "../services/oddsAlerts.service";
 import { openStream } from "../services/oddsStream";
 import {

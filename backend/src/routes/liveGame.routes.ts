@@ -4,7 +4,7 @@ import rateLimit from "express-rate-limit";
 import { profileUser, requireProfile } from "../middleware/profile";
 import { liveGame, liveGames, livePlayer } from "../controllers/liveGame.controller";
 import { z, ZodError } from "zod";
-import { LEAGUES } from '../providers/espnStats';
+import { LEAGUES } from "../providers/espnStats";
 import type { ProfileRequest } from "../types";
 import { deleteChat, EmptyMessageError, gameChat, LIVE_REACTIONS, postChat, reactLive } from "../services/social/liveChat.service";
 import { myLiveBets } from "../services/social/liveBetTracker.service";
