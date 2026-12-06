@@ -2,6 +2,54 @@
 
 One entry per completed task, newest first. Commit hashes refer to the feature branch commit; see `git log` for merges.
 
+## 2026-12-05 — Dependency audit fix (3.2.3)
+
+- **Feature:** Clear the high/critical `npm audit` findings blocking CI
+- **Description:** `cross-spawn` 7.0.6 → 7.1.2 (critical, Windows command injection; via eslint, jest/execa, concurrently, prisma) and `ws` 8.22.1 → 8.23.1 (high, pong-flood DoS; via jest-environment-jsdom → jsdom@20). Both are dev and test tools that don't ship in production. `npm update` and `npm audit fix` wouldn't move `ws` (npm treated jsdom's locked edge as satisfied, and `audit fix` also pulled in unrelated typescript-eslint bumps), so the `ws` lock entry was set to 8.23.1 with the registry integrity hash and pinned with root `overrides.ws`. Verified with `npm ci`, `npm ls`, `npm audit --audit-level=high` (0 high/critical), lint, typecheck, backend 200/200 and frontend 17/17 tests, and both builds. 25 moderate advisories (minimatch/glob in jest 29) remain and need a jest major.
+- **Files changed:** `package.json` (overrides), `package-lock.json`, `backend/package.json`, `frontend/package.json`, CHANGELOG, RELEASE_NOTES.
+- **Commit hash:** 621b537
+- **Version:** 3.2.3
+
+## 2026-12-05 — CORS for Vercel preview deployments (3.2.2)
+
+- **Feature:** Dynamic CORS allowlist (production, localhost, Vercel previews)
+- **Description:** Vercel deployments failed CORS because every deployment has a new URL and the API allowed only the fixed origins in `CLIENT_ORIGIN`. Moved CORS to `middleware/cors.ts` with `isAllowedOrigin()`: no Origin header → allow; `CLIENT_ORIGIN` entries (comma-separated, case and trailing-slash insensitive); `http://localhost`, `127.0.0.1` and `[::1]` on any port; the LAN dev origins; and this project's Vercel URLs (`https://sharpstats.vercel.app`, `https://sharpstats-*-sharpstats.vercel.app`), scoped by `CORS_VERCEL_PROJECT` / `CORS_VERCEL_TEAM` rather than a bare `.vercel.app` suffix, so other Vercel sites stay blocked. Disallowed origins get a 403. Preflights are cached for 10 minutes. Added 44 tests covering origin matching and the response headers.
+- **Files changed:** New: `backend/src/middleware/cors.ts`, `backend/src/middleware/cors.test.ts`. Modified: `backend/src/app.ts`, `backend/src/middleware/errors.ts`, `.env.example`, README, `docs/DEPLOYMENT.md`, `docs/DEVELOPMENT.md`, CHANGELOG, RELEASE_NOTES, package files.
+- **Commit hash:** cd80a8b
+- **Version:** 3.2.2
+
+## 2026-11-29 — Remove "practice" positioning (3.2.1)
+
+- **Feature:** Copy and positioning: research and analytics platform, not "practice betting"
+- **Description:** Removed all user-facing "practice" wording (dashboard, sidebar, Make A Bet, Research hub, Bankroll, Analytics, bet slip, wagers panel, settings, reset dialogs, Help center, footer) and the related "simulated"/"simulation" labels (analytics eyebrow and loading text, live-game bets panel, market board tooltip, Games of the Day note), backend messages (insufficient-bankroll problem, settle error, graded-bet notes) and current docs (README, API, GAMIFICATION). Renamed the `/api/bankroll` `simulation` field to `overview` (unused by the frontend). Kept NFL injury practice-participation data and internal identifiers. Verified by scanning the rendered text of all 15 pages, the bet slip and the Help center in headless Chrome: no matches, no errors.
+- **Files changed:** frontend `App.tsx`, `pages/{MakeABetPage,ResearchPage,GamesOfDayPage}.tsx`, `components/sim/{BetSlip,BetSlip.test,SimWagers,SimAnalytics}.tsx`, `components/economy/Economy.tsx`, `components/social/SocialSettings.tsx`, `components/live/LiveGameChat.tsx`, `components/odds/MarketBoard.tsx`; backend `services/simBetting.service.ts`, `routes/bankroll.ts`, `services/rewards.service.ts`, `services/social/gamification.service.ts`; README, `docs/API.md`, `docs/GAMIFICATION.md`, CHANGELOG, RELEASE_NOTES, package files.
+- **Commit hash:** 020368a
+- **Version:** 3.2.1
+
+## 2026-11-29 — Research progression: premium gamification (3.2.0)
+
+- **Feature:** Gamification reworked into a research progression system (kept, not removed)
+- **Description:** Audited every gamification surface (docs/GAMIFICATION.md, with benchmarks against Duolingo, Strava, Chess.com, Robinhood/Coinbase, DraftKings Dynasty, Yahoo Fantasy, PrizePicks). Unified the research economy with Community XP: research actions, objectives, sessions and research days earn XP; ranks renamed Scout → Master Analyst; ten research badges (migration 008). Six daily research objectives plus session bonus; new credited actions line_movement, book_compare, team_research hooked to the Odds and Stats routes; the streak now counts research days (`recordResearchDay`, called inside the credit transaction) with milestone credits and notifications, and no longer moves on app opens. Renamed vocabulary across the app (Research Bankroll, research credits, objectives, research log, practice bets). New dashboard progress column and Research hub (level, streak week row, session, badges with progress, credit schedule, log); richer toasts. Verified live on a fresh profile (4 actions → 3 objectives, $150 credits, 68 XP = 8+30+5+25, First Session badge, streak 1) and in headless Chrome (copy, toasts, hub, bankroll, slip, mobile).
+- **Files changed:** New: `docs/GAMIFICATION.md`, `backend/src/db/migrations/008_research_progression.sql`. Modified: `services/rewards.service.ts`, `services/social/gamification.service.ts`, `services/social/profile.service.ts`, `routes/social.routes.ts`, `routes/odds.routes.ts`, `routes/stats.routes.ts`, `routes/injury.routes.ts`, tests (`rewards.test.ts`, `social.test.ts`, `BetSlip.test.tsx`); frontend `components/economy/Economy.tsx`, `pages/ResearchPage.tsx`, `App.tsx`, `lib/rewardTypes.ts`, `components/social/` (socialUi, AchievementsPanel, NotificationCenter, SocialSettings), `components/sim/` (BetSlip, SimWagers, SimAnalytics), `pages/MakeABetPage.tsx`, `pages/LiveGamesPage.tsx`; README, API docs, CHANGELOG, RELEASE_NOTES, package files.
+- **Commit hash:** bc73568
+- **Version:** 3.2.0
+
+## 2026-11-27 — Frontend image build fix (3.1.2)
+
+- **Feature:** Release pipeline fix
+- **Description:** 3.1.1's audit passed, but the Production images job failed building the frontend image. Reproduced the Docker build outside Docker (frontend files only, fresh `npm install`, `npm run build`): `Array.prototype.at` in `MakeABetPage.tsx` isn't in the frontend's ES2020 lib and only passed in the monorepo through the root's `@types/node`. Replaced with `slice(-1)[0]`; the isolated build, lint, typecheck, 167 tests, build and high-level audit pass.
+- **Files changed:** `frontend/src/pages/MakeABetPage.tsx`, CHANGELOG, RELEASE_NOTES, DEVLOG, the three `package.json` files.
+- **Commit hash:** a70aa91
+- **Version:** 3.1.2
+
+## 2026-11-27 — Dependency audit fix and first production release since 1.7.0 (3.1.1)
+
+- **Feature:** Security patch; release pipeline unblocked
+- **Description:** Released 3.1.0 to `main` (tag `v3.1.0`); its Release and Deploy workflows failed at the CI dependency audit on a new high-severity advisory in `effect` (GHSA-7589-6fvf-x4pw) pulled in by `prisma` → `@prisma/config` (pinned 3.20.0). Added an npm override to `effect` 3.22.5 (keeps Prisma 7; npm's suggested fix downgraded to Prisma 6), re-resolved the lockfile with `npm update effect`, verified `npm audit --audit-level=high` passes, `prisma generate`, `npm ci`, lint, typecheck, 167 tests and the build. Released as 3.1.1.
+- **Files changed:** `package.json`, `package-lock.json`, `backend/package.json`, `frontend/package.json`, CHANGELOG, RELEASE_NOTES, DEVLOG.
+- **Commit hash:** 83c1dfe
+- **Version:** 3.1.1
+
 ## 2026-11-27 — Games of the Day and Best Bet engine (3.1.0)
 
 - **Feature:** Games of the Day for NBA, NFL, MLB, NHL and NCAAB: Game of the Day per league plus best overall, underdog, prop, total and same game parlay; dashboard widget

@@ -4,16 +4,16 @@ import { api } from "../../lib/api";
 import { LoadingBlock, Panel } from "../stats/StatsUi";
 import { BadgeIcon, XpBar } from "./socialUi";
 
-/** Level, XP, daily streak and every badge with progress toward it. */
+/** Research level, XP, research streak and every badge (research, betting, community) with progress. */
 export function AchievementsPanel({ compact = false }: { compact?: boolean }) {
   const query = useQuery({ queryKey: ["achievements"], queryFn: api.achievements });
   const data = query.data;
   if (!data) return <LoadingBlock label="Loading achievements…" />;
   return (
-    <Panel title="Achievements" subtitle={`${data.level.rank} · ${data.xp.toLocaleString()} XP total · ${data.badges.filter((badge) => badge.earned).length}/${data.badges.length} badges`}>
+    <Panel title="Research level & badges" subtitle={`Level ${data.level.level} ${data.level.rank} · ${data.xp.toLocaleString()} XP total · ${data.badges.filter((badge) => badge.earned).length}/${data.badges.length} badges`}>
       <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
         <XpBar current={data.level.current} next={data.level.next} level={data.level.level} />
-        <span className="flex items-center gap-1.5 rounded-xl border border-line px-3 py-2 text-[11px] text-muted"><Flame size={13} className="text-orange-300" />{data.streak.days}-day streak · best {data.streak.best}</span>
+        <span className="flex items-center gap-1.5 rounded-xl border border-line px-3 py-2 text-[11px] text-muted"><Flame size={13} className="text-orange-300" />{data.streak.days}-day research streak · best {data.streak.best}</span>
       </div>
       <div className={`mt-4 grid gap-2 ${compact ? "grid-cols-1" : "sm:grid-cols-2 lg:grid-cols-3"}`}>
         {(compact
