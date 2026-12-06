@@ -15,7 +15,6 @@ export default defineConfig({
     reportUnusedDisableDirectives: "error",
   },
   rules: {
-    "react/set-state-in-effect": "off",
     "typescript/no-non-null-assertion": "off",
     "typescript/no-unsafe-type-assertion": "off",
     "unicorn/consistent-function-scoping": "off",
@@ -30,6 +29,26 @@ export default defineConfig({
     }],
   },
   overrides: [
+    {
+      // These effects synchronize existing form, navigation, or stream state when their external inputs change.
+      files: [
+        "frontend/src/App.tsx",
+        "frontend/src/components/MarketLab.tsx",
+        "frontend/src/components/live/LivePlayerTracker.tsx",
+        "frontend/src/components/odds/OddsSearch.tsx",
+        "frontend/src/components/sim/BetSlip.tsx",
+        "frontend/src/components/social/SocialSettings.tsx",
+        "frontend/src/components/stats/PlayerProfileView.tsx",
+        "frontend/src/components/stats/PlayerStatsTable.tsx",
+        "frontend/src/components/stats/StatsSearch.tsx",
+        "frontend/src/lib/useOddsStream.ts",
+        "frontend/src/lib/useRealtime.ts",
+        "frontend/src/pages/CommunityPage.tsx",
+        "frontend/src/pages/LiveGamesPage.tsx",
+        "frontend/src/pages/OddsPage.tsx",
+      ],
+      rules: { "react/set-state-in-effect": "off" },
+    },
     {
       // These display paths read the current clock for live odds, game, or injury labels.
       files: [
