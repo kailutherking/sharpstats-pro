@@ -100,7 +100,7 @@ const round = (value: number, digits = 2) => Math.round(value * 10 ** digits) / 
 const fmtPoint = (point: number) => (point > 0 ? `+${point}` : point === 0 ? "PK" : String(point));
 const fmtAmerican = (american: number) => (american > 0 ? `+${american}` : String(american));
 const bookName = (key: string) => bookByKey(key)?.name ?? key;
-const nick = (name: string) => name.split(" ").slice(-1)[0] ?? name;
+const nick = (name: string) => name.split(" ").at(-1) ?? name;
 
 /* ---------- Team matching and inputs ---------- */
 

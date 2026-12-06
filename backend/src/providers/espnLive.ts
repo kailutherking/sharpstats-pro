@@ -539,7 +539,7 @@ export async function fetchGameDetail(league: League, eventId: string): Promise<
   }
   if (!game.situation.lastPlay && plays[0]) game.situation.lastPlay = plays[0].text;
   const winProbability = arr(payload.winprobability).map(obj).map((point) => ({ home: num(point.homeWinPercentage) ?? 0.5, playId: str(point.playId) ?? "" }));
-  if (winProbability.length) game.homeWinProbability = winProbability[winProbability.length - 1].home;
+  if (winProbability.length) game.homeWinProbability = winProbability.at(-1).home;
   const pickcenter = parseEspnOdds(arr(payload.pickcenter)[0]);
   if (pickcenter.current) game.espnOdds = pickcenter;
   return { game, teamStats, box, leaders: parseLeaders(payload.leaders), plays: plays.slice(0, 12), winProbability, pickcenter };

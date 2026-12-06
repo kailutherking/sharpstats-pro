@@ -341,7 +341,7 @@ export async function getPlayerInjury(league: League, athleteId: string) {
   return {
     league,
     injury: row,
-    dateInjured: row?.firstReportedAt ?? history[history.length - 1]?.reported_at.toISOString() ?? null,
+    dateInjured: row?.firstReportedAt ?? history.at(-1)?.reported_at.toISOString() ?? null,
     timeline: history.map((item) => ({
       status: item.status, previousStatus: item.previous_status, injury: item.injury_type ?? item.body_location, returnDate: item.return_date ? item.return_date.toISOString().slice(0, 10) : null,
       comment: item.comment, reportedAt: item.reported_at.toISOString(), recordedAt: item.recorded_at.toISOString(),

@@ -103,7 +103,7 @@ export function normalizeInjury(league: League, team: Json, raw: Json): Provider
     teamId: str(athleteTeam.id) ?? str(team.id) ?? "",
     teamAbbr: str(athleteTeam.abbreviation) ?? "",
     teamName: str(athleteTeam.displayName) ?? str(team.displayName) ?? "",
-    teamNickname: str(athleteTeam.name) ?? (str(team.displayName) ?? "").split(" ").slice(-1)[0] ?? "",
+    teamNickname: str(athleteTeam.name) ?? (str(team.displayName) ?? "").split(" ").at(-1) ?? "",
     teamLogo: str(obj(arr(athleteTeam.logos)[0]).href),
     status: normalizeStatus(str(raw.status), str(type.description) ?? str(type.name), `${shortComment} ${longComment}`),
     providerStatus: str(raw.status) ?? str(type.description) ?? "",

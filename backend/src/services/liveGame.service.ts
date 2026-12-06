@@ -22,7 +22,7 @@ export const LIVE_SOURCE = "ESPN scoreboard and game feeds (NBA, NFL, MLB, NHL, 
 
 const implied = (american: number) => (american > 0 ? 100 / (american + 100) : -american / (-american + 100));
 
-const nickname = (name: string) => name.toLowerCase().replace(/[^a-z0-9 ]/g, "").trim().split(/\s+/).slice(-1)[0] ?? "";
+const nickname = (name: string) => name.toLowerCase().replace(/[^a-z0-9 ]/g, "").trim().split(/\s+/).at(-1) ?? "";
 
 /** Finds the odds-board game for an ESPN game: same ID (ESPN odds mode) or same teams within 12 hours. */
 export function matchOddsGame(game: Pick<ProviderLiveGame, "id" | "startTime" | "home" | "away">, games: OddsGame[]): OddsGame | null {
