@@ -12,7 +12,11 @@ router.use(asyncHandler(requireProfile));
 
 router.get("/summary", asyncHandler(async (req: ProfileRequest, res, next) => {
   try {
-    const result = await pool.query(
+    const result = await pool.query<{
+      daily_pl: string; weekly_pl: string; monthly_pl: string; total_pl: string;
+      settled_stake: string; wins: string; decisions: string; active_bets: string;
+      average_odds: string; clv_pct: string; risk_exposure: string;
+    }>(
       `SELECT
         COALESCE(SUM(profit_loss) FILTER (WHERE bet_date::date = CURRENT_DATE),0) AS daily_pl,
         COALESCE(SUM(profit_loss) FILTER (WHERE bet_date >= date_trunc('week', CURRENT_DATE)),0) AS weekly_pl,

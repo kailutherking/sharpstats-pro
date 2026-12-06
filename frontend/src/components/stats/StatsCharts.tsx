@@ -11,6 +11,13 @@ export const SERIES_COLORS = ["#c5f467", "#7dd3fc", "#fbbf24", "#f0abfc"];
 const axis = { axisLine: false, tickLine: false, tick: { fill: "#849198", fontSize: 10 } };
 const tooltipStyle = { background: "#11171b", border: "1px solid #29343a", borderRadius: 12, color: "#eef2ed", fontSize: 12 };
 
+function opponentLabel(label: string, point: unknown): string {
+  if (typeof point === "object" && point !== null && "opponent" in point && typeof point.opponent === "string" && point.opponent) {
+    return `${label} · ${point.opponent}`;
+  }
+  return label;
+}
+
 export interface TrendPoint {
   label: string;
   value: number | null;
@@ -34,7 +41,7 @@ export function PropTrendChart({ points, line, direction, format, label }: { poi
             labelStyle={{ color: "#a9b5b4" }}
             cursor={{ fill: "rgba(255,255,255,0.03)" }}
             formatter={(value: number, name: string) => [formatStat(value, name === "rolling" ? (format === "int" ? "dec1" : format) : format), name === "rolling" ? "5-game avg" : label]}
-            labelFormatter={(text: string, payload) => `${text}${payload?.[0]?.payload?.opponent ? ` · ${payload[0].payload.opponent}` : ""}`}
+            labelFormatter={(text: string, payload) => opponentLabel(text, payload?.[0]?.payload)}
           />
           {line !== null && <ReferenceLine y={line} stroke="#fbbf24" strokeDasharray="4 4" label={{ value: `Line ${formatStat(line, format)}`, fill: "#fbbf24", fontSize: 10, position: "insideTopRight" }} />}
           <Bar dataKey="value" radius={[4, 4, 0, 0]} maxBarSize={26}>
@@ -75,7 +82,7 @@ export function TeamScoringChart({ data, pointsLabel }: { data: Array<{ label: s
           <CartesianGrid strokeDasharray="3 5" vertical={false} />
           <XAxis dataKey="label" {...axis} dy={8} interval="preserveStartEnd" minTickGap={12} />
           <YAxis {...axis} />
-          <Tooltip contentStyle={tooltipStyle} labelFormatter={(text: string, payload) => `${text}${payload?.[0]?.payload?.opponent ? ` · ${payload[0].payload.opponent}` : ""}`} />
+          <Tooltip contentStyle={tooltipStyle} labelFormatter={(text: string, payload) => opponentLabel(text, payload?.[0]?.payload)} />
           <Legend wrapperStyle={{ fontSize: 11, color: "#849198" }} />
           <Line name={`${pointsLabel} scored`} dataKey="pointsFor" type="monotone" stroke={LIME} strokeWidth={2.5} dot={{ r: 2.5 }} />
           <Line name={`${pointsLabel} allowed`} dataKey="pointsAgainst" type="monotone" stroke={ROSE} strokeWidth={2} dot={{ r: 2.5 }} />

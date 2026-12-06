@@ -66,7 +66,11 @@ export function ProfileView({ handle, onBack, onProfile, onTail }: { handle: str
                 <LineChart data={profile.performance} margin={{ top: 6, right: 6, left: -18, bottom: 0 }}>
                   <YAxis axisLine={false} tickLine={false} tick={{ fill: "#849198", fontSize: 10 }} />
                   <ReferenceLine y={0} stroke="#3a464c" strokeDasharray="4 4" />
-                  <Tooltip contentStyle={{ background: "#11171b", border: "1px solid #29343a", borderRadius: 12, color: "#eef2ed", fontSize: 12 }} formatter={(value: number) => [units(value), "Units"]} labelFormatter={(_, payload) => payload?.[0]?.payload?.date ? new Date(payload[0].payload.date as string).toLocaleDateString() : ""} />
+                  <Tooltip contentStyle={{ background: "#11171b", border: "1px solid #29343a", borderRadius: 12, color: "#eef2ed", fontSize: 12 }} formatter={(value: number) => [units(value), "Units"]} labelFormatter={(_, payload) => {
+                    const point: unknown = payload?.[0]?.payload;
+                    if (typeof point !== "object" || point === null || !("date" in point) || typeof point.date !== "string" || !point.date) { return ""; }
+                    return new Date(point.date).toLocaleDateString();
+                  }} />
                   <Line type="monotone" dataKey="units" stroke="#c5f467" strokeWidth={2} dot={false} isAnimationActive={false} />
                 </LineChart>
               </ResponsiveContainer>

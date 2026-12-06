@@ -64,7 +64,9 @@ export async function leagueStats(req: ProfileRequest, res: Response, next: Next
 
 export async function refreshLeague(req: ProfileRequest, res: Response, next: NextFunction) {
   const league = parseLeague(req.params.league, res);
-  const window = league && parseWindow(req.query.window ?? req.body?.window, res);
+  const body: unknown = req.body;
+  const bodyWindow = typeof body === "object" && body !== null && "window" in body ? body.window : undefined;
+  const window = league && parseWindow(req.query.window ?? bodyWindow, res);
   if (!league || !window) {return;}
   try {
     res.json(await getLeagueStats(league, window, { force: true }));

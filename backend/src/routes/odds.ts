@@ -211,8 +211,8 @@ router.get("/odds/model", asyncHandler(async (req: ProfileRequest, res, next) =>
 router.get("/odds/risk", asyncHandler(async (req: ProfileRequest, res, next) => {
   try {
     const [bankrollResult, exposureResult] = await Promise.all([
-      pool.query("SELECT starting_bankroll,current_bankroll,unit_size FROM bankroll WHERE user_id=$1", [req.user!.id]),
-      pool.query("SELECT COALESCE(SUM(stake),0) AS open_stake FROM bets WHERE user_id=$1 AND result='pending'", [req.user!.id]),
+      pool.query<{ starting_bankroll: string; current_bankroll: string; unit_size: string }>("SELECT starting_bankroll,current_bankroll,unit_size FROM bankroll WHERE user_id=$1", [req.user!.id]),
+      pool.query<{ open_stake: string }>("SELECT COALESCE(SUM(stake),0) AS open_stake FROM bets WHERE user_id=$1 AND result='pending'", [req.user!.id]),
     ]);
     const bankroll = bankrollResult.rows[0] ?? { starting_bankroll: 1000, current_bankroll: 1000, unit_size: 25 };
     const current = Number(bankroll.current_bankroll);
@@ -243,7 +243,8 @@ router.put("/sportsbooks/:id/favorite", asyncHandler(async (req: ProfileRequest,
       res.status(404).json({ error: "Sportsbook not found" });
       return;
     }
-    const favorite = req.body.favorite === true;
+    const body: unknown = req.body;
+    const favorite = typeof body === "object" && body !== null && "favorite" in body && body.favorite === true;
     if (favorite) {
       await pool.query("INSERT INTO favorite_sportsbooks(user_id,sportsbook_id) VALUES($1,$2) ON CONFLICT DO NOTHING", [req.user!.id, id]);
     } else {
