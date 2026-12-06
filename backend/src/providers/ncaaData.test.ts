@@ -15,9 +15,9 @@ describe("NCAA data adapters", () => {
       { type: "fcs", ranks: [] },
     ] });
     expect(polls.map((poll) => poll.key)).toEqual(["ap", "coaches"]);
-    expect(polls[0]!.teams.map((team) => team.team)).toEqual(["Florida", "Duke"]);
-    expect(polls[0]!.teams[1]).toMatchObject({ rank: 2, previousRank: 3, teamId: "150", firstPlaceVotes: 4 });
-    expect(polls[0]!.others[0]).toMatchObject({ team: "Memphis", points: 97 });
+    expect(polls[0].teams.map((team) => team.team)).toEqual(["Florida", "Duke"]);
+    expect(polls[0].teams[1]).toMatchObject({ rank: 2, previousRank: 3, teamId: "150", firstPlaceVotes: 4 });
+    expect(polls[0].others[0]).toMatchObject({ team: "Memphis", points: 97 });
   });
 
   it("normalizes NET and KenPom tables", () => {
@@ -36,12 +36,12 @@ describe("NCAA data adapters", () => {
     expect(parseFutureName("NCAA(B) - To Make The Final 4").category).toBe("tournament");
     const ref = (id: string) => ({ $ref: `http://sports.core.api.espn.com/v2/sports/basketball/leagues/mens-college-basketball/seasons/2027/teams/${id}?lang=en` });
     const markets = normalizeFutures({ items: [
-      { id: 232692, name: "NCAA(B) - Winner", futures: [{ provider: { name: "DraftKings" }, books: [{ team: ref("57"), value: "+650" }, { team: ref("150"), value: "+450" }, { team: ref("999"), value: "+900" }] }] },
+      { id: 232_692, name: "NCAA(B) - Winner", futures: [{ provider: { name: "DraftKings" }, books: [{ team: ref("57"), value: "+650" }, { team: ref("150"), value: "+450" }, { team: ref("999"), value: "+900" }] }] },
       { id: 6100, name: "NCAA(M) - Wooden Award", futures: [{ provider: { name: "DraftKings" }, books: [{ athlete: { $ref: "x/athletes/1" }, value: "+850" }] }] },
     ] }, { team: (id) => ({ "57": "Florida", "150": "Duke" } as Record<string, string>)[id] ?? null });
     expect(markets).toHaveLength(1);
     expect(markets[0]).toMatchObject({ id: "232692", book: "draftkings", category: "championship" });
-    expect(markets[0]!.outcomes).toEqual([{ name: "Duke", teamId: "150", athleteId: null, american: 450 }, { name: "Florida", teamId: "57", athleteId: null, american: 650 }]);
+    expect(markets[0].outcomes).toEqual([{ name: "Duke", teamId: "150", athleteId: null, american: 450 }, { name: "Florida", teamId: "57", athleteId: null, american: 650 }]);
   });
 
   it("builds ATS and over/under records from closing lines", () => {
@@ -66,7 +66,7 @@ describe("NCAA data adapters", () => {
     const log = normalizeGameLog({ names: ["points"], labels: ["PTS"], events: { "9": { id: "9", gameDate: "2026-11-05T00:00Z", atVs: "vs" } },
       seasonTypes: [{ displayName: "2026-27 Season", categories: [{ displayName: "Regular Season Stats", events: [{ eventId: "9", stats: ["18"] }] }, { displayName: "Postseason", events: [{ eventId: "9", stats: ["30"] }] }] }] });
     expect(log.games).toHaveLength(1);
-    expect(log.games[0]!.values.points).toBe(18);
+    expect(log.games[0].values.points).toBe(18);
   });
 
   it("computes college tempo, efficiency and usage", () => {
@@ -82,6 +82,6 @@ describe("NCAA data adapters", () => {
     expect(value("ftRate")).toBeCloseTo(33.3, 1);
     expect(usageRate({ "general.avgMinutes": 30, "offensive.avgFieldGoalsAttempted": 15, "offensive.avgFreeThrowsAttempted": 5, "offensive.avgTurnovers": 3 }, own)).toBeCloseTo(33.3, 1);
     expect(usageRate({ "general.avgMinutes": 2 }, own)).toBeNull();
-    expect(LEAGUE_DEFINITIONS.ncaab.metrics.per!.season({ "general.PER": 0 })).toBeNull();
+    expect(LEAGUE_DEFINITIONS.ncaab.metrics.per.season({ "general.PER": 0 })).toBeNull();
   });
 });

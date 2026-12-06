@@ -42,11 +42,11 @@ export interface PricedLeg {
 }
 export interface PricedWager {
   betType: string; description: string; bookName: string; stake: number; decimal: number; american: number; payout: number; profit: number;
-  fairProbability: number | null; evPct: number | null; units: number; riskPct: number; legs: PricedLeg[];
+  fairProbability: number | null; evPct: number | null; units: number; riskPct: number; legs: Array<PricedLeg>;
 }
 export interface SlipQuote {
-  mode: SlipMode; slipType: "single" | "parlay" | "sgp"; wagers: PricedWager[]; totalStake: number; totalPayout: number; bankroll: BankrollOverview;
-  availableAfter: number; oddsChanged: boolean; problems: string[]; notes: string[];
+  mode: SlipMode; slipType: "single" | "parlay" | "sgp"; wagers: Array<PricedWager>; totalStake: number; totalPayout: number; bankroll: BankrollOverview;
+  availableAfter: number; oddsChanged: boolean; problems: Array<string>; notes: Array<string>;
 }
 export interface SlipRequest {
   mode: SlipMode;
@@ -62,14 +62,14 @@ export interface WagerLeg {
 export interface Wager {
   id: string; betId: number; betType: string; betTypeLabel: string; sport: string; conference: string; sportsbook: string; description: string; stake: number;
   oddsDecimal: number; oddsAmerican: number; potentialPayout: number; status: WagerStatus; payout: number; profitLoss: number; units: number; riskPct: number;
-  evPct: number | null; clvPct: number | null; placedAt: string; settledAt: string | null; startsAt: string | null; canVoid: boolean; canSettle: boolean; legs: WagerLeg[];
+  evPct: number | null; clvPct: number | null; placedAt: string; settledAt: string | null; startsAt: string | null; canVoid: boolean; canSettle: boolean; legs: Array<WagerLeg>;
 }
 export interface GradeResult { checked: number; legsGraded: number; settled: number; won: number; lost: number; refunded: number }
 
 export interface BankrollTransaction { id: string; kind: "stake" | "payout" | "refund" | "adjustment"; amount: number; balanceAfter: number; wagerId: string | null; note: string; createdAt: string }
 export interface BankrollHistory {
   bankroll: BankrollOverview;
-  transactions: BankrollTransaction[];
+  transactions: Array<BankrollTransaction>;
   curve: Array<{ date: string; profitLoss: number; rewards: number; bankroll: number; bets: number }>;
 }
 
@@ -77,11 +77,11 @@ export interface SimGroup { label: string; bets: number; wins: number; losses: n
 export interface SimAnalytics {
   bankroll: BankrollOverview;
   totals: SimGroup;
-  bySport: SimGroup[];
-  byConference: SimGroup[];
-  byBetType: SimGroup[];
-  byBook: SimGroup[];
-  ncaa: { markets: SimGroup[]; sides: SimGroup[]; conferences: SimGroup[]; totals: SimGroup | null };
+  bySport: Array<SimGroup>;
+  byConference: Array<SimGroup>;
+  byBetType: Array<SimGroup>;
+  byBook: Array<SimGroup>;
+  ncaa: { markets: Array<SimGroup>; sides: Array<SimGroup>; conferences: Array<SimGroup>; totals: SimGroup | null };
   profitCurve: Array<{ date: string; profitLoss: number; cumulative: number; staked: number; bets: number }>;
 }
 
@@ -92,15 +92,15 @@ export interface RankedTeam {
   rank: number; previousRank: number | null; teamId: string | null; team: string; abbr: string; logo: string | null; record: string; points: number | null;
   firstPlaceVotes: number | null; trend: string; extra: Record<string, string | number | null>;
 }
-export interface Poll { key: PollKey; name: string; release: string; season: number | null; updatedAt: string | null; source: string; teams: RankedTeam[]; others: RankedTeam[] }
-export interface NcaaRankings { polls: Poll[]; unavailable: Array<{ key: PollKey; name: string; reason: string }>; fetchedAt: string; stale: boolean }
+export interface Poll { key: PollKey; name: string; release: string; season: number | null; updatedAt: string | null; source: string; teams: Array<RankedTeam>; others: Array<RankedTeam> }
+export interface NcaaRankings { polls: Array<Poll>; unavailable: Array<{ key: PollKey; name: string; reason: string }>; fetchedAt: string; stale: boolean }
 
 export type NcaaTeam = TeamRow & { conferenceRecord: string; ranks: Partial<Record<PollKey, number>> };
 export interface ConferenceStanding { conference: string; abbr: string; teams: Array<Pick<NcaaTeam, "id" | "name" | "shortName" | "abbr" | "logo" | "record" | "conferenceRecord" | "home" | "away" | "streak" | "winPct" | "ranks">> }
-export interface NcaaStats { conferences: string[]; teamColumns: ColumnMeta[]; teams: NcaaTeam[]; standings: ConferenceStanding[]; playerCount: number; source: string; fetchedAt: string }
+export interface NcaaStats { conferences: Array<string>; teamColumns: Array<ColumnMeta>; teams: Array<NcaaTeam>; standings: Array<ConferenceStanding>; playerCount: number; source: string; fetchedAt: string }
 
 export interface FutureMarket { id: string; name: string; category: "championship" | "tournament" | "conference" | "award"; conference: string | null; book: string; bookName: string; outcomes: Array<{ name: string; teamId: string | null; american: number }> }
-export interface NcaaFutures { season: { year: number; displayName: string }; source: string; fetchedAt: string; markets: FutureMarket[] }
+export interface NcaaFutures { season: { year: number; displayName: string }; source: string; fetchedAt: string; markets: Array<FutureMarket> }
 
 export interface TeamTrends {
   ats: { record: string; games: number };

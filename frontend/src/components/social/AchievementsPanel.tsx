@@ -8,7 +8,7 @@ import { BadgeIcon, XpBar } from "./socialUi";
 export function AchievementsPanel({ compact = false }: { compact?: boolean }) {
   const query = useQuery({ queryKey: ["achievements"], queryFn: api.achievements });
   const data = query.data;
-  if (!data) return <LoadingBlock label="Loading achievements…" />;
+  if (!data) { return <LoadingBlock label="Loading achievements…" />; }
   return (
     <Panel title="Research level & badges" subtitle={`Level ${data.level.level} ${data.level.rank} · ${data.xp.toLocaleString()} XP total · ${data.badges.filter((badge) => badge.earned).length}/${data.badges.length} badges`}>
       <div className="grid gap-3 sm:grid-cols-[1fr_auto]">

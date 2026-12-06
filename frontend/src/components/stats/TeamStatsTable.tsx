@@ -6,39 +6,39 @@ import { Avatar, CompareToggle, EmptyState, FavoriteButton, SortHeader, thClass 
 type SortKey = "name" | "winPct" | "offRank" | "defRank" | string;
 
 function sortValue(team: TeamRow, key: SortKey): number | string | null {
-  if (key === "name") return team.name;
-  if (key === "winPct") return team.winPct;
-  if (key === "offRank") return team.offRank;
-  if (key === "defRank") return team.defRank;
+  if (key === "name") { return team.name; }
+  if (key === "winPct") { return team.winPct; }
+  if (key === "offRank") { return team.offRank; }
+  if (key === "defRank") { return team.defRank; }
   return team.values[key] ?? null;
 }
 
-export function sortTeams(teams: TeamRow[], key: SortKey, direction: "asc" | "desc"): TeamRow[] {
+export function sortTeams(teams: Array<TeamRow>, key: SortKey, direction: "asc" | "desc"): Array<TeamRow> {
   return [...teams].sort((a, b) => {
     const left = sortValue(a, key);
     const right = sortValue(b, key);
-    if (left === null) return 1;
-    if (right === null) return -1;
-    if (typeof left === "string" || typeof right === "string") return direction === "asc" ? String(left).localeCompare(String(right)) : String(right).localeCompare(String(left));
+    if (left === null) { return 1; }
+    if (right === null) { return -1; }
+    if (typeof left === "string" || typeof right === "string") { return direction === "asc" ? String(left).localeCompare(String(right)) : String(right).localeCompare(String(left)); }
     return direction === "asc" ? left - right : right - left;
   });
 }
 
 export function TeamStatsTable({ teams, columns, favorites, onFavorite, compare, onCompare, onTeam, onSorted }: {
-  teams: TeamRow[];
-  columns: ColumnMeta[];
+  teams: Array<TeamRow>;
+  columns: Array<ColumnMeta>;
   favorites: Set<string>;
   onFavorite: (team: TeamRow) => void;
-  compare: string[];
+  compare: Array<string>;
   onCompare: (id: string) => void;
   onTeam: (id: string) => void;
-  onSorted?: (rows: TeamRow[]) => void;
+  onSorted?: (rows: Array<TeamRow>) => void;
 }) {
   const [sort, setSort] = useState<{ key: SortKey; direction: "asc" | "desc" }>({ key: "winPct", direction: "desc" });
   const rows = useMemo(() => sortTeams(teams, sort.key, sort.direction), [teams, sort]);
   useEffect(() => { onSorted?.(rows); }, [rows, onSorted]);
   const toggle = (key: SortKey, preferred: "asc" | "desc") => setSort((current) => current.key === key ? { key, direction: current.direction === "asc" ? "desc" : "asc" } : { key, direction: preferred });
-  if (!teams.length) return <EmptyState>No teams match the current search and filters.</EmptyState>;
+  if (!teams.length) { return <EmptyState>No teams match the current search and filters.</EmptyState>; }
   return (
     <div className="overflow-x-auto">
       <table className="w-full min-w-[980px] text-left">
@@ -93,7 +93,7 @@ export function TeamStatsTable({ teams, columns, favorites, onFavorite, compare,
 }
 
 export function RankBadge({ rank, total }: { rank: number | null; total: number }) {
-  if (rank === null) return <span className="text-muted">—</span>;
+  if (rank === null) { return <span className="text-muted">—</span>; }
   const tier = rank <= Math.ceil(total / 3) ? "bg-lime/10 text-lime" : rank > Math.floor(total * 2 / 3) ? "bg-rose-400/10 text-rose-400" : "bg-[#20292e] text-[#d9e0dc]";
   return <span className={`inline-block min-w-[30px] rounded-md px-1.5 py-0.5 text-center text-[10px] font-semibold ${tier}`}>{rank}</span>;
 }

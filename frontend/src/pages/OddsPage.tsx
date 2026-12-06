@@ -2,22 +2,25 @@ import { NcaaFutures } from "../components/ncaa/NcaaHub";
 import { useNavStore } from "../lib/navStore";
 import { slipLegFor } from "../lib/slipLegs";
 import { useBetSlip } from "../lib/betSlipStore";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bell, Clock3, RefreshCw, Star, Wifi, WifiOff, X } from "lucide-react";
 import { api } from "../lib/api";
 import type { AlertRule, AlertRuleInput, BookPrice, OddsAlert, OddsFavorite, OddsGame, OddsSport, PropRow, SearchResult, Selection, SportsbookRow } from "../lib/oddsTypes";
-import { useOddsStream, type StreamState } from "../lib/useOddsStream";
+import { useOddsStream } from "../lib/useOddsStream";
+import type { StreamState } from "../lib/useOddsStream";
 import { formatUpdated } from "../lib/statsFormat";
 import { LoadingBlock, Segmented } from "../components/stats/StatsUi";
 import { OddsDashboard } from "../components/odds/OddsDashboard";
-import { EMPTY_ODDS_FILTERS, OddsFilters, type OddsFilterState } from "../components/odds/OddsFilters";
+import { EMPTY_ODDS_FILTERS, OddsFilters } from "../components/odds/OddsFilters";
+import type { OddsFilterState } from "../components/odds/OddsFilters";
 import { OddsSearch } from "../components/odds/OddsSearch";
 import { MarketBoard } from "../components/odds/MarketBoard";
 import { BookComparison } from "../components/odds/BookComparison";
 import { LineHistoryDrawer, MovementView } from "../components/odds/LineMovement";
 import { ArbitrageScanner, EvScanner } from "../components/odds/Scanners";
-import { EMPTY_PROP_FILTERS, PropResearch, type PropFilterState } from "../components/odds/PropResearch";
+import { EMPTY_PROP_FILTERS, PropResearch } from "../components/odds/PropResearch";
+import type { PropFilterState } from "../components/odds/PropResearch";
 import { ALERT_LABELS, AlertsPanel } from "../components/odds/AlertsPanel";
 import { ClvTracker } from "../components/odds/ClvTracker";
 import { GameDrawer } from "../components/odds/GameDrawer";
@@ -45,12 +48,12 @@ function storedSport(): OddsSport {
 
 
 function matchesRule(rule: AlertRule, alert: OddsAlert): boolean {
-  if (!rule.active || rule.type !== alert.type) return false;
-  if (rule.sport && rule.sport !== alert.sport) return false;
-  if (rule.market && rule.market !== alert.market) return false;
-  if (rule.book && alert.book && rule.book !== alert.book) return false;
-  if (rule.query && !`${alert.title} ${alert.message} ${alert.game}`.toLowerCase().includes(rule.query.toLowerCase())) return false;
-  if (rule.minValue !== null && (alert.value === null || Math.abs(alert.value) < rule.minValue)) return false;
+  if (!rule.active || rule.type !== alert.type) { return false; }
+  if (rule.sport && rule.sport !== alert.sport) { return false; }
+  if (rule.market && rule.market !== alert.market) { return false; }
+  if (rule.book && alert.book && rule.book !== alert.book) { return false; }
+  if (rule.query && !`${alert.title} ${alert.message} ${alert.game}`.toLowerCase().includes(rule.query.toLowerCase())) { return false; }
+  if (rule.minValue !== null && (alert.value === null || Math.abs(alert.value) < rule.minValue)) { return false; }
   return true;
 }
 
@@ -75,7 +78,7 @@ export function OddsPage() {
   const [propFilters, setPropFilters] = useState<PropFilterState>(EMPTY_PROP_FILTERS);
   const [arbTotal, setArbTotal] = useState(100);
   const [alertsMine, setAlertsMine] = useState(false);
-  const [toasts, setToasts] = useState<OddsAlert[]>([]);
+  const [toasts, setToasts] = useState<Array<OddsAlert>>([]);
   const [message, setMessage] = useState("");
   const [refreshing, setRefreshing] = useState(false);
   const invalidateTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -91,9 +94,9 @@ export function OddsPage() {
   const consumeOdds = useNavStore((state) => state.consumeOdds);
   // Deep link from Make A Bet (player props, futures).
   useEffect(() => {
-    if (!oddsTarget) return;
-    if (oddsTarget.sport) setSport(oddsTarget.sport);
-    if (oddsTarget.tab && TABS.some((item) => item.value === oddsTarget.tab)) setTab(oddsTarget.tab as Tab);
+    if (!oddsTarget) { return; }
+    if (oddsTarget.sport) { setSport(oddsTarget.sport); }
+    if (oddsTarget.tab && TABS.some((item) => item.value === oddsTarget.tab)) { setTab(oddsTarget.tab as Tab); }
     consumeOdds();
   }, [oddsTarget, consumeOdds]);
 
@@ -127,33 +130,33 @@ export function OddsPage() {
 
   const games = useMemo(() => new Map<string, OddsGame>((data?.games ?? []).map((game) => [game.id, game])), [data]);
   const books = data?.books ?? [];
-  const rules = alerts.data?.rules ?? [];
+  const rules = useMemo(() => alerts.data?.rules ?? [], [alerts.data]);
   const rulesRef = useRef(rules);
-  rulesRef.current = rules;
+  useLayoutEffect(() => { rulesRef.current = rules; }, [rules]);
 
   const stream = useOddsStream(sport, {
     onUpdate: () => {
-      if (invalidateTimer.current) clearTimeout(invalidateTimer.current);
+      if (invalidateTimer.current) { clearTimeout(invalidateTimer.current); }
       invalidateTimer.current = setTimeout(() => {
-        for (const key of ["odds-board", "odds-movement", "odds-ev", "odds-arbitrage", "odds-props", "odds-history", "odds-game"]) void queryClient.invalidateQueries({ queryKey: [key] });
+        for (const key of ["odds-board", "odds-movement", "odds-ev", "odds-arbitrage", "odds-props", "odds-history", "odds-game"]) { void queryClient.invalidateQueries({ queryKey: [key] }); }
       }, 800);
     },
     onAlerts: (incoming) => {
       void queryClient.invalidateQueries({ queryKey: ["odds-alerts"] });
       const notify = incoming.filter((alert) => alert.severity === "high" || rulesRef.current.some((rule) => matchesRule(rule, alert)));
-      if (notify.length) setToasts((current) => [...notify.slice(0, 3), ...current].slice(0, 3));
+      if (notify.length) { setToasts((current) => [...notify.slice(0, 3), ...current].slice(0, 3)); }
     },
   });
 
-  useEffect(() => { if (!toasts.length) return; const timer = setTimeout(() => setToasts((current) => current.slice(0, -1)), 9000); return () => clearTimeout(timer); }, [toasts]);
-  useEffect(() => { if (!message) return; const timer = setTimeout(() => setMessage(""), 5000); return () => clearTimeout(timer); }, [message]);
-  useEffect(() => () => { if (invalidateTimer.current) clearTimeout(invalidateTimer.current); }, []);
+  useEffect(() => { if (!toasts.length) { return; } const timer = setTimeout(() => setToasts((current) => current.slice(0, -1)), 9000); return () => clearTimeout(timer); }, [toasts]);
+  useEffect(() => { if (!message) { return; } const timer = setTimeout(() => setMessage(""), 5000); return () => clearTimeout(timer); }, [message]);
+  useEffect(() => () => { if (invalidateTimer.current) { clearTimeout(invalidateTimer.current); } }, []);
 
   async function refresh() {
     setRefreshing(true);
     try {
       await api.oddsRefresh(sport);
-      for (const key of ["odds-board", "odds-movement", "odds-ev", "odds-arbitrage", "odds-props", "odds-alerts"]) await queryClient.invalidateQueries({ queryKey: [key] });
+      for (const key of ["odds-board", "odds-movement", "odds-ev", "odds-arbitrage", "odds-props", "odds-alerts"]) { await queryClient.invalidateQueries({ queryKey: [key] }); }
       setMessage("Odds refreshed from the provider.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Refresh failed");
@@ -182,9 +185,9 @@ export function OddsPage() {
 
 
   function pickSearch(result: SearchResult) {
-    if (result.sport && result.sport !== sport) setSport(result.sport);
+    if (result.sport && result.sport !== sport) { setSport(result.sport); }
     setSearch("");
-    if (result.kind === "game" || result.kind === "team") { if (result.gameId) setGameFor(result.gameId); return; }
+    if (result.kind === "game" || result.kind === "team") { if (result.gameId) { setGameFor(result.gameId); } return; }
     if (result.kind === "player" || result.kind === "prop") {
       setTab("props");
       setPropFilters({ ...EMPTY_PROP_FILTERS, player: result.kind === "player" ? result.label : result.label.split(" ").slice(0, 2).join(" "), market: result.market ?? "", gameId: result.gameId ?? "" });
@@ -201,14 +204,14 @@ export function OddsPage() {
   }
 
   async function toggleFavoriteBook(book: SportsbookRow) {
-    if (book.id === null) return;
-    queryClient.setQueryData(["odds-sportsbooks"], (current: { mode: string; sportsbooks: SportsbookRow[] } | undefined) => current ? { ...current, sportsbooks: current.sportsbooks.map((item) => item.key === book.key ? { ...item, favorite: !book.favorite } : item) } : current);
+    if (book.id === null) { return; }
+    queryClient.setQueryData(["odds-sportsbooks"], (current: { mode: string; sportsbooks: Array<SportsbookRow> } | undefined) => current ? { ...current, sportsbooks: current.sportsbooks.map((item) => item.key === book.key ? { ...item, favorite: !book.favorite } : item) } : current);
     try { await api.favorite(book.id, !book.favorite); } catch (error) { setMessage(error instanceof Error ? error.message : "Could not update favorite"); }
     void queryClient.invalidateQueries({ queryKey: ["odds-sportsbooks"] });
   }
 
   async function toggleFavorite(favorite: OddsFavorite, enabled: boolean) {
-    queryClient.setQueryData(["odds-favorites"], (current: { favorites: OddsFavorite[] } | undefined) => ({
+    queryClient.setQueryData(["odds-favorites"], (current: { favorites: Array<OddsFavorite> } | undefined) => ({
       favorites: enabled ? [favorite, ...(current?.favorites ?? [])] : (current?.favorites ?? []).filter((item) => !(item.kind === favorite.kind && item.itemKey === favorite.itemKey)),
     }));
     try { await api.setOddsFavorite(favorite, enabled); } catch (error) { setMessage(error instanceof Error ? error.message : "Could not update favorite"); }
@@ -308,8 +311,8 @@ export function OddsPage() {
               onToggle={(rule) => void api.updateAlertRule(rule.id, !rule.active).then(() => queryClient.invalidateQueries({ queryKey: ["odds-alerts"] })).catch((error: unknown) => setMessage(error instanceof Error ? error.message : "Could not update rule"))}
               onDelete={(rule) => void api.deleteAlertRule(rule.id).then(() => queryClient.invalidateQueries({ queryKey: ["odds-alerts"] })).catch((error: unknown) => setMessage(error instanceof Error ? error.message : "Could not delete rule"))}
               onOpen={(alert) => {
-                if (alert.type.startsWith("injury")) { if (games.has(alert.gameId)) setGameFor(alert.gameId); else setTab("injuries"); return; }
-                if (alert.sideId) openSelection(alert.sideId); else setGameFor(alert.gameId);
+                if (alert.type.startsWith("injury")) { if (games.has(alert.gameId)) { setGameFor(alert.gameId); } else { setTab("injuries"); } return; }
+                if (alert.sideId) { openSelection(alert.sideId); } else { setGameFor(alert.gameId); }
               }} />
           )}
           {tab === "clv" && <ClvTracker data={clv.data} loading={clv.isLoading} />}

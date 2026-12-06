@@ -9,7 +9,7 @@ import { useRealtime } from "../../lib/useRealtime";
 import { EmptyState, inputClass, Panel } from "../stats/StatsUi";
 
 export const LIVE_EMOJI: Record<LiveReaction, string> = { fire: "🔥", money: "💰", shock: "😱", clap: "👏", cold: "🥶", lock: "🔒" };
-const REACTIONS = Object.keys(LIVE_EMOJI) as LiveReaction[];
+const REACTIONS = Object.keys(LIVE_EMOJI) as Array<LiveReaction>;
 const chatKey = (league: League, gameId: string) => ["game-chat", league, gameId];
 
 const BET_STYLE: Record<LiveBet["status"], string> = { hit: "text-lime", winning: "text-lime", losing: "text-rose-400", busted: "text-rose-400", unknown: "text-muted" };
@@ -24,7 +24,7 @@ export function PlayReactions({ league, gameId, playId }: { league: League; game
   const mine = new Set((data?.mine ?? []).filter((item) => item.playId === playId).map((item) => item.reaction));
   return (
     <span className="ml-2 inline-flex gap-0.5">
-      {(["fire", "shock", "clap"] as LiveReaction[]).map((reaction) => (
+      {(["fire", "shock", "clap"] as Array<LiveReaction>).map((reaction) => (
         <button key={reaction} type="button" disabled={mine.has(reaction)} onClick={() => void api.reactLive(league, gameId, reaction, playId).then(() => queryClient.invalidateQueries({ queryKey: chatKey(league, gameId) }))}
           className={`rounded-sm px-1 text-[10px] ${mine.has(reaction) ? "bg-lime/10" : "opacity-60 hover:opacity-100"}`} aria-label={`React ${reaction} to this play`}>
           {LIVE_EMOJI[reaction]}{counts[reaction] ? <span className="ml-0.5 tabular-nums text-muted">{counts[reaction]}</span> : null}
@@ -63,22 +63,22 @@ export function LiveGameChat({ league, gameId, live }: { league: League; gameId:
   useEffect(() => { listRef.current?.scrollTo({ top: listRef.current.scrollHeight }); }, [chat.data?.messages.length]);
   async function send(event: FormEvent) {
     event.preventDefault();
-    if (!draft.trim()) return;
+    if (!draft.trim()) { return; }
     try {
       const { message } = await api.sendChat(league, gameId, draft.trim());
       setDraft("");
       setError("");
       update((current) => ({ ...current, messages: [...current.messages.filter((item) => item.id !== message.id), message] }));
-    } catch (issue) {
-      setError(issue instanceof Error ? issue.message : "Could not send");
+    } catch (error_) {
+      setError(error_ instanceof Error ? error_.message : "Could not send");
     }
   }
   async function react(reaction: LiveReaction) {
     try {
       const result = await api.reactLive(league, gameId, reaction);
-      if (result.added) update((current) => ({ ...current, mine: [...current.mine, { playId: null, reaction }] }));
-    } catch (issue) {
-      setError(issue instanceof Error ? issue.message : "Could not react");
+      if (result.added) { update((current) => ({ ...current, mine: [...current.mine, { playId: null, reaction }] })); }
+    } catch (error_) {
+      setError(error_ instanceof Error ? error_.message : "Could not react");
     }
   }
   const data = chat.data;

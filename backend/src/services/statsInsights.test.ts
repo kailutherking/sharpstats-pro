@@ -1,12 +1,13 @@
 import type { ProviderGame } from "../providers/espnStats";
 import { buildPropMetrics, buildSplits, defaultLine, formatStat, generateInsights, generateTeamInsights, hitRate } from "./statsInsights";
+import type { TeamGameLike } from "./statsInsights";
 import { LEAGUE_DEFINITIONS } from "./statsMetrics";
 import { windowGames } from "./stats.service";
 
 function game(index: number, values: Record<string, number>, home = index % 2 === 0, opponent = "BOS"): ProviderGame {
   return {
     eventId: String(1000 - index),
-    date: new Date(Date.UTC(2026, 10, 7) - index * 2 * 86400000).toISOString(),
+    date: new Date(Date.UTC(2026, 10, 7) - index * 2 * 86_400_000).toISOString(),
     week: null,
     home,
     opponentId: opponent,
@@ -20,7 +21,7 @@ function game(index: number, values: Record<string, number>, home = index % 2 ==
   };
 }
 
-const nbaProps = LEAGUE_DEFINITIONS.nba.groups[0]!.props;
+const nbaProps = LEAGUE_DEFINITIONS.nba.groups[0].props;
 // Most recent first: 8 of the last 10 games reach 25 points.
 const points = [31, 28, 26, 22, 30, 27, 25, 19, 29, 26, 18, 20];
 const games = points.map((value, index) => game(index, { points: value, totalRebounds: 5, assists: 4, threePointFieldGoalsMade: 2, steals: 1, blocks: 0 }));
@@ -69,7 +70,7 @@ describe("stats insight engine", () => {
   it("splits home, away and opponent averages", () => {
     const splits = buildSplits([game(0, { points: 30 }, true, "NYK"), game(1, { points: 20 }, false, "NYK"), game(2, { points: 10 }, false, "MIA")], nbaProps);
     expect(splits.homeAway[0]).toMatchObject({ label: "Home", games: 1 });
-    expect(splits.homeAway[1]!.averages.points).toBe(15);
+    expect(splits.homeAway[1].averages.points).toBe(15);
     expect(splits.opponents[0]).toMatchObject({ label: "NYK", games: 2 });
   });
 
@@ -77,13 +78,13 @@ describe("stats insight engine", () => {
     expect(windowGames(games, "last10")).toHaveLength(10);
     // Games are two days apart; 20 days after the latest game, only the six played in the
     // previous 10 days fall inside the 30-day window.
-    const now = Date.parse(games[0]!.date) + 20 * 86400000;
+    const now = Date.parse(games[0].date) + 20 * 86_400_000;
     expect(windowGames(games, "last30", now)).toHaveLength(6);
     expect(windowGames(games, "season")).toHaveLength(games.length);
   });
 
   it("summarizes team form", () => {
-    const teamGames = Array.from({ length: 10 }, (_, index) => ({ date: "", home: index % 2 === 0, pointsFor: 110 + index, pointsAgainst: 100, result: (index < 7 ? "W" : "L") as "W" | "L" }));
+    const teamGames = Array.from({ length: 10 }, (_, index): TeamGameLike => ({ date: "", home: index % 2 === 0, pointsFor: 110 + index, pointsAgainst: 100, result: index < 7 ? "W" : "L" }));
     const headlines = generateTeamInsights("Hawks", "Points", teamGames, 112, 104).map((item) => item.headline);
     expect(headlines).toContain("Hawks have won 7 of their last 10 games.");
     expect(headlines).toContain("Hawks have won 7 straight.");

@@ -5,27 +5,27 @@ import { Avatar, CompareToggle, EmptyState, FavoriteButton, SortHeader, thClass 
 
 const PAGE_SIZE = 25;
 
-export function sortPlayers(players: PlayerRow[], key: string, direction: "asc" | "desc"): PlayerRow[] {
+export function sortPlayers(players: Array<PlayerRow>, key: string, direction: "asc" | "desc"): Array<PlayerRow> {
   return [...players].sort((a, b) => {
-    if (key === "name") return direction === "asc" ? a.name.localeCompare(b.name) : b.name.localeCompare(a.name);
+    if (key === "name") { return direction === "asc" ? a.name.localeCompare(b.name) : b.name.localeCompare(a.name); }
     const left = a.values[key];
     const right = b.values[key];
-    if (left === null || left === undefined) return 1;
-    if (right === null || right === undefined) return -1;
+    if (left === null || left === undefined) { return 1; }
+    if (right === null || right === undefined) { return -1; }
     return direction === "asc" ? left - right : right - left;
   });
 }
 
 export function PlayerStatsTable({ group, players, favorites, onFavorite, compare, onCompare, onPlayer, showSample, onSorted }: {
   group: PlayerGroup;
-  players: PlayerRow[];
+  players: Array<PlayerRow>;
   favorites: Set<string>;
   onFavorite: (player: PlayerRow) => void;
-  compare: string[];
+  compare: Array<string>;
   onCompare: (id: string) => void;
   onPlayer: (id: string) => void;
   showSample: boolean;
-  onSorted?: (rows: PlayerRow[]) => void;
+  onSorted?: (rows: Array<PlayerRow>) => void;
 }) {
   const primary = group.columns.find((column) => column.key === group.primary);
   const [sort, setSort] = useState<{ key: string; direction: "asc" | "desc" }>({ key: group.primary, direction: primary?.direction ?? "desc" });
@@ -35,7 +35,7 @@ export function PlayerStatsTable({ group, players, favorites, onFavorite, compar
   useEffect(() => { onSorted?.(rows); }, [rows, onSorted]);
   const toggleSort = (key: string, preferred: "asc" | "desc") => setSort((current) => current.key === key ? { key, direction: current.direction === "asc" ? "desc" : "asc" } : { key, direction: preferred });
 
-  if (!players.length) return <EmptyState>No players match the current search and filters.</EmptyState>;
+  if (!players.length) { return <EmptyState>No players match the current search and filters.</EmptyState>; }
   return (
     <>
       <div className="overflow-x-auto">

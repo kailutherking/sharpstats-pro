@@ -9,14 +9,14 @@ const toneStyles: Record<Insight["tone"], { box: string; icon: string }> = {
 };
 
 function InsightIcon({ insight }: { insight: Insight }) {
-  if (insight.id.endsWith("-streak") || insight.id === "team-streak") return <Flame size={15} />;
-  if (insight.tone === "positive") return <TrendingUp size={15} />;
-  if (insight.tone === "negative") return <TrendingDown size={15} />;
+  if (insight.id.endsWith("-streak") || insight.id === "team-streak") { return <Flame size={15} />; }
+  if (insight.tone === "positive") { return <TrendingUp size={15} />; }
+  if (insight.tone === "negative") { return <TrendingDown size={15} />; }
   return <Minus size={15} />;
 }
 
 /** Plain-language notes generated on the server from game logs and splits. */
-export function BettingInsightsPanel({ insights, subtitle = "Generated from game logs, hit rates and splits" }: { insights: Insight[]; subtitle?: string }) {
+export function BettingInsightsPanel({ insights, subtitle = "Generated from game logs, hit rates and splits" }: { insights: Array<Insight>; subtitle?: string }) {
   return (
     <Panel
       title="Betting insights"

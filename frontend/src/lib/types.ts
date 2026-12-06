@@ -68,12 +68,12 @@ export interface BestGroup { name: string; profit_loss: number; decisions: numbe
 export type BetSource = "manual" | "simulated";
 
 export interface Performance {
-  bySport: GroupMetric[];
-  byBook: GroupMetric[];
-  byType: GroupMetric[];
-  byLeague: GroupMetric[];
-  monthly: { month: string; profit_loss: string }[];
-  daily: { day: string; profit_loss: string }[];
+  bySport: Array<GroupMetric>;
+  byBook: Array<GroupMetric>;
+  byType: Array<GroupMetric>;
+  byLeague: Array<GroupMetric>;
+  monthly: Array<{ month: string; profit_loss: string }>;
+  daily: Array<{ day: string; profit_loss: string }>;
 }
 
 export interface GroupMetric {
@@ -114,15 +114,15 @@ export interface ResearchData {
   sport: string;
   includeProps: boolean;
   lineCount: number;
-  quotes: ResearchQuote[];
-  lines: ResearchQuote[];
-  arbitrage: {
+  quotes: Array<ResearchQuote>;
+  lines: Array<ResearchQuote>;
+  arbitrage: Array<{
     event: string;
     market: string;
     point: number | null;
     overround: number;
-    legs: { outcome: string; sportsbook: string; odds: number; stakeFraction: number }[];
-  }[];
+    legs: Array<{ outcome: string; sportsbook: string; odds: number; stakeFraction: number }>;
+  }>;
   model: {
     algorithm: string;
     status: "trained" | "insufficient_history";

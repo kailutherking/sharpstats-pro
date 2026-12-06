@@ -19,8 +19,8 @@ export function SharePickModal({ bet, onClose, onShared }: { bet: Bet; onClose: 
       await api.sharePick(bet.id, body.trim(), visibility);
       onShared();
       onClose();
-    } catch (issue) {
-      setError(issue instanceof Error ? issue.message : "Could not share this pick");
+    } catch (error_) {
+      setError(error_ instanceof Error ? error_.message : "Could not share this pick");
     } finally {
       setBusy(false);
     }

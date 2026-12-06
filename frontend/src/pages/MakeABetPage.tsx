@@ -24,7 +24,7 @@ const MARKETS = [
 ] as const;
 
 /** Wager history row (all wagers are simulated and graded automatically). */
-export function BetTable({ bets, shared, onShare, empty = "No bets placed yet." }: { bets: Bet[]; shared?: Record<string, number>; onShare?: (bet: Bet) => void; empty?: string }) {
+export function BetTable({ bets, shared, onShare, empty = "No bets placed yet." }: { bets: Array<Bet>; shared?: Record<string, number>; onShare?: (bet: Bet) => void; empty?: string }) {
   return <div className="overflow-x-auto"><table className="w-full min-w-[600px] text-left"><thead><tr className="text-[9px] font-semibold tracking-wider text-[#738087]"><th className="px-5 py-3">MATCHUP</th><th className="px-3 py-3">ODDS</th><th className="px-3 py-3">STAKE</th><th className="px-3 py-3">RESULT</th><th className="px-5 py-3 text-right">P/L</th></tr></thead><tbody>
     {bets.length ? bets.map((bet) => <tr key={bet.id} className="border-t border-line/80 text-xs">
       <td className="px-5 py-3.5"><p className="font-medium text-white">{bet.team_player ? `${bet.team_player} · ` : ""}{bet.event}</p><p className="mt-1 text-[10px] text-muted">{bet.sport} · {bet.bet_type} · {bet.sportsbook}{shared?.[bet.id] ? <span className="ml-1.5 rounded-sm bg-lime/10 px-1 py-0.5 text-[9px] font-semibold text-lime">SHARED</span> : onShare && bet.result === "pending" ? <button type="button" onClick={() => onShare(bet)} className="ml-1.5 inline-flex items-center gap-0.5 rounded-sm border border-line px-1.5 py-0.5 text-[9px] font-semibold text-lime hover:bg-white/4"><Share2 size={9} />Share pick</button> : null}</p></td>
@@ -42,7 +42,7 @@ function ResultBadge({ result }: { result: string }) {
 }
 
 /** Game lines for one game: the best price per side, one tap to add to the slip. */
-function GameMarkets({ game, selections, sport, books }: { game: OddsGame; selections: Selection[]; sport: OddsSport; books: Parameters<typeof bookName>[0] }) {
+function GameMarkets({ game, selections, sport, books }: { game: OddsGame; selections: Array<Selection>; sport: OddsSport; books: Parameters<typeof bookName>[0] }) {
   const legs = useBetSlip((state) => state.legs);
   const add = useBetSlip((state) => state.add);
   const order = (selection: Selection) => selection.selection === game.awayTeam || selection.selection === "Over" ? 0 : 1;
@@ -54,10 +54,10 @@ function GameMarkets({ game, selections, sport, books }: { game: OddsGame; selec
         <p className="mb-1 text-[9px] font-semibold uppercase tracking-wider text-muted lg:hidden">{market.label}</p>
         <div className="grid grid-cols-2 gap-1.5">{sides.length ? sides.map((selection) => {
           const price = bestPrice(selection);
-          if (!price) return <span key={selection.id} className="rounded-lg border border-line px-2 py-2 text-center text-[10px] text-muted">—</span>;
+          if (!price) { return <span key={selection.id} className="rounded-lg border border-line px-2 py-2 text-center text-[10px] text-muted">—</span>; }
           const onSlip = legs.some((leg) => leg.key === selection.id);
           const line = price.point === null ? "" : market.type === "spread" ? `${price.point > 0 ? "+" : ""}${price.point} ` : `${selection.selection === "Over" ? "O" : "U"} ${price.point} `;
-          const who = market.type === "total" ? "" : (selection.selection === game.awayTeam ? game.awayAbbr : game.homeAbbr) ?? selection.selection.split(" ").slice(-1)[0];
+          const who = market.type === "total" ? "" : (selection.selection === game.awayTeam ? game.awayAbbr : game.homeAbbr) ?? selection.selection.split(" ").at(-1);
           return <button key={selection.id} type="button" onClick={() => add(slipLegFor(sport, selection, price, game.label, bookName(books, price.book)))} aria-pressed={onSlip}
             aria-label={`Add ${selection.selection}${price.point !== null ? ` ${price.point}` : ""} ${market.label} at ${american(price.american)} to the bet slip`}
             className={`rounded-lg border px-2 py-1.5 text-center transition ${onSlip ? "border-lime bg-lime/10" : "border-line bg-[#0c1114] hover:border-[#536048]"}`}>
@@ -70,7 +70,7 @@ function GameMarkets({ game, selections, sport, books }: { game: OddsGame; selec
   </li>;
 }
 
-export function MakeABetPage({ bets, search, setSearch }: { bets: Bet[]; search: string; setSearch: (value: string) => void }) {
+export function MakeABetPage({ bets, search, setSearch }: { bets: Array<Bet>; search: string; setSearch: (value: string) => void }) {
   const [sport, setSport] = useState<OddsSport>("nba");
   const [filter, setFilter] = useState("all");
   const [sharing, setSharing] = useState<Bet | null>(null);
@@ -108,13 +108,13 @@ export function MakeABetPage({ bets, search, setSearch }: { bets: Bet[]; search:
         {sport === "ncaab" && <button type="button" onClick={() => go("Odds screen", { odds: { tab: "board", sport: "ncaab" } })} className="rounded-lg border border-line px-3 py-1.5 text-muted hover:border-[#536048] hover:text-white">NCAA futures →</button>}
       </div>
       {data?.status.warning && <p className="border-b border-line bg-amber-950/20 px-5 py-2.5 text-[11px] text-amber-200">{data.status.warning}</p>}
-      {board.isLoading && !data ? <p className="px-5 py-10 text-center text-xs text-muted">Loading today's lines…</p>
+      {board.isLoading && !data ? <p className="px-5 py-10 text-center text-xs text-muted">Loading today&apos;s lines…</p>
         : board.error && !data ? <p className="px-5 py-10 text-center text-xs text-rose-300">{board.error instanceof Error ? board.error.message : "Lines are unavailable."} <button type="button" onClick={() => void board.refetch()} className="ml-1 underline">Retry</button></p>
         : games.length ? <>
           <div className="hidden grid-cols-[minmax(180px,1fr)_repeat(3,minmax(0,1fr))] gap-3 px-5 pt-3 text-[9px] font-semibold uppercase tracking-wider text-muted lg:grid"><span>Game</span>{MARKETS.map((market) => <span key={market.type}>{market.label}</span>)}</div>
           <ul className="divide-y divide-line">{games.map(({ game, selections }) => <GameMarkets key={game.id} game={game} selections={selections} sport={sport} books={data?.books ?? []} />)}</ul>
         </>
-        : <div className="px-5 py-10 text-center"><ReceiptText size={22} className="mx-auto text-muted" /><p className="mt-3 text-sm font-semibold">No {SPORTS.find((item) => item.value === sport)?.label} lines right now</p><p className="mt-1 text-xs text-muted">Sportsbooks haven't posted prices for upcoming games in this league. Try another league.</p></div>}
+        : <div className="px-5 py-10 text-center"><ReceiptText size={22} className="mx-auto text-muted" /><p className="mt-3 text-sm font-semibold">No {SPORTS.find((item) => item.value === sport)?.label} lines right now</p><p className="mt-1 text-xs text-muted">Sportsbooks haven&apos;t posted prices for upcoming games in this league. Try another league.</p></div>}
     </div>
 
     <SimWagers />

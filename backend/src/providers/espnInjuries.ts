@@ -3,11 +3,12 @@
  * type, body part, side, expected return and beat-writer notes) and athlete overview feeds
  * (latest player news). No API key required.
  */
-import { StatsProviderError, type League } from "./espnStats";
+import { StatsProviderError } from "./espnStats";
+import type { League } from "./espnStats";
 
 const SITE_API = (process.env.ESPN_SITE_API_URL ?? "https://site.api.espn.com").replace(/\/+$/, "");
 const WEB_API = (process.env.ESPN_WEB_API_URL ?? "https://site.web.api.espn.com").replace(/\/+$/, "");
-const TIMEOUT_MS = Number(process.env.STATS_PROVIDER_TIMEOUT_MS ?? 20000);
+const TIMEOUT_MS = Number(process.env.STATS_PROVIDER_TIMEOUT_MS ?? 20_000);
 const PATHS: Record<League, string> = { nba: "basketball/nba", nfl: "football/nfl", mlb: "baseball/mlb", nhl: "hockey/nhl", ncaab: "basketball/mens-college-basketball" };
 
 async function fetchJson<T>(url: string): Promise<T> {
@@ -17,13 +18,13 @@ async function fetchJson<T>(url: string): Promise<T> {
   } catch (error) {
     throw new StatsProviderError(`Injury provider unreachable: ${error instanceof Error ? error.message : "network error"}`);
   }
-  if (!response.ok) throw new StatsProviderError(`Injury provider request failed (${response.status})`, response.status);
+  if (!response.ok) { throw new StatsProviderError(`Injury provider request failed (${response.status})`, response.status); }
   return response.json() as Promise<T>;
 }
 
 type Json = Record<string, unknown>;
 const obj = (value: unknown): Json => (value && typeof value === "object" ? value as Json : {});
-const arr = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
+const arr = (value: unknown): Array<unknown> => (Array.isArray(value) ? value : []);
 const str = (value: unknown): string | null => (typeof value === "string" && value.trim() ? value.trim() : null);
 
 export const INJURY_STATUSES = [
@@ -37,17 +38,17 @@ export type InjuryStatus = typeof INJURY_STATUSES[number];
  */
 export function normalizeStatus(raw: string | null, typeName: string | null, comment: string): InjuryStatus {
   const text = `${raw ?? ""} ${typeName ?? ""}`.toLowerCase();
-  if (/suspen/.test(text)) return "Suspended";
-  if (/injured reserve|\bir\b|injured list|\d+-day il|\bil\b|_ir\b|reserve/.test(text)) return "Injured Reserve";
-  if (/inactive/.test(text)) return "Inactive";
-  if (/doubtful/.test(text)) return "Doubtful";
-  if (/probable/.test(text)) return "Probable";
+  if (/suspen/.test(text)) { return "Suspended"; }
+  if (/injured reserve|\bir\b|injured list|\d+-day il|\bil\b|_ir\b|reserve/.test(text)) { return "Injured Reserve"; }
+  if (/inactive/.test(text)) { return "Inactive"; }
+  if (/doubtful/.test(text)) { return "Doubtful"; }
+  if (/probable/.test(text)) { return "Probable"; }
   if (/questionable|day-to-day|day to day|daytoday/.test(text)) {
-    if (/game-time decision|game time decision|gametime decision/i.test(comment)) return "Game Time Decision";
+    if (/game-time decision|game time decision|gametime decision/i.test(comment)) { return "Game Time Decision"; }
     return /questionable/.test(text) ? "Questionable" : "Day-to-Day";
   }
-  if (/\bout\b|_out\b/.test(text)) return "Out";
-  if (/active/.test(text)) return "Active";
+  if (/\bout\b|_out\b/.test(text)) { return "Out"; }
+  if (/active/.test(text)) { return "Active"; }
   return "Questionable";
 }
 
@@ -85,7 +86,7 @@ export function normalizeInjury(league: League, team: Json, raw: Json): Provider
   const athleteTeam = obj(athlete.team);
   const link = arr(athlete.links).map(obj).map((item) => str(item.href) ?? "").find((href) => /\/id\/\d+/.test(href)) ?? "";
   const athleteId = /\/id\/(\d+)/.exec(link)?.[1] ?? str(athlete.id) ?? str(raw.id);
-  if (!athleteId) return null;
+  if (!athleteId) { return null; }
   const details = obj(raw.details);
   const type = obj(raw.type);
   const shortComment = str(raw.shortComment) ?? "";
@@ -103,7 +104,7 @@ export function normalizeInjury(league: League, team: Json, raw: Json): Provider
     teamId: str(athleteTeam.id) ?? str(team.id) ?? "",
     teamAbbr: str(athleteTeam.abbreviation) ?? "",
     teamName: str(athleteTeam.displayName) ?? str(team.displayName) ?? "",
-    teamNickname: str(athleteTeam.name) ?? (str(team.displayName) ?? "").split(" ").slice(-1)[0] ?? "",
+    teamNickname: str(athleteTeam.name) ?? (str(team.displayName) ?? "").split(" ").at(-1) ?? "",
     teamLogo: str(obj(arr(athleteTeam.logos)[0]).href),
     status: normalizeStatus(str(raw.status), str(type.description) ?? str(type.name), `${shortComment} ${longComment}`),
     providerStatus: str(raw.status) ?? str(type.description) ?? "",
@@ -119,8 +120,8 @@ export function normalizeInjury(league: League, team: Json, raw: Json): Provider
   };
 }
 
-export async function fetchLeagueInjuries(league: League): Promise<ProviderInjury[]> {
-  const payload = await fetchJson<{ injuries?: Json[] }>(`${SITE_API}/apis/site/v2/sports/${PATHS[league]}/injuries`);
+export async function fetchLeagueInjuries(league: League): Promise<Array<ProviderInjury>> {
+  const payload = await fetchJson<{ injuries?: Array<Json> }>(`${SITE_API}/apis/site/v2/sports/${PATHS[league]}/injuries`);
   return arr(payload.injuries).map(obj).flatMap((team) => arr(team.injuries).map(obj).map((raw) => normalizeInjury(league, team, raw)))
     .filter((injury): injury is ProviderInjury => Boolean(injury));
 }
@@ -128,9 +129,9 @@ export async function fetchLeagueInjuries(league: League): Promise<ProviderInjur
 export interface AthleteNews { headline: string; story: string | null; published: string | null; source: string }
 
 /** Latest player notes (Rotowire via ESPN) and news headlines for one athlete. */
-export async function fetchAthleteNews(league: League, athleteId: string): Promise<AthleteNews[]> {
+export async function fetchAthleteNews(league: League, athleteId: string): Promise<Array<AthleteNews>> {
   const payload = await fetchJson<Json>(`${WEB_API}/apis/common/v3/sports/${PATHS[league]}/athletes/${encodeURIComponent(athleteId)}/overview`);
-  const notes: AthleteNews[] = [];
+  const notes: Array<AthleteNews> = [];
   const rotowire = obj(payload.rotowire);
   const headline = str(rotowire.headline) ?? str(rotowire.description);
   if (headline) {
@@ -139,7 +140,7 @@ export async function fetchAthleteNews(league: League, athleteId: string): Promi
   }
   for (const article of arr(payload.news).map(obj).slice(0, 6)) {
     const title = str(article.headline);
-    if (!title) continue;
+    if (!title) { continue; }
     notes.push({ headline: title, story: str(article.description), published: str(article.published) ?? str(article.lastModified), source: str(article.type) === "Media" ? "ESPN video" : "ESPN" });
   }
   return notes;

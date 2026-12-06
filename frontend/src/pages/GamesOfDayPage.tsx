@@ -16,13 +16,13 @@ export function useGamesOfDay(preview = false) {
 }
 
 function emptyReason(data: LeagueGamesOfDay): string {
-  if (data.status === "unavailable") return "Data sources didn't respond. SharpStats will try again shortly.";
-  if (data.status === "no_games") return data.oddsSource ? "No games with posted odds in the next few days (off day or offseason)." : "Sportsbook odds for this league haven't loaded yet.";
-  if (data.gamesEvaluated === 0) return "Today's teams couldn't be matched to season statistics yet.";
+  if (data.status === "unavailable") { return "Data sources didn't respond. SharpStats will try again shortly."; }
+  if (data.status === "no_games") { return data.oddsSource ? "No games with posted odds in the next few days (off day or offseason)." : "Sportsbook odds for this league haven't loaded yet."; }
+  if (data.gamesEvaluated === 0) { return "Today's teams couldn't be matched to season statistics yet."; }
   return `${data.gamesEvaluated} game${data.gamesEvaluated === 1 ? "" : "s"} analyzed; no bet clears the model at current prices.`;
 }
 
-function LeagueSection({ data, retired }: { data: LeagueGamesOfDay; retired: string[] }) {
+function LeagueSection({ data, retired }: { data: LeagueGamesOfDay; retired: Array<string> }) {
   const [showInputs, setShowInputs] = useState(false);
   const bets = data.bestBets;
   const hasContent = data.gameOfDay || Object.values(bets).some(Boolean);
@@ -78,7 +78,7 @@ export function GamesOfDayPage() {
     </div>
     <div className="mb-5 flex flex-wrap gap-1.5">{[{ value: "all", label: "All leagues" }, ...(data?.leagues ?? []).map((item) => ({ value: item.league, label: item.league === "ncaab" ? "NCAAB" : item.label }))].map((option) => <button key={option.value} type="button" onClick={() => setLeague(option.value)} aria-pressed={league === option.value} className={`rounded-lg border px-3 py-1.5 text-xs font-semibold ${league === option.value ? "border-lime bg-lime/10 text-lime" : "border-line text-muted hover:text-white"}`}>{option.label}</button>)}</div>
     {message && <p className="mb-4 rounded-xl border border-rose-900/60 bg-rose-950/30 px-4 py-3 text-xs text-rose-300">{message}</p>}
-    {query.isLoading ? <div className="rounded-2xl border border-line bg-panel p-10 text-center text-sm text-muted">Analyzing today's slates… (the first load can take a minute while odds and stats load)</div>
+    {query.isLoading ? <div className="rounded-2xl border border-line bg-panel p-10 text-center text-sm text-muted">Analyzing today&apos;s slates… (the first load can take a minute while odds and stats load)</div>
       : query.error && !data ? <div className="rounded-2xl border border-line bg-panel p-10 text-center"><p className="text-sm font-semibold text-white">{NO_PICKS}</p><p className="mt-1 text-xs text-muted">{query.error instanceof Error ? query.error.message : "Games of the Day are unavailable."} <button type="button" onClick={() => void query.refetch()} className="underline">Retry</button></p></div>
       : leagues.map((item) => <LeagueSection key={item.league} data={item} retired={retired} />)}
     <p className="mt-2 text-[10px] leading-relaxed text-[#69757a]">How it works: a team-strength model (scoring margin shrunk for small samples, last-10 form, home/away splits, rest, injury impact) is blended with the no-vig market price, which carries most of the weight because sportsbook lines already price in news. Expected value uses the best available price. Ratings: ★★★★★ Elite, ★★★★ Strong, ★★★ Solid, ★★ Lean, ★ Pass. Research only, not financial advice. Bets placed from here use your Research Bankroll.</p>

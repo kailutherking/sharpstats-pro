@@ -15,7 +15,7 @@ const PRACTICE_TONE = { Full: "text-lime", Limited: "text-amber-300", "Did not p
 export function PlayerInjuryProfile({ league, row, onClose }: { league: League; row: InjuryRow; onClose: () => void }) {
   const query = useQuery({ queryKey: ["injury-player", league, row.athleteId], queryFn: () => api.injuryPlayer(league, row.athleteId) });
   useEffect(() => {
-    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") onClose(); };
+    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") { onClose(); } };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);

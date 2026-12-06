@@ -2,12 +2,13 @@ import type { NextFunction, Response } from "express";
 import { isInProgress } from "../providers/espnLive";
 import { rewardDay, track } from "../services/rewards.service";
 import { z } from "zod";
-import { LEAGUES, StatsProviderError, type League } from "../providers/espnStats";
+import { LEAGUES, StatsProviderError } from "../providers/espnStats";
+import type { League } from "../providers/espnStats";
 import type { ProfileRequest } from "../types";
 import { getLiveGame, getLivePlayer, listLiveGames } from "../services/liveGame.service";
 import { NotFoundError } from "../services/stats.service";
 
-const leagueSchema = z.enum(LEAGUES as [League, ...League[]]).default("nba");
+const leagueSchema = z.enum(LEAGUES).default("nba");
 const idSchema = z.string().regex(/^\d{1,14}$/, "Invalid ID");
 const playerQuery = z.object({
   league: leagueSchema,
@@ -40,7 +41,7 @@ function league(value: unknown, res: Response): League | null {
 
 export async function liveGames(req: ProfileRequest, res: Response, next: NextFunction) {
   const sport = league(req.query.league, res);
-  if (!sport) return;
+  if (!sport) { return; }
   try {
     res.json(await listLiveGames(sport, { force: req.query.refresh === "true" }));
   } catch (error) {
@@ -50,7 +51,7 @@ export async function liveGames(req: ProfileRequest, res: Response, next: NextFu
 
 export async function liveGame(req: ProfileRequest, res: Response, next: NextFunction) {
   const sport = league(req.query.league, res);
-  if (!sport) return;
+  if (!sport) { return; }
   const id = idSchema.safeParse(req.params.id);
   if (!id.success) {
     res.status(400).json({ error: "Invalid game ID" });

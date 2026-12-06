@@ -20,17 +20,17 @@ const NOTIFICATION_LABELS: Array<[NotificationType, string, string]> = [
   ["streak", "Research streak", "Research streak milestones"],
   ["achievement", "Badges", "New badges and level-ups"],
 ];
-const SPORTS: League[] = ["nba", "nfl", "mlb", "nhl", "ncaab"];
+const SPORTS: Array<League> = ["nba", "nfl", "mlb", "nhl", "ncaab"];
 
 /** Public profile (handle, bio, favorite sports, visibility) and notification switches. */
 export function SocialSettings() {
   const queryClient = useQueryClient();
   const me = useQuery({ queryKey: ["social-me"], queryFn: api.socialMe });
   const prefs = useQuery({ queryKey: ["notification-preferences"], queryFn: api.notificationPreferences });
-  const [form, setForm] = useState({ handle: "", bio: "", favoriteSports: [] as League[], isPublic: true });
+  const [form, setForm] = useState({ handle: "", bio: "", favoriteSports: [] as Array<League>, isPublic: true });
   const [message, setMessage] = useState("");
   useEffect(() => {
-    if (me.data) setForm({ handle: me.data.handle, bio: me.data.bio, favoriteSports: me.data.favoriteSports, isPublic: me.data.isPublic });
+    if (me.data) { setForm({ handle: me.data.handle, bio: me.data.bio, favoriteSports: me.data.favoriteSports, isPublic: me.data.isPublic }); }
   }, [me.data]);
   async function save() {
     try {

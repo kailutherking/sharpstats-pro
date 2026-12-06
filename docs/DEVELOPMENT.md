@@ -2,50 +2,64 @@
 
 ## Local setup
 
-1. Install Node.js 20+ and PostgreSQL 15+.
-2. Copy `.env.example` to `.env`.
-3. Create the database named by `DATABASE_URL`.
-4. Run `npm ci`.
-5. Run `npm run db:migrate --workspace backend` (baseline `schema.sql` plus pending migrations), then apply `backend/src/db/seed.sql`. The API also applies the schema and pending migrations during startup.
-6. Run `npm run prisma:generate --workspace backend`.
-7. Run `npm run dev`.
-
-There's no sign-in: the app opens on the dashboard, and each browser gets an anonymous profile on its first request (see `middleware/profile.ts` and `frontend/src/lib/device.ts`). To start over, use Reset Application Data in the profile menu, or clear the site's localStorage.
+Use the [Docker quick start](../README.md#start-with-docker) for a local instance or [start without Docker](../README.md#start-without-docker) for source development with Vite and the API watcher. See [Deployments](./LEARN.md#deployments) for the roles of each service.
 
 ## Access from a phone on the LAN
 
-Leave `VITE_API_URL` unset for local and LAN development. The frontend then calls the API on the same host it was opened from (`http://<that host>:4000/api`), so it works on `localhost` and on whatever LAN IP the router assigns. Pinning an IP in `frontend/.env.local` breaks sign-in as soon as the address changes. Start Vite with `npm run dev --workspace frontend -- --host 0.0.0.0 --port 5175` and open `http://<computer-LAN-IP>:5175` on the phone. The API's CORS allowlist ([`backend/src/middleware/cors.ts`](../backend/src/middleware/cors.ts)) accepts `http://localhost` and `http://127.0.0.1` on any port and the LAN origins on ports 5173, 5175 and 5177; add other origins to `CLIENT_ORIGIN` (comma-separated). Set `VITE_API_URL` only when the API is on a different host, as in production.
+1. Run the API as in the [local quick start](../README.md#start-without-docker).
+2. Leave [`VITE_API_URL`](./CONFIGURATION.md#vite_api_url) unset in the frontend environment.
+3. Add your computer's exact frontend origin, such as `http://192.168.1.25:5175`, to [`CLIENT_ORIGIN`](./CONFIGURATION.md#client_origin) in `.env` and restart the API.
+4. Start Vite with the following command.
+
+```sh
+npm run dev --workspace frontend -- --host 0.0.0.0 --port 5175
+```
+
+Open that origin on a phone connected to the same network. The phone must be able to reach both the Vite port and the API [`PORT`](./CONFIGURATION.md#port).
 
 ## Architecture
 
-- Games of the Day: `services/gamesOfDay.service.ts` (slate selection, team matching, candidates, reasons, best bets, 15-minute cache), `services/projectionEngine.ts` (team strength, projections, slate calibration, market blend, prop projection) and `services/betRankingEngine.ts` (EV, edge, confidence, risk, stars); route `routes/gamesOfDay.routes.ts`, controller `controllers/gamesOfDay.controller.ts`; UI `pages/GamesOfDayPage.tsx` and `components/gotd/`. The engines are pure and unit-tested; tune `LEAGUE_PARAMS` (home advantage, shrinkage, sigmas, model weight) there.
-- Simulated bankroll economy: `backend/src/services/rewards.service.ts` holds the reward rules, daily caps and missions (`REWARD_RULES`, `MISSIONS`). Rewards are recorded server-side by the research routes (`rewardOn(...)` middleware or `track(...)` in controllers) after a successful response, in a transaction holding a per-user advisory lock, into `bankroll_rewards` (unique per user, kind, day and item). The balance is `starting_bankroll ($500) + SUM(bets.profit_loss) + SUM(bankroll_rewards.amount)` (`syncBankroll` in `services/bets.ts`). Analytics read the `counted_bets` view, which leaves out cancelled simulated wagers. To add a rewarded activity, add a `RewardKind` and rule, then call `rewardOn` on the route that serves the data.
-- React Query owns cached remote data; Zustand holds the bet slip and cross-page navigation targets. Pages are real paths (`/overview`, `/bets`, …); the frontend's nginx and `vercel.json` fall back to `index.html`.
-- The Express API validates JSON at the boundary with Zod. There are no accounts: `requireProfile` resolves (or creates) the anonymous profile for the `X-SharpStats-Device` header and sets `req.user`; only a SHA-256 hash of the device ID is stored (`users.device_hash`).
-- Prisma 7 models the relational schema and manages user/refresh-token workflows through the PostgreSQL driver adapter. PostgreSQL parameterized SQL remains in high-volume analytical aggregates and atomic bet/bankroll transactions.
-- `backend/prisma.config.ts` loads the database URL for Prisma CLI commands; the generated client lives in `backend/src/generated/prisma`.
-- `backend/src/db/schema.sql` is the idempotent baseline schema. New database changes go in numbered migrations under `backend/src/db/migrations/` (`NNN_description.sql`). They are applied once, in order, inside a transaction, recorded in `schema_migrations` with a checksum, and guarded by an advisory lock. Never edit an applied migration; add a new one. Keep `backend/prisma/schema.prisma` aligned with both.
-- Odds platform: providers in `backend/src/providers/theOddsApi.ts` (multi-book, quota-aware, rejects unsupported markets once) and `providers/espnOdds.ts` (keyless DraftKings fallback). The book and market registry is `services/oddsCatalog.ts`; to add a sportsbook, append a `BookDef` or set `ODDS_EXTRA_BOOKS="key|Name|kind"`. Pricing math lives in `services/evCalculator.service.ts`, grouping/no-vig/arbitrage in `services/oddsAggregator.service.ts`, movement/steam in `services/lineMovement.service.ts`, arbitrage history in `services/arbitrage.service.ts`, alerts in `services/oddsAlerts.service.ts`, prop hit rates in `services/propResearch.service.ts`, the SSE hub in `services/oddsStream.ts`, and orchestration, scheduler and caching in `services/odds.service.ts`. Routes: `routes/odds.routes.ts` and `controllers/odds.controller.ts`. UI: `frontend/src/pages/OddsPage.tsx` and `frontend/src/components/odds/`.
-- Stats research center: `backend/src/providers/espnStats.ts` (ESPN/MLB Stats API adapters and normalizers), `services/statsMetrics.ts` (per-league stat, leader, prop and team-metric definitions), `services/statsInsights.ts` (hit rates, splits and insight engine; pure and unit-tested), `services/statsCache.ts` (memory plus `stats_cache` table, stale fallback), and `services/stats.service.ts` (league datasets, form windows, profiles, favorites, 15-minute scheduler). Routes are in `routes/stats.routes.ts` and `controllers/stats.controller.ts`; the UI is `frontend/src/pages/StatsPage.tsx` and `frontend/src/components/stats/`. To add a stat, add a `MetricDef` in `statsMetrics.ts` and reference it from a group's `columns` or `leaders`.
-- Provider keys are server-side only. There is no sample data: every figure is provider data or the profile's own activity.
+| Area | Source |
+| --- | --- |
+| Frontend navigation and URLs | [App.tsx](../frontend/src/App.tsx). React Query caches remote data. Zustand holds the bet slip and cross-page navigation targets. |
+| API routing and request errors | [app.ts](../backend/src/app.ts) mounts the routers. [errors.ts](../backend/src/middleware/errors.ts) handles validation and unexpected errors. |
+| Anonymous profiles | [device.ts](../frontend/src/lib/device.ts) retains the browser ID. [profile.ts](../backend/src/middleware/profile.ts) resolves it to a database profile. |
+| Research credits and bankroll | [rewards.service.ts](../backend/src/services/rewards.service.ts) defines the reward rules and daily objectives. [bets.ts](../backend/src/services/bets.ts) synchronizes the bankroll. |
+| Odds and sportsbook pricing | [odds.service.ts](../backend/src/services/odds.service.ts) orchestrates fetching, refreshes, and caching. [oddsCatalog.ts](../backend/src/services/oddsCatalog.ts) defines books and markets. |
+| Stats research | [espnStats.ts](../backend/src/providers/espnStats.ts) normalizes provider data. [statsMetrics.ts](../backend/src/services/statsMetrics.ts) defines displayed metrics. |
+| Games of the Day | [gamesOfDay.service.ts](../backend/src/services/gamesOfDay.service.ts) selects the slate and calls the [projection](../backend/src/services/projectionEngine.ts) and [ranking](../backend/src/services/betRankingEngine.ts) engines. |
+| Database | [schema.sql](../backend/src/db/schema.sql), [numbered SQL migrations](../backend/src/db/migrations), and the [Prisma schema](../backend/prisma/schema.prisma). |
+
+Add database changes as new numbered SQL migrations and keep the Prisma schema aligned. The [migration runner](../backend/src/db/migrate.ts) records checksums for applied migrations. To apply the baseline and pending migrations without starting the API, run `npm run db:migrate --workspace backend`. The CI database also loads [seed.sql](../backend/src/db/seed.sql).
 
 ## Verification
 
+Run these commands from the root after `npm ci`, with a disposable PostgreSQL database configured for the API tests.
+
 ```sh
 npm run prisma:generate --workspace backend
-npm test
+npm run lint
 npm run typecheck
+env -u TRUST_PROXY npm test
 npm run build
 npm audit --audit-level=high
 ```
 
-Tests cover calculation services, API health, device-profile and rate-limit boundaries, and a React component. Add regression tests for new routes and result calculations.
+Run `python3 scripts/check-docs.py` to check documentation links, published anchors, configuration and endpoint coverage, and shell example syntax. Use `--update-urls` to record new pages or headings. Retain an anchor or add an alias when moving a section. CI also runs the [HTTP API quick start](./API.md#quick-start) against the built API.
+
+### Lint
+
+[`npm run lint`](../package.json) runs type-aware Oxlint with the Cloudflare preset first. Warnings fail the check. [`oxlint.config.mts`](../oxlint.config.mts) holds shared rules and file-scoped overrides for the backend, frontend, and tooling. Generate the Prisma client before running lint on a fresh checkout so the type-aware rules can resolve it.
+
+[`eslint.config.mjs`](../eslint.config.mjs) enables one fallback rule, `no-octal`, for `.cjs` files. Oxlint accepts legacy octal literals in sloppy-mode CommonJS. Run `npm run lint:eslint` to check the fallback alone. Keep general lint rules in the Oxlint config.
+
+### Build targets
+
+The [Vite build](../frontend/vite.config.ts) and [frontend TypeScript config](../frontend/tsconfig.json) target ES2022. The [backend TypeScript config](../backend/tsconfig.json) uses Node16 module resolution and the workspace builds a CommonJS server.
 
 ## Feature release checklist
 
-1. Add implementation and tests.
-2. Update `CHANGELOG.md` and the relevant README/API docs.
-3. Update root and workspace package versions using SemVer.
-4. Add a dated entry to `RELEASE_NOTES.md`.
-5. Run test, typecheck, build, and dependency audit.
-6. Use a suggested commit title such as `feat(market): add multi-book EV scanner`.
+1. Update the applicable guide or reference and add a changelog entry.
+2. Set the intended version in the root and workspace package manifests and lockfile. Record the release in [RELEASE_NOTES.md](../RELEASE_NOTES.md).
+3. Run [verification](#verification).
+4. Follow the [tag workflow](./DEPLOYMENT.md#releases) after the release changes reach `main`.

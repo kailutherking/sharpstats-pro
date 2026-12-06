@@ -5,7 +5,7 @@ dotenv.config({ path: process.env.ENV_FILE ?? "../.env" });
 
 /** `npm run db:migrate`: applies the baseline schema, then pending migrations. */
 async function main(): Promise<void> {
-  const [{ pool }, { runMigrations }] = await Promise.all([import("./pool"), import("./migrate")]);
+  const [{ pool }, { runMigrations }] = await Promise.all([import("./pool.js"), import("./migrate.js")]);
   try {
     await pool.query(await readFile(path.join(process.cwd(), "src", "db", "schema.sql"), "utf8"));
     const applied = await runMigrations(pool);

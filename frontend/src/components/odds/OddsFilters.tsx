@@ -32,7 +32,7 @@ function Toggle({ label, active, onChange }: { label: string; active: boolean; o
   );
 }
 
-export function OddsFilters({ value, onChange, markets, books, keyless }: { value: OddsFilterState; onChange: (value: OddsFilterState) => void; markets: MarketInfo[]; books: BookInfo[]; keyless: boolean }) {
+export function OddsFilters({ value, onChange, markets, books, keyless }: { value: OddsFilterState; onChange: (value: OddsFilterState) => void; markets: Array<MarketInfo>; books: Array<BookInfo>; keyless: boolean }) {
   const set = (patch: Partial<OddsFilterState>) => onChange({ ...value, ...patch });
   const categoryMarkets = markets.filter((market) => value.category === "all" || market.category === value.category);
   const activeCount = [value.market, value.book, value.date, value.evOnly, value.arbOnly, value.live, value.pregame, value.category !== "game"].filter(Boolean).length;

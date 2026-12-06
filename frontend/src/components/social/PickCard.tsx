@@ -24,13 +24,13 @@ function Comments({ postId }: { postId: number }) {
   const query = useQuery({ queryKey: ["comments", postId], queryFn: () => api.comments(postId) });
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (!draft.trim()) return;
+    if (!draft.trim()) { return; }
     try {
       await api.addComment(postId, draft.trim());
       setDraft("");
       await queryClient.invalidateQueries({ queryKey: ["comments", postId] });
-    } catch (issue) {
-      setError(issue instanceof Error ? issue.message : "Could not comment");
+    } catch (error_) {
+      setError(error_ instanceof Error ? error_.message : "Could not comment");
     }
   }
   return (
@@ -62,7 +62,7 @@ export function PickCard({ post, onProfile, onTail, onChanged }: { post: PostVie
       const { post: next } = await api.react(current.id, reaction, enabled);
       setCurrent(next);
       onChanged?.(next);
-      if (reaction === "tail" && enabled && onTail && pick?.result === "pending") onTail(next);
+      if (reaction === "tail" && enabled && onTail && pick?.result === "pending") { onTail(next); }
     } catch (error) {
       setNote(error instanceof Error ? error.message : "Could not react");
     }
@@ -70,7 +70,7 @@ export function PickCard({ post, onProfile, onTail, onChanged }: { post: PostVie
   async function share() {
     const text = pick ? `${current.author.name} on SharpStats: ${pick.selection ?? ""}${pick.line !== null ? ` ${pick.line}` : ""} @ ${pick.odds?.toFixed(2)} (${pick.event ?? ""})` : `${current.author.name} on SharpStats: ${current.body}`;
     try {
-      if (navigator.share) await navigator.share({ text });
+      if (navigator.share) { await navigator.share({ text }); }
       else { await navigator.clipboard.writeText(text); setNote("Copied to clipboard."); }
     } catch { /* share sheet dismissed */ }
   }

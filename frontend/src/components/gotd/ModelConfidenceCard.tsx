@@ -15,6 +15,6 @@ export function ModelConfidenceCard({ pick }: { pick: BetPick }) {
       <div><div className="flex justify-between"><span>Confidence</span><span className="font-semibold text-white">{pick.confidence}/100</span></div>{bar(pick.confidence, "bg-lime")}</div>
       <div><div className="flex justify-between"><span>Risk</span><span className="font-semibold text-white">{pick.risk}/100</span></div>{bar(pick.risk, pick.risk >= 60 ? "bg-rose-400" : pick.risk >= 40 ? "bg-amber-300" : "bg-sky-300")}</div>
     </div>
-    <p className="mt-3 text-[10px] leading-relaxed text-muted">Stat model {pctText(pick.modelProbability)}{pick.marketProbability !== null ? ` · no-vig market ${pctText(pick.marketProbability)}` : ""} · blended {pctText(pick.winProbability)}. Confidence rates how well the evidence agrees; it isn't a win probability.</p>
+    <p className="mt-3 text-[10px] leading-relaxed text-muted">Stat model {pctText(pick.modelProbability)}{pick.marketProbability !== null ? ` · no-vig market ${pctText(pick.marketProbability)}` : ""} · blended {pctText(pick.winProbability)}. Confidence rates how well the evidence agrees; it isn&apos;t a win probability.</p>
   </div>;
 }

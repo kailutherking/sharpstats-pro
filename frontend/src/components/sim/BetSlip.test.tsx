@@ -1,14 +1,15 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { api } from "../../lib/api";
 import { useBetSlip } from "../../lib/betSlipStore";
 import type { SlipQuote } from "../../lib/simTypes";
 import { BetSlip, riskLevel } from "./BetSlip";
 
-const quoteSlip = jest.fn();
-const placeSlip = jest.fn();
+const quoteSlip = jest.fn<ReturnType<typeof api.quoteSlip>, Parameters<typeof api.quoteSlip>>();
+const placeSlip = jest.fn<ReturnType<typeof api.placeSlip>, Parameters<typeof api.placeSlip>>();
 jest.mock("../../lib/api", () => ({ api: {
-  quoteSlip: (...args: unknown[]) => quoteSlip(...args),
-  placeSlip: (...args: unknown[]) => placeSlip(...args),
+  quoteSlip: (...args: Parameters<typeof api.quoteSlip>) => quoteSlip(...args),
+  placeSlip: (...args: Parameters<typeof api.placeSlip>) => placeSlip(...args),
   openBets: () => Promise.resolve({ wagers: [], bankroll: { startingBankroll: 1000, currentBankroll: 1000, unitSize: 25, exposure: 0, available: 1000, pendingBets: 0, potentialPayout: 0, riskPct: 0, exposureUnits: 0 } }),
 } }));
 
@@ -42,7 +43,7 @@ describe("BetSlip", () => {
   });
 
   it("reviews the payout and places a bet", async () => {
-    quoteSlip.mockImplementation((slip: { legs: Array<{ stake?: number }> }) => Promise.resolve(quote(-110, slip.legs[0]?.stake ?? 0)));
+    quoteSlip.mockImplementation((slip) => Promise.resolve(quote(-110, slip.legs[0]?.stake ?? 0)));
     placeSlip.mockResolvedValue({ slipId: "1", wagerIds: ["1"], quote: quote(-110, 25), bankroll: { ...bankroll, available: 975, exposure: 25 } });
     useBetSlip.getState().add(leg);
     renderSlip();
@@ -77,6 +78,6 @@ describe("BetSlip", () => {
     expect(await screen.findByText("Price moved to -120.", {}, { timeout: 3000 })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Place bet/ })).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "Accept new odds" }));
-    expect(useBetSlip.getState().legs[0]!.american).toBe(-120);
+    expect(useBetSlip.getState().legs[0].american).toBe(-120);
   });
 });

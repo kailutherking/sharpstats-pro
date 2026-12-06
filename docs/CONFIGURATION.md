@@ -1,0 +1,215 @@
+# Configuration reference
+
+Set backend variables in the project-root `.env` for local development or in the runtime environment for a hosted API. The [environment template](../.env.example) shows common local values. Keep keys in the backend environment and outside Git. [Deployments](./LEARN.md#deployments) describes when each service reads its settings.
+
+## Runtime and database
+
+### `DATABASE_URL`
+
+PostgreSQL connection URL for the API, migration CLI, and Prisma. Set it explicitly. The local template uses the `sharpstats` database and credentials. [Docker Compose](./DEPLOYMENT.md#docker-compose) supplies a URL on the Compose network.
+
+### `ENV_FILE`
+
+Path to a dotenv file for the backend server, migration CLI, and Prisma CLI. Defaults to `../.env` relative to the backend process's working directory. Set it in the process environment before startup to load another file.
+
+### `NODE_ENV`
+
+Backend runtime mode. The SQL pool enables TLS when this equals `production`, and Prisma logs warnings in `development`. The backend image sets `production`; Compose defaults to `development`.
+
+### `PORT`
+
+Backend listening port. Defaults to `4000`; Railway injects the port. The frontend's local fallback uses port `4000`.
+
+## Request handling
+
+### `TRUST_PROXY`
+
+Number of trusted proxy hops, or an Express subnet list. Defaults to one hop. Use `false` for a directly exposed API, `1` for direct Railway, or `2` when Vercel rewrites API requests to Railway. `0` and `off` also disable proxy trust. The value `true` resolves to one hop.
+
+### `API_RATE_LIMIT`
+
+Requests per minute, per client IP, across `/api`. Defaults to `1200`; some routes have additional limits.
+
+### `CLIENT_ORIGIN`
+
+Comma-separated frontend origins, including scheme and any non-default port. The app matches these origins after trimming whitespace and trailing slashes and lowercasing them. The runtime list is empty when unset. HTTP loopback origins on any port, two specific LAN hosts on development ports, and matching Vercel deployments are included separately. The local template sets `http://localhost:5173`.
+
+### `CORS_VERCEL_PROJECT`
+
+Project slug for the Vercel origin pattern. Defaults to `sharpstats`. Allows `https://<project>.vercel.app` and, with the team setting, `https://<project>-<deployment-or-branch>-<team>.vercel.app`. Set `off` to disable the pattern.
+
+### `CORS_VERCEL_TEAM`
+
+Team slug used in the [Vercel origin pattern](#cors_vercel_project). Defaults to `sharpstats`.
+
+### `VITE_API_URL`
+
+Public API base embedded in the frontend build. For a full URL, include the `/api` path. A bare domain becomes `https://<domain>/api`. A relative path works when a reverse proxy serves the API on the frontend origin. Leading and trailing whitespace and trailing slashes are removed. If blank or unset, the browser calls `http://<frontend-hostname>:4000/api`. Set this in the frontend environment, as a Docker build argument, or as a repository variable for the image workflows.
+
+## Provider credentials and feeds
+
+See [Sports data providers](./LEARN.md#sports-data-providers) for provider roles. Provider override URLs are backend settings.
+
+### `ODDS_PROVIDER`
+
+Odds board mode, with a runtime default of `auto`. `auto` uses The Odds API when a key is present and ESPN otherwise. `espn` uses the keyless ESPN feed. `theoddsapi` requests The Odds API and falls back to ESPN with a warning when the key is missing. The template and Compose default to `theoddsapi`.
+
+### `ODDS_API_KEY`
+
+The Odds API subscription key. Defaults to empty. Book, market, and prop availability depends on the subscription and the sport.
+
+### `ODDS_API_URL`
+
+The Odds API base URL. Defaults to `https://api.the-odds-api.com/v4`.
+
+### `ODDS_PROVIDER_TIMEOUT_MS`
+
+Odds board provider request timeout in milliseconds. Defaults to `15000`, with a minimum of `2000`.
+
+### `SPORTRADAR_API_KEY`
+
+Subscription key for the Sportradar schedule adapter. Defaults to empty.
+
+### `ESPN_SITE_API_URL`
+
+ESPN site feed base URL. Defaults to `https://site.api.espn.com`.
+
+### `ESPN_WEB_API_URL`
+
+ESPN web feed base URL used by stats and injuries. Defaults to `https://site.web.api.espn.com`.
+
+### `ESPN_CORE_API_URL`
+
+ESPN core feed base URL used by NCAA markets and results. Defaults to `https://sports.core.api.espn.com`.
+
+### `MLB_STATS_API_URL`
+
+MLB Stats API base URL. Defaults to `https://statsapi.mlb.com`.
+
+### `NHL_API_URL`
+
+NHL API base URL. Defaults to `https://api-web.nhle.com`.
+
+### `NCAA_API_URL`
+
+NCAA.com JSON mirror base URL for NET rankings. Defaults to `https://ncaa-api.henrygd.me`.
+
+### `KENPOM_API_URL`
+
+KenPom ratings endpoint. Defaults to `https://kenpom.com/api.php`.
+
+### `KENPOM_API_KEY`
+
+Optional KenPom subscription key. Defaults to empty, which leaves KenPom ratings unavailable.
+
+### `STATS_PROVIDER_TIMEOUT_MS`
+
+Stats, injury, and NCAA provider request timeout in milliseconds. Defaults to `20000`.
+
+### `LIVE_PROVIDER_TIMEOUT_MS`
+
+Live game provider request timeout in milliseconds. Defaults to `12000`.
+
+## Odds scheduling
+
+See [Research tools](./LEARN.md#research-tools) for the prices and markets these settings affect.
+
+### `ODDS_AUTO_REFRESH`
+
+Enables the automatic odds scheduler. Defaults to enabled. Set `false` to disable it.
+
+### `ODDS_REFRESH_SECONDS`
+
+Active-market refresh interval in seconds. Defaults to `30`, with a minimum of `10`. Provider credit pacing can increase the effective interval.
+
+### `ODDS_IDLE_SECONDS`
+
+Seconds after the last demand before a market is treated as idle. Defaults to `180`, with a minimum of `30`.
+
+### `ODDS_BACKGROUND_REFRESH_MINUTES`
+
+Refresh interval in minutes for idle markets. Defaults to `30`; `0` disables it.
+
+### `ODDS_EVENT_REFRESH_SECONDS`
+
+Cache window for on-demand game markets, in seconds. Defaults to `120`, with a minimum of `30`.
+
+### `ODDS_PROP_REFRESH_SECONDS`
+
+Cache window for on-demand game props, in seconds. Defaults to `180`, with a minimum of `30`.
+
+### `ODDS_PROP_SCAN_MAX_EVENTS`
+
+Maximum events checked per player prop scan. Defaults to `12`, with a minimum of `1`.
+
+### `ODDS_PROP_RESEARCH_LIMIT`
+
+Maximum prop rows enriched with hit-rate research per response. Defaults to `60`; `0` disables enrichment.
+
+### `ODDS_MIN_CREDITS`
+
+If reported provider credits fall below this threshold, refreshes back off to ten minutes. Defaults to `250`; `0` disables the low-credit threshold.
+
+### `ODDS_CREDIT_PACING`
+
+Defaults to enabled. Automatic refreshes leave a 20% credit reserve and pace requests to the next quota reset. Set `false` to disable quota pacing.
+
+### `ODDS_CREDITS_RESET_DAY`
+
+UTC day of the month used for quota pacing. Defaults to `1`. The scheduler rounds and clamps the value to days `1` through `28`.
+
+### `ODDS_SHARP_BOOK`
+
+Sportsbook key used as the sharp-move reference. Defaults to `pinnacle`.
+
+### `ODDS_EXTRA_BOOKS`
+
+Comma-separated additional books, each written as `key|Name|kind` with `sportsbook` or `dfs` as the kind. Defaults to empty.
+
+### `ODDS_HISTORY_DAYS`
+
+Retention for odds-board price history, in days. Defaults to `14`, with a minimum of `1`.
+
+### `ODDS_STEAM_WINDOW_MINUTES`
+
+Time window for a steam signal. Defaults to `10`, with a minimum of `1` minute.
+
+### `ODDS_STEAM_MIN_BOOKS`
+
+Minimum number of books moving together to qualify as steam. Defaults to `3`, with a minimum of `2`.
+
+### `ODDS_KELLY_MULTIPLIER`
+
+Fraction of the full Kelly stake used for odds-board sizing. Defaults to `0.25` and is clamped to `0.05` through `1`. See [Research Bankroll](./LEARN.md#research-bankroll).
+
+## Stats, injuries, and grading
+
+### `STATS_REFRESH_MINUTES`
+
+League stats cache and scheduled refresh interval. Defaults to `15`, with a minimum of `1` minute.
+
+### `STATS_AUTO_REFRESH`
+
+Enable scheduled stats refresh and NCAA sync. Defaults to enabled. Set `false` to disable both.
+
+### `INJURY_REFRESH_MINUTES`
+
+Injury cache and scheduled sync interval. Defaults to `5`, with a minimum of `2` minutes.
+
+### `SIM_GRADING_MINUTES`
+
+Interval between scheduled grading passes for the [Research Bankroll](./LEARN.md#research-bankroll). Defaults to `5`, with a minimum of `1` minute.
+
+### `SIM_AUTO_GRADING`
+
+Enable scheduled grading. Defaults to enabled. Set `false` to disable it. See [Research Bankroll](./LEARN.md#research-bankroll).
+
+## GitHub deployment
+
+### `DEPLOY_WEBHOOK_URL`
+
+Optional GitHub secret read by the [Deploy workflow](../.github/workflows/deploy.yml). When set, the workflow sends an HTTP POST to this URL after publishing the two images. See [Deployments](./LEARN.md#deployments).
+
+### `GITHUB_TOKEN`
+
+GitHub Actions supplies this token for each workflow run. The image workflows use it to authenticate to GHCR. The release workflow also uses it to publish the GitHub release.

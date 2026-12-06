@@ -1,8 +1,10 @@
 import { pool } from "../db/pool";
-import { fetchEspnPolls, fetchFutures, fetchKenpom, fetchNetRankings, kenpomConfigured, type FutureMarket, type Poll, type PollKey, type RankedTeam } from "../providers/ncaaData";
+import { fetchEspnPolls, fetchFutures, fetchKenpom, fetchNetRankings, kenpomConfigured } from "../providers/ncaaData";
+import type { FutureMarket, Poll, PollKey, RankedTeam } from "../providers/ncaaData";
 import { canonicalTeam } from "./simGrading";
 import { cached } from "./statsCache";
-import { getLeagueStats, REFRESH_MINUTES, type LeagueStatsResponse, type PlayerRow, type StatsWindow, type TeamRow } from "./stats.service";
+import { getLeagueStats, REFRESH_MINUTES } from "./stats.service";
+import type { LeagueStatsResponse, PlayerRow, StatsWindow, TeamRow } from "./stats.service";
 
 /**
  * NCAA Division I men's basketball: rankings, conference standings, team and player directories and
@@ -19,12 +21,12 @@ export function teamKey(name: string): string {
   return canonicalTeam(name);
 }
 
-function teamIndex(teams: TeamRow[]): (name: string) => TeamRow | undefined {
+function teamIndex(teams: Array<TeamRow>): (name: string) => TeamRow | undefined {
   const index = new Map<string, TeamRow>();
   for (const team of teams) {
     for (const name of [team.name, team.shortName, team.abbr]) {
       const key = teamKey(name);
-      if (key && !index.has(key)) index.set(key, team);
+      if (key && !index.has(key)) { index.set(key, team); }
     }
   }
   return (name: string) => index.get(teamKey(name));
@@ -33,26 +35,26 @@ function teamIndex(teams: TeamRow[]): (name: string) => TeamRow | undefined {
 export interface RankingsResponse {
   league: "ncaab";
   season: { year: number; displayName: string };
-  polls: Poll[];
+  polls: Array<Poll>;
   /** Polls that could not be loaded, with the reason (e.g. KenPom needs an API key). */
   unavailable: Array<{ key: PollKey; name: string; reason: string }>;
   fetchedAt: string;
   stale: boolean;
 }
 
-async function loadPolls(stats: LeagueStatsResponse): Promise<{ polls: Poll[]; unavailable: RankingsResponse["unavailable"] }> {
+async function loadPolls(stats: LeagueStatsResponse): Promise<{ polls: Array<Poll>; unavailable: RankingsResponse["unavailable"] }> {
   const find = teamIndex(stats.teams);
   const byId = new Map(stats.teams.map((team) => [team.id, team]));
   const unavailable: RankingsResponse["unavailable"] = [];
   const reason = (error: unknown) => error instanceof Error ? error.message : "Provider unavailable";
   const [espn, net, kenpom] = await Promise.allSettled([fetchEspnPolls(), fetchNetRankings(), fetchKenpom(stats.season.year)]);
-  const polls: Poll[] = [];
-  if (espn.status === "fulfilled") polls.push(...espn.value);
-  else unavailable.push({ key: "ap", name: "AP Top 25", reason: reason(espn.reason) }, { key: "coaches", name: "Coaches Poll", reason: reason(espn.reason) });
-  if (net.status === "fulfilled" && net.value) polls.push(net.value);
-  else unavailable.push({ key: "net", name: "NET rankings", reason: net.status === "rejected" ? reason(net.reason) : "The NCAA has not published NET rankings yet" });
-  if (kenpom.status === "fulfilled" && kenpom.value) polls.push(kenpom.value);
-  else unavailable.push({ key: "kenpom", name: "KenPom ratings", reason: !kenpomConfigured() ? "Set KENPOM_API_KEY to enable KenPom ratings (a paid KenPom API subscription)" : kenpom.status === "rejected" ? reason(kenpom.reason) : "KenPom returned no ratings" });
+  const polls: Array<Poll> = [];
+  if (espn.status === "fulfilled") { polls.push(...espn.value); }
+  else { unavailable.push({ key: "ap", name: "AP Top 25", reason: reason(espn.reason) }, { key: "coaches", name: "Coaches Poll", reason: reason(espn.reason) }); }
+  if (net.status === "fulfilled" && net.value) { polls.push(net.value); }
+  else { unavailable.push({ key: "net", name: "NET rankings", reason: net.status === "rejected" ? reason(net.reason) : "The NCAA has not published NET rankings yet" }); }
+  if (kenpom.status === "fulfilled" && kenpom.value) { polls.push(kenpom.value); }
+  else { unavailable.push({ key: "kenpom", name: "KenPom ratings", reason: !kenpomConfigured() ? "Set KENPOM_API_KEY to enable KenPom ratings (a paid KenPom API subscription)" : kenpom.status === "rejected" ? reason(kenpom.reason) : "KenPom returned no ratings" }); }
   const resolve = (team: RankedTeam): RankedTeam => {
     const match = team.teamId ? byId.get(team.teamId) : find(team.team);
     return match ? { ...team, teamId: match.id, abbr: team.abbr || match.abbr, logo: team.logo ?? match.logo, record: team.record || match.record } : team;
@@ -73,7 +75,7 @@ export async function teamRanks(): Promise<Map<string, TeamRanks>> {
   const rankings = await getRankings().catch(() => null);
   for (const poll of rankings?.polls ?? []) {
     for (const team of poll.teams) {
-      if (!team.teamId) continue;
+      if (!team.teamId) { continue; }
       ranks.set(team.teamId, { ...ranks.get(team.teamId), [poll.key]: team.rank });
     }
   }
@@ -83,7 +85,7 @@ export async function teamRanks(): Promise<Map<string, TeamRanks>> {
 export type NcaaTeam = TeamRow & { ranks: TeamRanks };
 
 function matchesConference(team: Pick<TeamRow, "conference" | "conferenceAbbr">, conference?: string): boolean {
-  if (!conference) return true;
+  if (!conference) { return true; }
   const wanted = teamKey(conference);
   return teamKey(team.conference) === wanted || teamKey(team.conferenceAbbr) === wanted || teamKey(team.conference).startsWith(wanted);
 }
@@ -91,7 +93,7 @@ function matchesConference(team: Pick<TeamRow, "conference" | "conferenceAbbr">,
 export async function getNcaaTeams(filters: { conference?: string; search?: string; ranked?: boolean } = {}) {
   const [stats, ranks] = await Promise.all([getLeagueStats(LEAGUE, "season"), teamRanks()]);
   const search = filters.search?.trim().toLowerCase();
-  const teams: NcaaTeam[] = stats.teams
+  const teams: Array<NcaaTeam> = stats.teams
     .filter((team) => matchesConference(team, filters.conference))
     .filter((team) => !search || team.name.toLowerCase().includes(search) || team.abbr.toLowerCase() === search)
     .map((team) => ({ ...team, ranks: ranks.get(team.id) ?? {} }))
@@ -108,7 +110,7 @@ export interface ConferenceStanding {
 const winsOf = (record: string) => Number(record.split("-")[0]) || 0;
 const pctOf = (record: string) => { const [wins = 0, losses = 0] = record.split("-").map(Number); return wins + losses ? wins / (wins + losses) : -1; };
 
-export async function getConferenceStandings(conference?: string): Promise<ConferenceStanding[]> {
+export async function getConferenceStandings(conference?: string): Promise<Array<ConferenceStanding>> {
   const { teams } = await getNcaaTeams({ conference });
   const groups = new Map<string, ConferenceStanding>();
   for (const team of teams) {
@@ -173,8 +175,8 @@ export async function getNcaaPlayers(filters: PlayerFilters = {}) {
     .sort((a, b) => {
       const left = a.values[sortKey];
       const right = b.values[sortKey];
-      if (left === null || left === undefined) return 1;
-      if (right === null || right === undefined) return -1;
+      if (left === null || left === undefined) { return 1; }
+      if (right === null || right === undefined) { return -1; }
       return direction === "asc" ? left - right : right - left;
     });
   const offset = Math.max(0, filters.offset ?? 0);
@@ -204,7 +206,7 @@ export interface FuturesResponse {
   source: string;
   fetchedAt: string;
   stale: boolean;
-  markets: FutureMarket[];
+  markets: Array<FutureMarket>;
 }
 
 export async function getFutures(options: { force?: boolean } = {}): Promise<FuturesResponse> {
@@ -217,14 +219,14 @@ export async function getFutures(options: { force?: boolean } = {}): Promise<Fut
 /** Conference of a team by display name (e.g. an odds-board team), or "" when it is not a Division I program. */
 export async function conferenceLookup(): Promise<(teamName: string) => string> {
   const stats = await getLeagueStats(LEAGUE, "season").catch(() => null);
-  if (!stats) return () => "";
+  if (!stats) { return () => ""; }
   const find = teamIndex(stats.teams);
   return (name: string) => find(name)?.conference ?? "";
 }
 
 /* ---------- Reference tables ---------- */
 
-const col = <T, V>(rows: T[], pick: (row: T) => V) => rows.map(pick);
+const col = <T, V>(rows: Array<T>, pick: (row: T) => V) => rows.map(pick);
 
 /** Mirrors the cached league dataset and rankings into the ncaa_* tables. */
 export async function syncNcaaTables(): Promise<{ teams: number; players: number; conferences: number; rankings: number }> {
@@ -299,10 +301,10 @@ export async function syncNcaaTables(): Promise<{ teams: number; players: number
 
 /** Keeps the ncaa_* tables in step with the stats refresh (which already re-reads the season, teams and conferences). */
 export function startNcaaSync(): () => void {
-  if (process.env.STATS_AUTO_REFRESH === "false") return () => undefined;
+  if (process.env.STATS_AUTO_REFRESH === "false") { return () => undefined; }
   let running = false;
   const run = async () => {
-    if (running) return;
+    if (running) { return; }
     running = true;
     try {
       const result = await syncNcaaTables();

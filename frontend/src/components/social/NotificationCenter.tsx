@@ -22,23 +22,23 @@ export function NotificationCenter({ onNavigate }: { onNavigate: (link: Notifica
     // Research credits (Research Bankroll): refresh balances and let the app show a toast.
     reward: (data) => {
       // XP and badges update a moment later (evaluated after the credit), so refresh them too.
-      for (const key of ["rewards", "summary", "bankroll-history", "open-bets", "sim-analytics", "achievements", "social-me"]) void queryClient.invalidateQueries({ queryKey: [key] });
-      setTimeout(() => { for (const key of ["achievements", "social-me", "rewards"]) void queryClient.invalidateQueries({ queryKey: [key] }); }, 2500);
+      for (const key of ["rewards", "summary", "bankroll-history", "open-bets", "sim-analytics", "achievements", "social-me"]) { void queryClient.invalidateQueries({ queryKey: [key] }); }
+      setTimeout(() => { for (const key of ["achievements", "social-me", "rewards"]) { void queryClient.invalidateQueries({ queryKey: [key] }); } }, 2500);
       window.dispatchEvent(new CustomEvent("sharpstats:reward", { detail: data }));
     },
     notification: (data) => {
       const item = data as AppNotification;
-      queryClient.setQueryData<{ notifications: AppNotification[]; unread: number }>(["notifications"], (current) => current
+      queryClient.setQueryData<{ notifications: Array<AppNotification>; unread: number }>(["notifications"], (current) => current
         ? { notifications: [item, ...current.notifications.filter((existing) => existing.id !== item.id)].slice(0, 30), unread: current.unread + 1 }
         : current);
       setToast(item);
-      if (item.type === "achievement") void queryClient.invalidateQueries({ queryKey: ["achievements"] });
+      if (item.type === "achievement") { void queryClient.invalidateQueries({ queryKey: ["achievements"] }); }
     },
   });
-  useEffect(() => { if (!toast) return; const timer = setTimeout(() => setToast(null), 6000); return () => clearTimeout(timer); }, [toast]);
+  useEffect(() => { if (!toast) { return; } const timer = setTimeout(() => setToast(null), 6000); return () => clearTimeout(timer); }, [toast]);
   useEffect(() => {
-    if (!open) return;
-    const close = (event: MouseEvent) => { if (ref.current && !ref.current.contains(event.target as Node)) setOpen(false); };
+    if (!open) { return; }
+    const close = (event: MouseEvent) => { if (ref.current && !ref.current.contains(event.target as Node)) { setOpen(false); } };
     document.addEventListener("mousedown", close);
     return () => document.removeEventListener("mousedown", close);
   }, [open]);
@@ -78,7 +78,7 @@ export function NotificationCenter({ onNavigate }: { onNavigate: (link: Notifica
                   <span className="mt-0.5 block text-[10px] text-[#69757a]">{ago(item.createdAt)} ago</span>
                 </span>
               </button>
-            )) : <div className="px-4 py-8 text-center"><p className="text-sm font-semibold">You're all caught up</p><p className="mt-1 text-xs text-muted">Prop hits, injury news, line moves and activity on your picks show up here.</p></div>}
+            )) : <div className="px-4 py-8 text-center"><p className="text-sm font-semibold">You&apos;re all caught up</p><p className="mt-1 text-xs text-muted">Prop hits, injury news, line moves and activity on your picks show up here.</p></div>}
           </div>
         </div>
       )}

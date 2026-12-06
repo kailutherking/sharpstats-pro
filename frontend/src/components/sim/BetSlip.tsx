@@ -10,14 +10,14 @@ const usd = (value: number) => `${value < 0 ? "-" : ""}$${Math.abs(value).toLoca
 /** Plain-language risk level from the share of the bankroll at stake. */
 export function riskLevel(stake: number, bankroll: number): { label: string; tone: string } {
   const pct = bankroll > 0 ? stake / bankroll * 100 : 100;
-  if (pct <= 2) return { label: "Low", tone: "text-lime" };
-  if (pct <= 5) return { label: "Moderate", tone: "text-sky-300" };
-  if (pct <= 10) return { label: "High", tone: "text-amber-300" };
+  if (pct <= 2) { return { label: "Low", tone: "text-lime" }; }
+  if (pct <= 5) { return { label: "Moderate", tone: "text-sky-300" }; }
+  if (pct <= 10) { return { label: "High", tone: "text-amber-300" }; }
   return { label: "Very high", tone: "text-rose-400" };
 }
 const stakeOf = (text: string) => { const value = Number(text); return Number.isFinite(value) && value > 0 ? value : undefined; };
 
-function toRequest(legs: SlipLeg[], mode: "single" | "parlay", parlayStake: string): SlipRequest {
+function toRequest(legs: Array<SlipLeg>, mode: "single" | "parlay", parlayStake: string): SlipRequest {
   return {
     mode,
     stake: mode === "parlay" ? stakeOf(parlayStake) : undefined,
@@ -65,7 +65,7 @@ export function BetSlip() {
       setError("");
       setConfirming(false);
       clear();
-      for (const key of SIM_QUERY_KEYS) void queryClient.invalidateQueries({ queryKey: [key] });
+      for (const key of SIM_QUERY_KEYS) { void queryClient.invalidateQueries({ queryKey: [key] }); }
     },
     onError: (issue) => { setError(issue instanceof Error ? issue.message : "Could not place the wager"); void quoteQuery.refetch(); },
   });
@@ -126,7 +126,7 @@ export function BetSlip() {
               <Row label="Payout" value={usd(quote.totalPayout)} strong />
               {risk && quote.totalStake > 0 && <div className="flex items-center justify-between gap-3"><span className="text-muted">Risk level</span><span className={`font-semibold ${risk.tone}`}>{risk.label}</span></div>}
               <Row label="Bankroll at risk" value={`${(quote.bankroll.currentBankroll > 0 ? quote.totalStake / quote.bankroll.currentBankroll * 100 : 0).toFixed(1)}% of bankroll · ${(quote.totalStake / quote.bankroll.unitSize).toFixed(2)}u`} />
-              {quote.wagers.length === 1 && quote.wagers[0]!.evPct !== null && <Row label="Expected value" value={`${quote.wagers[0]!.evPct! >= 0 ? "+" : ""}${quote.wagers[0]!.evPct!.toFixed(1)}% vs no-vig price`} />}
+              {quote.wagers.length === 1 && quote.wagers[0].evPct !== null && <Row label="Expected value" value={`${quote.wagers[0].evPct >= 0 ? "+" : ""}${quote.wagers[0].evPct.toFixed(1)}% vs no-vig price`} />}
               <Row label="Available bankroll" value={`${usd(quote.bankroll.available)} → ${usd(Math.max(0, quote.availableAfter))}`} />
               {quote.notes.map((note) => <p key={note} className="pt-1 text-[10px] leading-relaxed text-muted">{note}</p>)}
             </div>}

@@ -1,5 +1,7 @@
+import type { TeamTrends } from "./simTypes";
+
 export type League = "nba" | "nfl" | "mlb" | "nhl" | "ncaab";
-export const LEAGUE_VALUES: League[] = ["nba", "nfl", "mlb", "nhl", "ncaab"];
+export const LEAGUE_VALUES: Array<League> = ["nba", "nfl", "mlb", "nhl", "ncaab"];
 export const isLeague = (value: unknown): value is League => LEAGUE_VALUES.includes(value as League);
 export type StatsWindow = "season" | "last10" | "last30";
 export type StatFormat = "int" | "dec1" | "dec2" | "pct1" | "rate3" | "signed" | "minutes" | "innings";
@@ -30,8 +32,8 @@ export interface PlayerRow {
   teamId: string;
   teamAbbr: string;
   teamName: string;
-  groups: string[];
-  tags: string[];
+  groups: Array<string>;
+  tags: Array<string>;
   values: Record<string, number | null>;
   sample?: number;
 }
@@ -50,7 +52,7 @@ export interface LeaderEntry {
 
 export interface LeaderBoard extends ColumnMeta {
   group: string;
-  leaders: LeaderEntry[];
+  leaders: Array<LeaderEntry>;
 }
 
 export interface TeamRow {
@@ -82,7 +84,7 @@ export interface PlayerGroup {
   key: string;
   label: string;
   primary: string;
-  columns: ColumnMeta[];
+  columns: Array<ColumnMeta>;
 }
 
 export interface LeagueStats {
@@ -96,20 +98,20 @@ export interface LeagueStats {
   nextRefreshAt: string;
   refreshMinutes: number;
   stale: boolean;
-  groups: PlayerGroup[];
-  leaders: LeaderBoard[];
-  players: PlayerRow[];
-  teams: TeamRow[];
-  teamColumns: ColumnMeta[];
+  groups: Array<PlayerGroup>;
+  leaders: Array<LeaderBoard>;
+  players: Array<PlayerRow>;
+  teams: Array<TeamRow>;
+  teamColumns: Array<ColumnMeta>;
   offenseMetric: string;
   defenseMetric: string;
-  unavailableMetrics: string[];
+  unavailableMetrics: Array<string>;
   conferenceLabel: string;
   pointsLabel: string;
   filters: {
     teams: Array<{ id: string; abbr: string; name: string; conference: string; division: string }>;
-    positions: string[];
-    conferences: string[];
+    positions: Array<string>;
+    conferences: Array<string>;
     divisions: Array<{ name: string; conference: string }>;
   };
 }
@@ -125,7 +127,7 @@ export interface PropMetric {
   short: string;
   format: StatFormat;
   direction: "over" | "under";
-  lines: number[];
+  lines: Array<number>;
   line: number | null;
   seasonAvg: number | null;
   last5Avg: number | null;
@@ -204,10 +206,10 @@ export interface PlayerProfile {
   };
   group: { key: string; label: string; unit: "games" | "starts" | "appearances" };
   seasonStats: Array<ColumnMeta & { season: number | null; window: number | null }>;
-  gameLog: { columns: Array<{ key: string; label: string }>; games: GameLogRow[]; windowEventIds: string[] };
-  propMetrics: PropMetric[];
-  insights: Insight[];
-  splits: { homeAway: SplitRow[]; opponents: SplitRow[] };
+  gameLog: { columns: Array<{ key: string; label: string }>; games: Array<GameLogRow>; windowEventIds: Array<string> };
+  propMetrics: Array<PropMetric>;
+  insights: Array<Insight>;
+  splits: { homeAway: Array<SplitRow>; opponents: Array<SplitRow> };
   career: {
     category: string;
     columns: Array<{ key: string; label: string }>;
@@ -229,19 +231,19 @@ export interface TeamGame {
 
 export interface TeamProfile {
   /** NCAA only: ATS and over/under records, recent form and strength of schedule. */
-  trends?: import("./simTypes").TeamTrends;
+  trends?: TeamTrends;
   league: League;
   season: SeasonInfo;
   fetchedAt: string;
   stale: boolean;
   source: string;
   team: TeamRow;
-  teamColumns: ColumnMeta[];
+  teamColumns: Array<ColumnMeta>;
   pointsLabel: string;
-  unavailableMetrics: string[];
-  games: TeamGame[];
+  unavailableMetrics: Array<string>;
+  games: Array<TeamGame>;
   splits: Array<{ label: string; games: number; record: string; pointsFor: number | null; pointsAgainst: number | null }>;
-  insights: Insight[];
+  insights: Array<Insight>;
   topPlayers: Array<{ group: string; label: string; metric: ColumnMeta; players: Array<{ id: string; name: string; headshot: string | null; position: string; value: number }> }>;
 }
 

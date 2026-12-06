@@ -4,7 +4,7 @@ import type { League } from "../../lib/statsTypes";
 import { LeagueSelector } from "../stats/LeagueSelector";
 import { inputClass } from "../stats/StatsUi";
 
-export interface InjuryFilterState { team: string; position: string; statuses: InjuryStatus[]; updated: "24h" | "3d" | "7d" | "all"; q: string }
+export interface InjuryFilterState { team: string; position: string; statuses: Array<InjuryStatus>; updated: "24h" | "3d" | "7d" | "all"; q: string }
 export const EMPTY_INJURY_FILTERS: InjuryFilterState = { team: "", position: "", statuses: [], updated: "all", q: "" };
 
 /** League, team, position, status, date-updated and search filters for the injury report. */
@@ -14,8 +14,8 @@ export function InjuryFilters({ league, onLeague, value, onChange, teams, positi
   value: InjuryFilterState;
   onChange: (value: InjuryFilterState) => void;
   teams: Array<{ id: string; name: string }>;
-  positions: string[];
-  statuses: InjuryStatus[];
+  positions: Array<string>;
+  statuses: Array<InjuryStatus>;
   counts: Partial<Record<InjuryStatus, number>>;
 }) {
   const toggle = (status: InjuryStatus) => onChange({ ...value, statuses: value.statuses.includes(status) ? value.statuses.filter((item) => item !== status) : [...value.statuses, status] });

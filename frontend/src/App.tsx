@@ -33,7 +33,7 @@ const GamesOfDayPage = lazy(() => import("./pages/GamesOfDayPage").then((module)
 const LiveGamesScreen = lazy(() => import("./pages/LiveGamesPage").then((module) => ({ default: module.LiveGamesScreen })));
 
 type Page = "Overview" | "Make A Bet" | "Analytics" | "Community" | "Research" | "Odds screen" | "Stats" | "Injury report" | "Games of the Day" | "Live games" | "Market lab" | "Parlay builder" | "Pick analysis" | "Bankroll" | "Settings";
-const navigation: { name: Page; icon: typeof LayoutDashboard; section: string }[] = [
+const navigation: Array<{ name: Page; icon: typeof LayoutDashboard; section: string }> = [
   { name: "Overview", icon: LayoutDashboard, section: "WORKSPACE" },
   { name: "Make A Bet", icon: FileSpreadsheet, section: "WORKSPACE" },
   { name: "Analytics", icon: BarChart3, section: "WORKSPACE" },
@@ -50,7 +50,7 @@ const navigation: { name: Page; icon: typeof LayoutDashboard; section: string }[
   { name: "Bankroll", icon: Wallet, section: "TOOLS" },
   { name: "Settings", icon: Settings2, section: "TOOLS" },
 ];
-const LEAGUES: League[] = ["nba", "nfl", "mlb", "nhl", "ncaab"];
+const LEAGUES: Array<League> = ["nba", "nfl", "mlb", "nhl", "ncaab"];
 const currency = (value: number | string) => `${Number(value) < 0 ? "-" : ""}$${Math.abs(Number(value) || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const percent = (value: number) => `${value >= 0 ? "+" : ""}${value.toFixed(1)}%`;
 const THEME_KEY = "sharpstats:theme";
@@ -63,11 +63,11 @@ const PAGE_PATHS: Record<Page, string> = {
 /** Old names: 1.8/2.0 hash links (#make-a-bet), stored notification links and aliases. */
 const LEGACY_PAGES: Record<string, Page> = {
   "Bet tracker": "Make A Bet", "bet-tracker": "Make A Bet", "make-a-bet": "Make A Bet", "/make-a-bet": "Make A Bet", "/dashboard": "Overview",
-  ...Object.fromEntries(navigation.map((item) => [item.name.toLowerCase().replace(/\s+/g, "-"), item.name])),
+  ...Object.fromEntries(navigation.map((item) => [item.name.toLowerCase().replaceAll(/\s+/g, "-"), item.name])),
 };
 function pageFromLocation(): Page {
   const hash = decodeURIComponent(window.location.hash.slice(1));
-  if (hash && LEGACY_PAGES[hash]) return LEGACY_PAGES[hash];
+  if (hash && LEGACY_PAGES[hash]) { return LEGACY_PAGES[hash]; }
   const path = window.location.pathname.replace(/\/+$/, "") || "/";
   return navigation.find((item) => PAGE_PATHS[item.name] === path)?.name ?? LEGACY_PAGES[path] ?? "Overview";
 }
@@ -114,11 +114,11 @@ function App() {
   useEffect(() => {
     const path = PAGE_PATHS[page];
     const current = window.location.pathname.replace(/\/+$/, "") || "/";
-    if (current === path && !window.location.hash) return;
+    if (current === path && !window.location.hash) { return; }
     // "/", unknown paths and old hash links are rewritten in place; real navigation adds a history entry.
     const known = Object.values(PAGE_PATHS).includes(current) && !window.location.hash;
-    if (known) window.history.pushState(null, "", path);
-    else window.history.replaceState(null, "", path);
+    if (known) { window.history.pushState(null, "", path); }
+    else { window.history.replaceState(null, "", path); }
     document.title = page === "Overview" ? "SharpStats" : `${page} · SharpStats`;
   }, [page]);
   useEffect(() => {
@@ -134,15 +134,15 @@ function App() {
     const onKey = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
-        if (searchRef.current?.offsetParent) searchRef.current.focus();
-        else setPage("Make A Bet");
+        if (searchRef.current?.offsetParent) { searchRef.current.focus(); }
+        else { setPage("Make A Bet"); }
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
   useEffect(() => {
-    if (!navPage) return;
+    if (!navPage) { return; }
     setPage(LEGACY_PAGES[navPage] ?? navPage as Page);
     setMenuOpen(false);
     consumePage();
@@ -152,9 +152,9 @@ function App() {
   /** Routes notification and feed links to the right page (and game, profile or post). */
   const navigate = useCallback((link: NotificationLink) => {
     const target = LEGACY_PAGES[link.page ?? ""] ?? (link.page ?? "Overview") as Page;
-    if (target === "Community") go("Community", { community: { handle: link.handle, postId: link.postId } });
-    else if ((target === "Stats" || target === "Live games") && link.league && link.gameId) go("Live games", { live: { league: link.league as League, gameId: link.gameId } });
-    else go(target);
+    if (target === "Community") { go("Community", { community: { handle: link.handle, postId: link.postId } }); }
+    else if ((target === "Stats" || target === "Live games") && link.league && link.gameId) { go("Live games", { live: { league: link.league as League, gameId: link.gameId } }); }
+    else { go(target); }
   }, [go]);
   /** Tailing copies a shared simulated pick onto your bet slip; the server re-prices it before you confirm. */
   const tail = useCallback((post: PostView) => {
@@ -165,24 +165,24 @@ function App() {
   const clearSlip = useBetSlip((state) => state.clear);
   /** Reset Bankroll: $500, no wagers, ledger or rewards. Favorites and preferences stay. */
   async function resetBankroll() {
-    if (!window.confirm("Reset your bankroll to $500? This deletes your bets (open ones included), bankroll history and research credits. Your research level, streak, badges, favorites and preferences stay.")) return;
+    if (!window.confirm("Reset your bankroll to $500? This deletes your bets (open ones included), bankroll history and research credits. Your research level, streak, badges, favorites and preferences stay.")) { return; }
     try {
       await api.resetBankroll();
       clearSlip();
       await queryClient.invalidateQueries();
       open("Overview");
-    } catch (issue) { window.alert(issue instanceof Error ? issue.message : "Could not reset the bankroll"); }
+    } catch (error_) { window.alert(error_ instanceof Error ? error_.message : "Could not reset the bankroll"); }
   }
   /** Reset Application Data: delete this browser's profile on the server and every local preference. */
   async function resetApplication() {
-    if (!window.confirm("Reset all SharpStats data in this browser? Your Research Bankroll, bets, research log, level and badges, favorites, community profile and preferences are deleted and a new $500 profile starts.")) return;
+    if (!window.confirm("Reset all SharpStats data in this browser? Your Research Bankroll, bets, research log, level and badges, favorites, community profile and preferences are deleted and a new $500 profile starts.")) { return; }
     await api.deleteProfile().catch(() => undefined);
     clearLocalData();
     queryClient.clear();
     window.location.replace(PAGE_PATHS.Overview);
   }
 
-  const open = (target: string) => { setPage((LEGACY_PAGES[target] ?? target) as Page); setMenuOpen(false); window.scrollTo({ top: 0 }); };
+  const open = (target: string) => { setPage((LEGACY_PAGES[target] ?? target)); setMenuOpen(false); window.scrollTo({ top: 0 }); };
   const nav = (items: typeof navigation) => items.map((item, index) => {
     const previous = items[index - 1];
     const Icon = item.icon;
@@ -196,25 +196,25 @@ function App() {
   const section = navigation.find((item) => item.name === page)?.section;
 
   return <div className={dark ? "min-h-screen bg-canvas text-white" : "light-mode min-h-screen bg-[#f3f5f2] text-[#16201a]"}>
-    {menuOpen && <button className="fixed inset-0 z-30 bg-black/60 lg:hidden" onClick={() => setMenuOpen(false)} aria-label="Close navigation" />}
+    {menuOpen && <button type="button" className="fixed inset-0 z-30 bg-black/60 lg:hidden" onClick={() => setMenuOpen(false)} aria-label="Close navigation" />}
     <aside className={`fixed inset-y-0 left-0 z-40 flex w-[248px] flex-col border-r border-line bg-[#0e1316] px-4 py-5 transition-transform lg:translate-x-0 ${menuOpen ? "translate-x-0" : "-translate-x-full"}`}>
-      <div className="flex items-center justify-between px-1"><Brand /><button className="text-muted lg:hidden" onClick={() => setMenuOpen(false)} aria-label="Close"><X size={18} /></button></div>
+      <div className="flex items-center justify-between px-1"><Brand /><button type="button" className="text-muted lg:hidden" onClick={() => setMenuOpen(false)} aria-label="Close"><X size={18} /></button></div>
       <button type="button" onClick={() => open("Bankroll")} className="mt-8 rounded-xl border border-line bg-[#131a1d] p-3 text-left"><div className="flex items-center justify-between"><div><p className="text-[10px] text-muted">RESEARCH BANKROLL</p><p className="mt-1.5 font-display text-xl font-bold">{balance ? currency(balance.currentBankroll) : "—"}</p></div><div className="rounded-lg bg-lime/10 p-2 text-lime"><Wallet size={17} /></div></div><p className="mt-3 text-[10px] text-muted">{balance ? `${currency(balance.available)} available` : "Loading…"}</p></button>
       <nav className="scrollbar-hide mt-2 min-h-0 flex-1 overflow-y-auto">{nav(navigation)}</nav>
-      <button type="button" onClick={() => open("Research")} className="mt-4 rounded-xl border border-[#34412a] bg-[#1a2118] p-3.5 text-left"><div className="flex items-center gap-2 text-lime"><Coins size={15} /><span className="text-xs font-semibold">Today's research</span></div><p className="mt-2 text-[11px] leading-relaxed text-[#a2ad9b]">{rewards.data ? `${rewards.data.session.done}/${rewards.data.session.total} objectives · ${rewards.data.streak.current}-day streak · +${currency(rewards.data.earnedToday)} credits` : "Complete research objectives to earn credits."}</p></button>
+      <button type="button" onClick={() => open("Research")} className="mt-4 rounded-xl border border-[#34412a] bg-[#1a2118] p-3.5 text-left"><div className="flex items-center gap-2 text-lime"><Coins size={15} /><span className="text-xs font-semibold">Today&apos;s research</span></div><p className="mt-2 text-[11px] leading-relaxed text-[#a2ad9b]">{rewards.data ? `${rewards.data.session.done}/${rewards.data.session.total} objectives · ${rewards.data.streak.current}-day streak · +${currency(rewards.data.earnedToday)} credits` : "Complete research objectives to earn credits."}</p></button>
     </aside>
     <main className="min-h-screen lg:ml-[248px]">
       <header className="sticky top-0 z-20 flex h-[68px] items-center justify-between border-b border-line bg-[#0b0f12]/90 px-4 backdrop-blur-xl sm:px-7 lg:px-9">
-        <div className="flex items-center gap-3"><button onClick={() => setMenuOpen(true)} className="text-muted lg:hidden" aria-label="Open menu"><Menu size={20} /></button><div className="hidden items-center gap-2 text-xs text-muted sm:flex"><span>{section === "RESEARCH" ? "Research" : section === "TOOLS" ? "Tools" : "Workspace"}</span><span className="text-[#4d595e]">/</span><span className="font-medium text-white">{page}</span></div><h1 className="font-display text-sm font-bold sm:hidden">{page}</h1></div>
+        <div className="flex items-center gap-3"><button type="button" onClick={() => setMenuOpen(true)} className="text-muted lg:hidden" aria-label="Open menu"><Menu size={20} /></button><div className="hidden items-center gap-2 text-xs text-muted sm:flex"><span>{section === "RESEARCH" ? "Research" : section === "TOOLS" ? "Tools" : "Workspace"}</span><span className="text-[#4d595e]">/</span><span className="font-medium text-white">{page}</span></div><h1 className="font-display text-sm font-bold sm:hidden">{page}</h1></div>
         <div className="flex items-center gap-2 sm:gap-3">
-          <div className="relative hidden w-52 md:block"><Search className="absolute left-3 top-2.5 text-muted" size={15} /><input ref={searchRef} value={search} onChange={(e) => { setSearch(e.target.value); if (e.target.value && page !== "Make A Bet") setPage("Make A Bet"); }} placeholder="Search your bets..." aria-label="Search your bets" className="w-full rounded-lg border border-line bg-[#11171b] py-2 pl-9 pr-12 text-xs outline-hidden focus:border-[#536048]" /><kbd className="absolute right-2 top-2 rounded-sm border border-line px-1 text-[9px] text-muted">⌘ K</kbd></div>
-          <button onClick={() => setDark(!dark)} className="rounded-lg p-2 text-muted hover:bg-white/5 hover:text-white" aria-label="Toggle theme">{dark ? <Sun size={17} /> : <Moon size={17} />}</button>
+          <div className="relative hidden w-52 md:block"><Search className="absolute left-3 top-2.5 text-muted" size={15} /><input ref={searchRef} value={search} onChange={(e) => { setSearch(e.target.value); if (e.target.value && page !== "Make A Bet") { setPage("Make A Bet"); } }} placeholder="Search your bets..." aria-label="Search your bets" className="w-full rounded-lg border border-line bg-[#11171b] py-2 pl-9 pr-12 text-xs outline-hidden focus:border-[#536048]" /><kbd className="absolute right-2 top-2 rounded-sm border border-line px-1 text-[9px] text-muted">⌘ K</kbd></div>
+          <button type="button" onClick={() => setDark(!dark)} className="rounded-lg p-2 text-muted hover:bg-white/5 hover:text-white" aria-label="Toggle theme">{dark ? <Sun size={17} /> : <Moon size={17} />}</button>
           <NotificationCenter onNavigate={navigate} />
           <ProfileMenu initial={(displayName || "S").slice(0, 1).toUpperCase()} label={meQuery.data ? `@${meQuery.data.handle}` : displayName} dark={dark} onTheme={() => setDark(!dark)} onGo={open} onCommunity={() => go("Community", { community: { tab: "profile" } })} onResetBankroll={() => void resetBankroll()} onResetAll={() => void resetApplication()} />
         </div>
       </header>
-      {deviceIsEphemeral && <div className="mx-4 mt-4 rounded-xl border border-amber-900/50 bg-amber-950/20 px-4 py-3 text-xs text-amber-200 sm:mx-8">This browser isn't saving site data (private window or blocked storage), so your bankroll and bets last only until you close this tab.</div>}
-      {error && <div className="mx-4 mt-4 rounded-xl border border-rose-900/60 bg-rose-950/30 px-4 py-3 text-sm text-rose-300 sm:mx-8">{error} <button onClick={() => void refresh()} className="ml-2 underline">Retry</button></div>}
+      {deviceIsEphemeral && <div className="mx-4 mt-4 rounded-xl border border-amber-900/50 bg-amber-950/20 px-4 py-3 text-xs text-amber-200 sm:mx-8">This browser isn&apos;t saving site data (private window or blocked storage), so your bankroll and bets last only until you close this tab.</div>}
+      {error && <div className="mx-4 mt-4 rounded-xl border border-rose-900/60 bg-rose-950/30 px-4 py-3 text-sm text-rose-300 sm:mx-8">{error} <button type="button" onClick={() => void refresh()} className="ml-2 underline">Retry</button></div>}
       <div className="mx-auto max-w-[1500px] px-4 pb-24 pt-6 sm:px-7 sm:pt-8 lg:px-9 lg:pb-8">
         {page === "Overview" && <Overview name={displayName} summary={summary} bets={bets} rewards={rewards.data} growth={growth} onGo={open} onTail={tail} onProfile={(handle) => go("Community", { community: { handle } })} onProfileBadges={() => go("Community", { community: { tab: "profile" } })} />}
         {page === "Make A Bet" && <MakeABetPage bets={bets} search={search} setSearch={setSearch} />}
@@ -261,7 +261,7 @@ function useGamesToday() {
 }
 
 function Overview({ name, summary, bets, rewards, growth, onGo, onTail, onProfile, onProfileBadges }: {
-  name: string; summary: Summary | null; bets: Bet[]; rewards: ReturnType<typeof useRewards>["data"]; growth: number;
+  name: string; summary: Summary | null; bets: Array<Bet>; rewards: ReturnType<typeof useRewards>["data"]; growth: number;
   onGo: (page: string) => void; onTail: (post: PostView) => void; onProfile: (handle: string) => void; onProfileBadges: () => void;
 }) {
   const games = useGamesToday();
@@ -272,12 +272,12 @@ function Overview({ name, summary, bets, rewards, growth, onGo, onTail, onProfil
   const unit = Number(summary?.bankroll.unit_size ?? 10) || 10;
   const curve = useMemo(() => {
     const rows = [...(ledger.data?.transactions ?? [])].reverse();
-    if (!rows.length) return [];
+    if (!rows.length) { return []; }
     const start = { label: "Start", value: ledger.data?.bankroll.startingBankroll ?? 500 };
     return [start, ...rows.map((row) => ({ label: new Date(row.createdAt).toLocaleDateString(undefined, { month: "short", day: "numeric" }), value: row.balanceAfter }))];
   }, [ledger.data]);
   return <section>
-    <div className="mb-7 flex flex-wrap items-end justify-between gap-4"><div><h2 className="font-display text-2xl font-extrabold tracking-tight sm:text-[30px]">{greeting()}{name ? `, ${name.split(" ")[0]}` : ""}</h2><p className="mt-1.5 text-sm text-muted">Work through today's research objectives, then test your reads with your Research Bankroll.</p></div><button type="button" onClick={() => { onGo("Make A Bet"); setOpen(true); }} className="flex items-center gap-2 rounded-xl bg-lime px-4 py-2.5 text-xs font-bold text-[#11170c] transition hover:bg-[#d4ff85]"><Plus size={16} />Place Bet</button></div>
+    <div className="mb-7 flex flex-wrap items-end justify-between gap-4"><div><h2 className="font-display text-2xl font-extrabold tracking-tight sm:text-[30px]">{greeting()}{name ? `, ${name.split(" ")[0]}` : ""}</h2><p className="mt-1.5 text-sm text-muted">Work through today&apos;s research objectives, then test your reads with your Research Bankroll.</p></div><button type="button" onClick={() => { onGo("Make A Bet"); setOpen(true); }} className="flex items-center gap-2 rounded-xl bg-lime px-4 py-2.5 text-xs font-bold text-[#11170c] transition hover:bg-[#d4ff85]"><Plus size={16} />Place Bet</button></div>
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
       <StatCard title="Current bankroll" value={balance ? currency(balance.currentBankroll) : "—"} note={balance ? `${currency(balance.available)} available · ${percent(growth)} since start` : "Loading…"} icon={<Wallet size={18} />} positive={growth >= 0} />
       <StatCard title="Open bets" value={balance ? String(balance.pendingBets) : "—"} note={balance?.pendingBets ? `${currency(balance.exposure)} at risk · pays ${currency(balance.potentialPayout)}` : "No open bets"} icon={<FileSpreadsheet size={18} />} />
@@ -325,9 +325,9 @@ function Analytics({ performance, summary, onGo }: { performance: Performance | 
   const hasHistory = Boolean(summary && summary.settled_bets > 0);
   const unit = Number(summary?.bankroll.unit_size ?? 10) || 10;
   const groups = [{ title: "By sport", data: performance?.bySport ?? [] }, { title: "By sportsbook", data: performance?.byBook ?? [] }, { title: "By bet type", data: performance?.byType ?? [] }, { title: "By league", data: performance?.byLeague ?? [] }];
-  if (summary && !hasHistory) return <section><PageHeading eyebrow="PERFORMANCE" title="Analytics" subtitle="Find the patterns behind your results." />
+  if (summary && !hasHistory) {return <section><PageHeading eyebrow="PERFORMANCE" title="Analytics" subtitle="Find the patterns behind your results." />
     <div className="rounded-2xl border border-line bg-panel p-5"><EmptyPanel title="No betting history yet" body={summary.active_bets !== "0" ? `You have ${summary.active_bets} open bet${summary.active_bets === "1" ? "" : "s"}. Analytics fill in as they're graded from final scores.` : "Place bets on Make A Bet. ROI, win rate, units, streaks and your best markets appear as they're graded."} action="Go to Make A Bet" onAction={() => onGo("Make A Bet")} /></div>
-  </section>;
+  </section>;}
   const best = (group: Summary["best_sport"]) => group ? `${group.name} · ${currency(group.profit_loss)}` : "—";
   const losses = Number(summary?.decisions ?? 0) - Number(summary?.wins ?? 0);
   return <section><PageHeading eyebrow="PERFORMANCE" title="Analytics" subtitle="Every number comes from your graded bets." />
@@ -379,19 +379,19 @@ function PickAnalysis({ bankroll }: { bankroll: number }) {
   const ev = decimalOdds > 1 ? winProb * (decimalOdds - 1) - (1 - winProb) : 0;
   const fullKelly = decimalOdds > 1 ? Math.max(0, (winProb * decimalOdds - 1) / (decimalOdds - 1)) : 0;
   const stakePercent = fullKelly * Number(kellyFraction);
-  return <section><PageHeading eyebrow="RESEARCH" title="Pick analysis" subtitle="Estimate value and size a wager against your available bankroll." /><div className="grid gap-4 lg:grid-cols-[1fr_1fr]"><div className="rounded-2xl border border-line bg-panel p-5 sm:p-6"><h3 className="text-sm font-semibold">Your estimate</h3><div className="mt-5 space-y-5"><label className="block text-xs text-muted">Decimal odds<div className="mt-2 flex items-center gap-3"><input type="number" min="1.01" step="0.01" value={odds} onChange={(e) => setOdds(e.target.value)} className="w-full rounded-lg border border-line bg-[#0c1114] px-3 py-3 text-sm text-white outline-hidden focus:border-lime" /><span className="text-[10px]">e.g. 1.91</span></div></label><label className="block text-xs text-muted">Estimated win probability<div className="mt-2 flex items-center gap-3"><input type="number" min="0" max="100" step="0.1" value={probability} onChange={(e) => setProbability(e.target.value)} className="w-full rounded-lg border border-line bg-[#0c1114] px-3 py-3 text-sm text-white outline-hidden focus:border-lime" /><span className="text-xs">%</span></div></label><div className="text-xs text-muted">Kelly sizing<div className="mt-2 grid grid-cols-3 gap-2">{[["0.25", "Quarter Kelly"], ["0.5", "Half Kelly"], ["1", "Full Kelly"]].map(([value, label]) => <button key={value} type="button" onClick={() => setKellyFraction(value!)} className={`rounded-lg border p-2.5 text-[10px] ${kellyFraction === value ? "border-lime bg-lime/10 text-lime" : "border-line text-muted"}`}>{label}</button>)}</div></div></div></div><div className="rounded-2xl border border-line bg-panel p-5 sm:p-6"><div className="flex items-center gap-2"><Calculator size={16} className="text-lime" /><h3 className="text-sm font-semibold">Analysis results</h3></div><div className="mt-6 grid grid-cols-2 gap-3"><MetricTile label="Implied probability" value={`${implied.toFixed(1)}%`} icon={<Compass size={16} />} /><MetricTile label="Your edge" value={percent(edge)} icon={<Target size={16} />} /><MetricTile label="Expected value / $1" value={currency(ev)} icon={<Activity size={16} />} /><MetricTile label="Kelly stake" value={currency(bankroll * stakePercent)} icon={<Wallet size={16} />} /></div><div className="mt-4 rounded-xl border border-line bg-[#0c1114] p-4"><div className="flex justify-between text-xs"><span className="text-muted">Recommended stake ({(stakePercent * 100).toFixed(1)}% of {currency(bankroll)} available)</span><span className="font-semibold">{currency(bankroll * stakePercent)}</span></div><div className="mt-3 h-1.5 rounded-full bg-[#252e31]"><div className="h-full rounded-full bg-lime" style={{ width: `${Math.min(100, stakePercent * 100 * 5)}%` }} /></div></div><p className="mt-4 text-[10px] leading-relaxed text-muted">Kelly sizing is highly sensitive to probability estimates. Fractional Kelly reduces volatility; no model guarantees profit.</p></div></div></section>;
+  return <section><PageHeading eyebrow="RESEARCH" title="Pick analysis" subtitle="Estimate value and size a wager against your available bankroll." /><div className="grid gap-4 lg:grid-cols-[1fr_1fr]"><div className="rounded-2xl border border-line bg-panel p-5 sm:p-6"><h3 className="text-sm font-semibold">Your estimate</h3><div className="mt-5 space-y-5"><label className="block text-xs text-muted">Decimal odds<div className="mt-2 flex items-center gap-3"><input type="number" min="1.01" step="0.01" value={odds} onChange={(e) => setOdds(e.target.value)} className="w-full rounded-lg border border-line bg-[#0c1114] px-3 py-3 text-sm text-white outline-hidden focus:border-lime" /><span className="text-[10px]">e.g. 1.91</span></div></label><label className="block text-xs text-muted">Estimated win probability<div className="mt-2 flex items-center gap-3"><input type="number" min="0" max="100" step="0.1" value={probability} onChange={(e) => setProbability(e.target.value)} className="w-full rounded-lg border border-line bg-[#0c1114] px-3 py-3 text-sm text-white outline-hidden focus:border-lime" /><span className="text-xs">%</span></div></label><div className="text-xs text-muted">Kelly sizing<div className="mt-2 grid grid-cols-3 gap-2">{[["0.25", "Quarter Kelly"], ["0.5", "Half Kelly"], ["1", "Full Kelly"]].map(([value, label]) => <button key={value} type="button" onClick={() => setKellyFraction(value)} className={`rounded-lg border p-2.5 text-[10px] ${kellyFraction === value ? "border-lime bg-lime/10 text-lime" : "border-line text-muted"}`}>{label}</button>)}</div></div></div></div><div className="rounded-2xl border border-line bg-panel p-5 sm:p-6"><div className="flex items-center gap-2"><Calculator size={16} className="text-lime" /><h3 className="text-sm font-semibold">Analysis results</h3></div><div className="mt-6 grid grid-cols-2 gap-3"><MetricTile label="Implied probability" value={`${implied.toFixed(1)}%`} icon={<Compass size={16} />} /><MetricTile label="Your edge" value={percent(edge)} icon={<Target size={16} />} /><MetricTile label="Expected value / $1" value={currency(ev)} icon={<Activity size={16} />} /><MetricTile label="Kelly stake" value={currency(bankroll * stakePercent)} icon={<Wallet size={16} />} /></div><div className="mt-4 rounded-xl border border-line bg-[#0c1114] p-4"><div className="flex justify-between text-xs"><span className="text-muted">Recommended stake ({(stakePercent * 100).toFixed(1)}% of {currency(bankroll)} available)</span><span className="font-semibold">{currency(bankroll * stakePercent)}</span></div><div className="mt-3 h-1.5 rounded-full bg-[#252e31]"><div className="h-full rounded-full bg-lime" style={{ width: `${Math.min(100, stakePercent * 100 * 5)}%` }} /></div></div><p className="mt-4 text-[10px] leading-relaxed text-muted">Kelly sizing is highly sensitive to probability estimates. Fractional Kelly reduces volatility; no model guarantees profit.</p></div></div></section>;
 }
 
-function BankrollPage({ summary, refresh }: { summary: Summary | null; refresh: () => void }) {
+function BankrollPage({ summary, refresh }: { summary: Summary | null; refresh: () => Promise<void> }) {
   const [unit, setUnit] = useState(String(summary?.bankroll.unit_size ?? 10));
   const [edited, setEdited] = useState(false);
   const [message, setMessage] = useState("");
   const rewards = useRewards();
   const balance = rewards.data?.bankroll;
   // The summary can arrive after this page mounts; show the saved unit (not a placeholder) until the user edits.
-  useEffect(() => { if (!edited && summary) setUnit(String(summary.bankroll.unit_size)); }, [summary, edited]);
+  useEffect(() => { if (!edited && summary) { setUnit(String(summary.bankroll.unit_size)); } }, [summary, edited]);
   async function save() {
-    try { await api.saveBankroll({ unit_size: unit }); setEdited(false); setMessage("Unit size saved."); refresh(); }
+    try { await api.saveBankroll({ unit_size: unit }); setEdited(false); setMessage("Unit size saved."); await refresh(); }
     catch (error) { setMessage(error instanceof Error ? error.message : "Could not save unit size"); }
   }
   return <section><PageHeading eyebrow="MONEY MANAGEMENT" title="Research Bankroll" subtitle="Track how your research-backed decisions perform: a $500 start, plus research credits and bet results. A virtual balance: no real money is ever at risk." />
@@ -403,13 +403,13 @@ function BankrollPage({ summary, refresh }: { summary: Summary | null; refresh: 
     </div>
     <div className="mt-4 grid gap-4 lg:grid-cols-[1fr_1fr]">
       <div className="rounded-2xl border border-line bg-panel p-5"><h3 className="text-sm font-semibold">Unit size</h3><p className="mt-1 text-xs text-muted">The stake that counts as one unit in your analytics and bet sizing.</p><label className="mt-5 block text-xs text-muted">Unit size ($)<input value={unit} onChange={(e) => { setEdited(true); setUnit(e.target.value); }} type="number" min="0.01" step="0.01" className="mt-2 w-full rounded-lg border border-line bg-[#0c1114] px-3 py-2.5 text-sm text-white outline-hidden focus:border-lime" /></label><p className="mt-2 text-[10px] text-muted">{balance && Number(unit) > 0 ? `${(Number(unit) / Math.max(balance.currentBankroll, 1) * 100).toFixed(1)}% of your current bankroll` : ""}</p><div className="mt-4 flex items-center justify-between"><span className="text-xs text-muted">{message}</span><button type="button" onClick={() => void save()} className="rounded-lg bg-lime px-4 py-2 text-xs font-bold text-[#11170c]">Save unit size</button></div></div>
-      <div className="rounded-2xl border border-line bg-panel p-5"><h3 className="text-sm font-semibold">How your bankroll moves</h3><ul className="mt-3 space-y-2 text-[11px] leading-relaxed text-muted"><li>• <span className="text-white">Research credits</span> add funds as you complete research: live games, injury reports, line movement, price comparisons, team trends and props (see Research).</li><li>• <span className="text-white">Placing a bet</span> reserves the stake; it shows as open exposure until graded.</li><li>• <span className="text-white">Grading</span> pays winnings (stake plus profit), returns pushes and keeps losses, from final scores.</li><li>• Bets that can't be graded can be refunded. Results can't be entered by hand.</li></ul><p className="mt-4 text-[10px] text-muted">Keep single wagers to a small share of the bankroll; Pick analysis suggests Kelly-based sizes.</p></div>
+      <div className="rounded-2xl border border-line bg-panel p-5"><h3 className="text-sm font-semibold">How your bankroll moves</h3><ul className="mt-3 space-y-2 text-[11px] leading-relaxed text-muted"><li>• <span className="text-white">Research credits</span> add funds as you complete research: live games, injury reports, line movement, price comparisons, team trends and props (see Research).</li><li>• <span className="text-white">Placing a bet</span> reserves the stake; it shows as open exposure until graded.</li><li>• <span className="text-white">Grading</span> pays winnings (stake plus profit), returns pushes and keeps losses, from final scores.</li><li>• Bets that can&apos;t be graded can be refunded. Results can&apos;t be entered by hand.</li></ul><p className="mt-4 text-[10px] text-muted">Keep single wagers to a small share of the bankroll; Pick analysis suggests Kelly-based sizes.</p></div>
     </div>
     <BankrollLedger />
   </section>;
 }
 
-const HELP_TOPICS: { page: Page; title: string; body: string }[] = [
+const HELP_TOPICS: Array<{ page: Page; title: string; body: string }> = [
   { page: "Games of the Day", title: "Games of the Day", body: "Each league's best game and best bets (overall, underdog, total, player prop, same game parlay) from live odds, stats, injuries and line movement." },
   { page: "Research", title: "Research objectives and credits", body: "Six daily objectives that follow a pre-game workflow. Each research action earns credits for your Research Bankroll and XP toward your research level." },
   { page: "Make A Bet", title: "Test your reads", body: "Tap a real line to add it to the slip, set a stake and confirm. Bets are graded automatically from final scores." },
@@ -423,14 +423,14 @@ const HELP_TOPICS: { page: Page; title: string; body: string }[] = [
 
 function HelpCenter({ onClose, onGo }: { onClose: () => void; onGo: (page: Page) => void }) {
   useEffect(() => {
-    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") onClose(); };
+    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") { onClose(); } };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
   return <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-xs" onClick={onClose}>
     <div role="dialog" aria-modal="true" aria-labelledby="help-title" className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-line bg-panel p-5 sm:p-7" onClick={(event) => event.stopPropagation()}>
       <div className="mb-5 flex items-center justify-between"><div><p className="text-xs text-lime">HELP CENTER</p><h2 id="help-title" className="mt-1 font-display text-xl font-bold">How SharpStats works</h2></div><button type="button" onClick={onClose} className="rounded-lg p-2 text-muted hover:bg-white/5 hover:text-white" aria-label="Close"><X size={18} /></button></div>
-      <div className="mb-4 rounded-xl border border-[#34412a] bg-[#1a2118] p-3 text-[11px] leading-relaxed text-[#a2ad9b]"><p className="font-semibold text-lime">Research Bankroll</p><p className="mt-1">Every profile starts with $500 and earns research credits by reviewing games, injuries, line movement and prices. Use it to track how your decisions and strategies perform over time. It's a virtual balance: it can't be bought or withdrawn.</p></div>
+      <div className="mb-4 rounded-xl border border-[#34412a] bg-[#1a2118] p-3 text-[11px] leading-relaxed text-[#a2ad9b]"><p className="font-semibold text-lime">Research Bankroll</p><p className="mt-1">Every profile starts with $500 and earns research credits by reviewing games, injuries, line movement and prices. Use it to track how your decisions and strategies perform over time. It&apos;s a virtual balance: it can&apos;t be bought or withdrawn.</p></div>
       <div className="grid gap-2 sm:grid-cols-2">{HELP_TOPICS.map((topic) => <button key={topic.page} type="button" onClick={() => onGo(topic.page)} className="rounded-xl border border-line bg-[#0e1416] p-3 text-left hover:border-[#536048]"><p className="text-xs font-semibold text-white">{topic.title}</p><p className="mt-1 text-[11px] leading-relaxed text-muted">{topic.body}</p><p className="mt-2 text-[10px] font-semibold text-lime">Open {topic.page} →</p></button>)}</div>
       <div className="mt-4 rounded-xl border border-line bg-[#0e1416] p-3 text-[11px] text-muted"><p className="font-semibold text-white">Shortcuts</p><p className="mt-1"><kbd className="rounded-sm border border-line px-1">⌘ K</kbd> / <kbd className="rounded-sm border border-line px-1">Ctrl K</kbd> search your bets · <kbd className="rounded-sm border border-line px-1">Esc</kbd> close dialogs</p></div>
       <div className="mt-3 rounded-xl border border-amber-900/50 bg-amber-950/20 p-3 text-[11px] leading-relaxed text-muted"><p className="font-semibold text-amber-300">If you bet for real</p><p className="mt-1">SharpStats is a research tool, not financial advice. If gambling stops being fun, call or text 1-800-GAMBLER (US) or visit <a href="https://www.ncpgambling.org" target="_blank" rel="noreferrer" className="text-lime underline">ncpgambling.org</a>.</p></div>
@@ -445,9 +445,10 @@ function ProfileMenu({ initial, label, dark, onTheme, onGo, onCommunity, onReset
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (!open) return;
+    if (!open) { return; }
     const close = (event: MouseEvent | KeyboardEvent) => {
-      if (event instanceof KeyboardEvent ? event.key === "Escape" : !ref.current?.contains(event.target as Node)) setOpen(false);
+      // oxlint-disable-next-line @nkzw/no-instanceof -- Distinguish keyboard and pointer events in the menu close handler.
+      if (event instanceof KeyboardEvent ? event.key === "Escape" : !ref.current?.contains(event.target as Node)) { setOpen(false); }
     };
     window.addEventListener("mousedown", close);
     window.addEventListener("keydown", close);
@@ -514,11 +515,11 @@ function ResearchShortcuts({ onGo }: { onGo: (page: string) => void }) {
 
 function SettingsPage({ user, onUpdated, onResetBankroll, onResetAll }: { user: User | null; onUpdated: (user: User) => void; onResetBankroll: () => void; onResetAll: () => void }) {
   const [name, setName] = useState(user?.username ?? "");
-  const [books, setBooks] = useState<{ id: number; name: string; favorite: boolean }[]>([]);
+  const [books, setBooks] = useState<Array<{ id: number; name: string; favorite: boolean }>>([]);
   const [message, setMessage] = useState("");
   // The profile can load after this page opens.
-  useEffect(() => { if (user) setName((current) => current || user.username); }, [user]);
-  useEffect(() => { api.sportsbooks().then((data) => setBooks(data.sportsbooks)).catch((error) => setMessage(error instanceof Error ? error.message : "Could not load sportsbooks")); }, []);
+  useEffect(() => { if (user) { setName((current) => current || user.username); } }, [user]);
+  useEffect(() => { api.sportsbooks().then((data) => setBooks(data.sportsbooks)).catch((error: unknown) => setMessage(error instanceof Error ? error.message : "Could not load sportsbooks")); }, []);
   async function saveName() {
     try { const result = await api.saveProfile(name); onUpdated(result.user); setMessage("Display name saved."); }
     catch (error) { setMessage(error instanceof Error ? error.message : "Could not save the display name"); }
@@ -529,7 +530,7 @@ function SettingsPage({ user, onUpdated, onResetBankroll, onResetAll }: { user: 
   }
   return <section><PageHeading eyebrow="PREFERENCES" title="Settings" subtitle="Your display name, favorite sportsbooks, community profile and data." />
     <div className="grid gap-4 lg:grid-cols-2">
-      <div className="rounded-2xl border border-line bg-panel p-5"><h3 className="text-sm font-semibold">Display name</h3><p className="mt-1 text-xs text-muted">Shown on your bets and picks. There's no account or password.</p><label className="mt-5 block text-xs text-muted">Name<input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} className="mt-2 w-full rounded-lg border border-line bg-[#0c1114] px-3 py-2.5 text-sm text-white outline-hidden focus:border-lime" /></label><button type="button" onClick={() => void saveName()} disabled={name.trim().length < 2} className="mt-5 rounded-lg bg-lime px-4 py-2 text-xs font-bold text-[#11170c] disabled:opacity-50">Save name</button>{message && <p className="mt-3 text-xs text-muted">{message}</p>}</div>
+      <div className="rounded-2xl border border-line bg-panel p-5"><h3 className="text-sm font-semibold">Display name</h3><p className="mt-1 text-xs text-muted">Shown on your bets and picks. There&apos;s no account or password.</p><label className="mt-5 block text-xs text-muted">Name<input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} className="mt-2 w-full rounded-lg border border-line bg-[#0c1114] px-3 py-2.5 text-sm text-white outline-hidden focus:border-lime" /></label><button type="button" onClick={() => void saveName()} disabled={name.trim().length < 2} className="mt-5 rounded-lg bg-lime px-4 py-2 text-xs font-bold text-[#11170c] disabled:opacity-50">Save name</button>{message && <p className="mt-3 text-xs text-muted">{message}</p>}</div>
       <div className="rounded-2xl border border-line bg-panel p-5"><h3 className="text-sm font-semibold">Favorite sportsbooks</h3><p className="mt-1 text-xs text-muted">Choose books to prioritize in your research.</p><div className="mt-4 space-y-2">{books.length ? books.map((book) => <button key={book.id} type="button" onClick={() => void toggle(book)} aria-pressed={book.favorite} className="flex w-full items-center justify-between rounded-lg border border-line bg-[#0c1114] px-3 py-2.5 text-xs"><span>{book.name}</span><Bookmark size={15} className={book.favorite ? "fill-lime text-lime" : "text-muted"} /></button>) : <p className="text-xs text-muted">Loading sportsbooks…</p>}</div></div>
     </div>
     <div id="preferences" className="scroll-mt-24"><SocialSettings /></div>

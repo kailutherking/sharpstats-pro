@@ -2,8 +2,8 @@ import type { BookQuote } from "../../lib/gotdTypes";
 import { americanText, signedPct } from "./gotdUi";
 
 /** Every sportsbook pricing the pick: best line, best odds and best value at the model's probability. */
-export function SportsbookComparisonCard({ quotes, retired }: { quotes: BookQuote[]; retired?: string[] }) {
-  if (!quotes.length) return null;
+export function SportsbookComparisonCard({ quotes, retired }: { quotes: Array<BookQuote>; retired?: Array<string> }) {
+  if (!quotes.length) { return null; }
   const bestOdds = Math.max(...quotes.map((q) => q.decimal));
   const values = quotes.map((q) => q.ev).filter((ev): ev is number => ev !== null);
   const bestValue = values.length ? Math.max(...values) : null;
