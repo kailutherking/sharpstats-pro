@@ -2,6 +2,14 @@
 
 One entry per completed task, newest first. Commit hashes refer to the feature branch commit; see `git log` for merges.
 
+## 2026-12-06 — Fallbacks for ESPN outages (3.3.2)
+
+- **Feature:** Saved-data and odds-feed fallbacks for Injury report and Live games
+- **Description:** After the redeploy that added `ODDS_API_KEY`, ESPN again answered 403 to every request from Railway. Stats kept working (its `stats_cache` is persisted), but `/api/live-games` and `/api/injuries` returned 502 because their caches were memory-only and empty after the restart. Injuries: persisted the cache and added `savedLeague()`, which rebuilds the report from the `injuries` table and recomputes impact. Live games: added `scheduleFromOdds()`, which builds score-free games from the odds snapshot (no extra credits) with a `notice`, and skips writing those to the `games` table. The frontend shows the notice, disables detail links for those cards, and shows server messages on 502/503. Tests simulate ESPN 403s with and without saved data.
+- **Files changed:** New: `backend/src/services/providerFallback.test.ts`. Modified: `backend/src/services/injury.service.ts`, `backend/src/services/liveGame.service.ts`, `frontend/src/lib/api.ts`, `frontend/src/lib/liveTypes.ts`, `frontend/src/pages/LiveGamesPage.tsx`, `frontend/src/components/live/LiveGameCard.tsx`, `frontend/src/components/live/LiveGameCard.test.tsx`, `docs/API.md`, CHANGELOG, RELEASE_NOTES, DEVLOG, package files.
+- **Commit hash:** see the `fix(providers)` commit on `fix/espn-outage-fallbacks-3.3.2`
+- **Version:** 3.3.2
+
 ## 2026-12-06 — Production audit (3.3.1)
 
 - **Feature:** Production audit of Railway, Vercel, CI and the odds pipeline

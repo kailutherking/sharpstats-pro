@@ -3,6 +3,7 @@ import { fetchAthleteNews, fetchLeagueInjuries, INJURY_STATUSES } from "../provi
 import type { AthleteNews, InjuryStatus, ProviderInjury } from "../providers/espnInjuries";
 import type { League } from "../providers/espnStats";
 import { cached } from "./statsCache";
+import type { Cached } from "./statsCache";
 import { getLeagueStats, NotFoundError } from "./stats.service";
 import type { PlayerRow } from "./stats.service";
 import { computeImpact, fantasyPerGame, healthLabel, lineImpact, STATUS_WEIGHT, teamHealthScore } from "./injuryImpact.service";
@@ -207,6 +208,13 @@ async function seasonRows(league: League): Promise<Array<PlayerRow>> {
 
 async function buildLeague(league: League): Promise<LeagueInjuries> {
   const [raw, players] = await Promise.all([fetchLeagueInjuries(league), seasonRows(league)]);
+  const result = enrich(league, raw, players);
+  await syncLeague(league, result.injuries);
+  return result;
+}
+
+/** Adds impact ratings and team health to provider rows (live feed or the saved report). */
+function enrich(league: League, raw: Array<ProviderInjury>, players: Array<PlayerRow>): LeagueInjuries {
   const byId = new Map(players.map((row) => [row.id, row]));
   const byTeam = new Map<string, Array<PlayerRow>>();
   for (const row of players) { byTeam.set(row.teamId, [...(byTeam.get(row.teamId) ?? []), row]); }
@@ -218,8 +226,38 @@ async function buildLeague(league: League): Promise<LeagueInjuries> {
     firstReportedAt: injury.reportedAt,
     impact: computeImpact({ league, status: injury.status, position: injury.position, row: byId.get(injury.athleteId) ?? null, teammates: byTeam.get(injury.teamId) ?? [], fantasyPool, unavailable }),
   }));
-  await syncLeague(league, injuries);
   return { injuries, teams: teamHealth(injuries) };
+}
+
+interface SavedInjury {
+  athlete_id: string; player_name: string; team_id: string; team_name: string; team_abbr: string; position: string; status: InjuryStatus; provider_status: string;
+  injury_type: string | null; body_location: string | null; injury_detail: string | null; side: string | null; return_date: Date | null; short_comment: string;
+  long_comment: string; reported_at: Date; first_reported_at: Date; source: string; headshot: string | null; updated_at: Date;
+}
+
+/**
+ * The last report this server saved (the `injuries` table), for when the provider fails and nothing
+ * is cached, e.g. right after a redeploy while ESPN refuses the server's network.
+ */
+async function savedLeague(league: League): Promise<{ data: LeagueInjuries; fetchedAt: Date } | null> {
+  const result = await pool.query<SavedInjury>(
+    `SELECT athlete_id, player_name, team_id, team_name, team_abbr, position, status, provider_status, injury_type, body_location, injury_detail, side, return_date,
+       short_comment, long_comment, reported_at, first_reported_at, source, headshot, updated_at FROM injuries WHERE league=$1 AND active`,
+    [league],
+  );
+  if (!result.rows.length) { return null; }
+  const raw: Array<ProviderInjury> = result.rows.map((row) => ({
+    id: `${league}-${row.athlete_id}`, league, athleteId: row.athlete_id, name: row.player_name, headshot: row.headshot, position: row.position, positionName: row.position,
+    teamId: row.team_id, teamAbbr: row.team_abbr, teamName: row.team_name, teamNickname: row.team_name.split(" ").at(-1) ?? row.team_name, teamLogo: null,
+    status: row.status, providerStatus: row.provider_status, injuryType: row.injury_type, location: row.body_location, detail: row.injury_detail, side: row.side,
+    returnDate: row.return_date ? row.return_date.toISOString().slice(0, 10) : null, shortComment: row.short_comment, longComment: row.long_comment,
+    reportedAt: row.reported_at.toISOString(), source: row.source,
+  }));
+  const data = enrich(league, raw, await seasonRows(league));
+  const firstReported = new Map(result.rows.map((row) => [row.athlete_id, row.first_reported_at.toISOString()]));
+  for (const injury of data.injuries) { injury.firstReportedAt = firstReported.get(injury.athleteId) ?? injury.firstReportedAt; }
+  const fetchedAt = new Date(Math.max(...result.rows.map((row) => row.updated_at.getTime())));
+  return { data, fetchedAt };
 }
 
 function teamHealth(injuries: Array<InjuryRow>): Array<TeamHealth> {
@@ -240,8 +278,15 @@ function teamHealth(injuries: Array<InjuryRow>): Array<TeamHealth> {
   }).sort((a, b) => a.score - b.score);
 }
 
-async function leagueData(league: League, force = false) {
-  return cached(`injuries:${league}`, REFRESH_MS, () => buildLeague(league), { force });
+async function leagueData(league: League, force = false): Promise<Cached<LeagueInjuries>> {
+  try {
+    return await cached(`injuries:${league}`, REFRESH_MS, () => buildLeague(league), { force, persist: true });
+  } catch (error) {
+    const saved = await savedLeague(league).catch(() => null);
+    if (!saved) { throw error; }
+    console.warn("Serving saved injury report after provider failure", JSON.stringify({ league, error: error instanceof Error ? error.message : String(error) }));
+    return { ...saved, stale: true };
+  }
 }
 
 let lastTeamHealthWrite = new Map<string, string>();

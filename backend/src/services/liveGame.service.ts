@@ -4,6 +4,7 @@ import type { BoxPlayer, DkLine, LiveStatus, ProviderGameDetail, ProviderLiveGam
 import { toNumber } from "../providers/espnStats";
 import type { League } from "../providers/espnStats";
 import { cached } from "./statsCache";
+import type { Cached } from "./statsCache";
 import { getLeagueStats, NotFoundError } from "./stats.service";
 import type { PlayerRow } from "./stats.service";
 import { oddsSnapshot } from "./odds.service";
@@ -169,10 +170,80 @@ export interface LiveGamesResponse {
   refreshSeconds: number;
   source: string;
   stale: boolean;
+  /** Set when the scoreboard provider failed and the list comes from the odds feed instead. */
+  notice: string | null;
+}
+
+export const ODDS_SCHEDULE_SOURCE = "The Odds API (schedule and sportsbook prices) · scores unavailable";
+const ODDS_SCHEDULE_NOTICE = "Live scores are unavailable right now. Showing today's schedule and live sportsbook lines; scores return when the scoreboard feed recovers.";
+const SCHEDULE_WINDOW_MS = 36 * 3_600_000;
+
+const emptyTeam = (name: string, abbr: string | null, logo: string | null): ProviderLiveGame["home"] => ({
+  id: "", name, shortName: name.split(" ").at(-1) ?? name, abbr: abbr ?? "", logo, score: null, record: null, linescores: [], winner: false,
+  timeouts: null, fouls: null, inBonus: null, shots: null,
+});
+
+const EMPTY_SITUATION: ProviderLiveGame["situation"] = {
+  possessionTeamId: null, lastPlay: null, down: null, distance: null, yardLine: null, downDistance: null, possessionText: null, isRedZone: false,
+  balls: null, strikes: null, outs: null, onFirst: false, onSecond: false, onThird: false, pitcher: null, batter: null, powerPlay: null, penalties: [],
+};
+
+/**
+ * Games from the odds feed in scoreboard shape: real teams, start times and status, no scores.
+ * Used when ESPN's scoreboard fails, so the page shows the slate and live lines instead of an error.
+ */
+export function scheduleFromOdds(league: League, games: Array<OddsGame>, now = Date.now()): Array<ProviderLiveGame> {
+  return games.filter((game) => Math.abs(Date.parse(game.commenceTime) - now) <= SCHEDULE_WINDOW_MS).map((game) => {
+    const home = emptyTeam(game.homeTeam, game.homeAbbr, game.homeLogo);
+    const away = emptyTeam(game.awayTeam, game.awayAbbr, game.awayLogo);
+    const start = new Date(game.commenceTime);
+    const statusDetail = game.status === "live" ? "In progress · score unavailable"
+      : game.status === "final" ? "Final"
+        : start.toLocaleString("en-US", { month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York", timeZoneName: "short" });
+    return {
+      id: game.id, league, name: `${game.awayTeam} at ${game.homeTeam}`, shortName: `${away.abbr || away.shortName} @ ${home.abbr || home.shortName}`,
+      startTime: game.commenceTime, status: game.status, statusDetail, clock: null, period: 0, periodLabel: null, home, away,
+      situation: { ...EMPTY_SITUATION }, venue: null, broadcast: null, homeWinProbability: null, espnOdds: { current: null, open: null },
+    };
+  });
 }
 
 export async function listLiveGames(league: League, options: { force?: boolean } = {}): Promise<LiveGamesResponse> {
-  const board = await cached(`live:list:${league}`, LIST_TTL_MS, async () => {
+  let board: Cached<Array<ProviderLiveGame>>;
+  let fromOdds = false;
+  try {
+    board = await scoreboard(league, options.force);
+  } catch (error) {
+    const snapshot = await oddsSnapshot(league).catch(() => null);
+    if (!snapshot?.games.length) { throw error; }
+    console.warn("Serving odds-feed schedule after live provider failure", JSON.stringify({ league, error: error instanceof Error ? error.message : String(error) }));
+    board = { data: scheduleFromOdds(league, snapshot.games), fetchedAt: new Date(snapshot.fetchedAt ?? Date.now()), stale: false };
+    fromOdds = true;
+  }
+  const odds = await oddsSnapshot(league).catch(() => null);
+  const games = board.data
+    .map((game) => view(game, odds ? matchOddsGame(game, odds.games) : null, odds?.selections ?? [], odds?.fetchedAt ?? null))
+    .sort((a, b) => rank(a.status) - rank(b.status) || a.startTime.localeCompare(b.startTime));
+  if (!fromOdds) { void persistBoard(league, games); }
+  return {
+    league,
+    games,
+    counts: {
+      live: games.filter((game) => isInProgress(game.status)).length,
+      pregame: games.filter((game) => game.status === "pregame").length,
+      final: games.filter((game) => game.status === "final").length,
+    },
+    fetchedAt: board.fetchedAt.toISOString(),
+    oddsUpdatedAt: odds?.fetchedAt ?? null,
+    refreshSeconds: LIVE_REFRESH_SECONDS,
+    source: fromOdds ? ODDS_SCHEDULE_SOURCE : LIVE_SOURCE,
+    stale: board.stale,
+    notice: fromOdds ? ODDS_SCHEDULE_NOTICE : null,
+  };
+}
+
+async function scoreboard(league: League, force?: boolean): Promise<Cached<Array<ProviderLiveGame>>> {
+  return cached(`live:list:${league}`, LIST_TTL_MS, async () => {
     const games = await fetchLiveScoreboard(league);
     // Summaries add win probability, timeouts and fouls for games in progress.
     await mapLimit(games.filter((game) => isInProgress(game.status)), 4, async (game) => {
@@ -190,26 +261,7 @@ export async function listLiveGames(league: League, options: { force?: boolean }
     });
     if (league === "nhl") { await applyNhl(games); }
     return games;
-  }, { force: options.force });
-  const odds = await oddsSnapshot(league).catch(() => null);
-  const games = board.data
-    .map((game) => view(game, odds ? matchOddsGame(game, odds.games) : null, odds?.selections ?? [], odds?.fetchedAt ?? null))
-    .sort((a, b) => rank(a.status) - rank(b.status) || a.startTime.localeCompare(b.startTime));
-  void persistBoard(league, games);
-  return {
-    league,
-    games,
-    counts: {
-      live: games.filter((game) => isInProgress(game.status)).length,
-      pregame: games.filter((game) => game.status === "pregame").length,
-      final: games.filter((game) => game.status === "final").length,
-    },
-    fetchedAt: board.fetchedAt.toISOString(),
-    oddsUpdatedAt: odds?.fetchedAt ?? null,
-    refreshSeconds: LIVE_REFRESH_SECONDS,
-    source: LIVE_SOURCE,
-    stale: board.stale,
-  };
+  }, { force });
 }
 
 function pickDefined<T extends object>(value: T): Partial<T> {

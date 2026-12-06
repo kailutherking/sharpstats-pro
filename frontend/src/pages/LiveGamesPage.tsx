@@ -279,11 +279,12 @@ export function LiveGamesPage({ league }: { league: League }) {
     <section ref={gameView} tabIndex={-1} aria-label="Game list">
       <GameTrackerHeader counts={data?.counts} filter={filter} onFilter={setFilter} fetchedAt={data?.fetchedAt} refreshSeconds={data?.refreshSeconds ?? REFRESH_MS / 1000} updatesPaused={updatesPaused} refreshing={refreshing} onRefresh={() => void refresh()} oddsUpdatedAt={data?.oddsUpdatedAt} />
       {message && <div className="mb-4"><Notice>{message}</Notice></div>}
-      {data && (data.stale || list.isError) && <div className="mb-4"><Notice tone="warn">Couldn’t refresh the game list. Showing the last saved update.</Notice></div>}
+      {data?.notice && <div className="mb-4"><Notice tone="warn">{data.notice}</Notice></div>}
+      {data && !data.notice && (data.stale || list.isError) && <div className="mb-4"><Notice tone="warn">Couldn’t refresh the game list. Showing the last saved update.</Notice></div>}
       {list.isLoading && !data ? <LoadingBlock label="Loading today's games…" /> : list.error && !data ? (
         <Notice tone="error">{list.error instanceof Error ? list.error.message : "Live games are unavailable."} <button type="button" onClick={() => void list.refetch()} className="ml-2 underline">Retry</button></Notice>
       ) : games.length ? (
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{games.map((game) => <LiveGameCard key={game.id} game={game} league={league} onOpen={() => openGame(game.id)} />)}</div>
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{games.map((game) => <LiveGameCard key={game.id} game={game} league={league} onOpen={data?.notice ? undefined : () => openGame(game.id)} />)}</div>
       ) : (
         <div className="rounded-2xl border border-line bg-panel"><EmptyState><div>{filter === "live" ? "No games are live right now." : data?.games.length ? "No games match this filter." : "No games scheduled today for this league."}{data?.games.length && filter !== "all" ? <button type="button" onClick={() => setFilter("all")} className="mx-auto mt-2 block min-h-8 underline">Show all games</button> : null}</div></EmptyState></div>
       )}
