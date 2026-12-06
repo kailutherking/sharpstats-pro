@@ -47,7 +47,7 @@ export function ImpactBreakdown({ impact, status }: { impact: InjuryImpact; stat
 
 /** Before vs current spread on the team's next game, with the books that moved. */
 export function LineImpactCard({ line }: { line: LineImpact | null }) {
-  if (!line) return <p className="text-[11px] text-muted">No upcoming game with tracked odds for this team.</p>;
+  if (!line) { return <p className="text-[11px] text-muted">No upcoming game with tracked odds for this team.</p>; }
   const Icon = line.direction === "against" ? ArrowDownRight : line.direction === "toward" ? ArrowUpRight : Minus;
   const tone = line.direction === "against" ? "text-rose-400" : line.direction === "toward" ? "text-lime" : "text-muted";
   return (

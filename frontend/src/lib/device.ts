@@ -8,7 +8,7 @@ let memoryId: string | null = null;
 
 function randomId(): string {
   // randomUUID needs a secure context (HTTPS or localhost); a phone on the LAN uses getRandomValues.
-  if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  if (typeof crypto.randomUUID === "function") { return crypto.randomUUID(); }
   const bytes = new Uint8Array(16);
   crypto.getRandomValues(bytes);
   return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
@@ -18,10 +18,10 @@ function randomId(): string {
 export let deviceIsEphemeral = false;
 
 export function deviceId(): string {
-  if (memoryId) return memoryId;
+  if (memoryId) { return memoryId; }
   try {
     const saved = localStorage.getItem(DEVICE_KEY);
-    if (saved && /^[A-Za-z0-9_-]{22,64}$/.test(saved)) return (memoryId = saved);
+    if (saved && /^[A-Za-z0-9_-]{22,64}$/.test(saved)) { return (memoryId = saved); }
     const created = randomId();
     localStorage.setItem(DEVICE_KEY, created);
     return (memoryId = created);
@@ -35,6 +35,6 @@ export function deviceId(): string {
 export function clearLocalData(): void {
   memoryId = null;
   try {
-    for (const key of Object.keys(localStorage)) if (key.startsWith("sharpstats")) localStorage.removeItem(key);
+    for (const key of Object.keys(localStorage)) { if (key.startsWith("sharpstats")) { localStorage.removeItem(key); } }
   } catch { /* storage unavailable */ }
 }

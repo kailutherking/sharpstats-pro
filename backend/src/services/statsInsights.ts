@@ -12,7 +12,7 @@ export interface PropMetric {
   short: string;
   format: StatFormat;
   direction: "over" | "under";
-  lines: number[];
+  lines: Array<number>;
   line: number | null;
   seasonAvg: number | null;
   last5Avg: number | null;
@@ -49,21 +49,21 @@ export interface SplitRow {
   averages: Record<string, number | null>;
 }
 
-const mean = (values: number[]) => values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null;
-function median(values: number[]) {
-  if (!values.length) return null;
+const mean = (values: Array<number>) => values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null;
+function median(values: Array<number>) {
+  if (!values.length) { return null; }
   const sorted = [...values].sort((a, b) => a - b);
   const middle = Math.floor(sorted.length / 2);
-  return sorted.length % 2 ? sorted[middle]! : (sorted[middle - 1]! + sorted[middle]!) / 2;
+  return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
 }
-function standardDeviation(values: number[]) {
-  if (values.length < 2) return null;
+function standardDeviation(values: Array<number>) {
+  if (values.length < 2) { return null; }
   const average = mean(values)!;
   return Math.sqrt(values.reduce((sum, value) => sum + (value - average) ** 2, 0) / (values.length - 1));
 }
 
 export function formatStat(value: number | null, format: StatFormat): string {
-  if (value === null || !Number.isFinite(value)) return "—";
+  if (value === null || !Number.isFinite(value)) { return "—"; }
   switch (format) {
     case "int": return Number.isInteger(value) ? String(value) : value.toFixed(1);
     case "dec1": return value.toFixed(1);
@@ -85,13 +85,13 @@ export function hitRate(values: Array<number | null>, line: number, direction: "
 }
 
 /** Picks the milestone line closest to the player's recent median, as a market proxy. */
-export function defaultLine(lines: number[], recentMedian: number | null): number | null {
-  if (!lines.length || recentMedian === null) return null;
-  return lines.reduce((best, line) => Math.abs(line - recentMedian) < Math.abs(best - recentMedian) ? line : best, lines[0]!);
+export function defaultLine(lines: Array<number>, recentMedian: number | null): number | null {
+  if (!lines.length || recentMedian === null) { return null; }
+  return lines.reduce((best, line) => Math.abs(line - recentMedian) < Math.abs(best - recentMedian) ? line : best, lines[0]);
 }
 
 /** Builds prop research metrics for each prop stat from a game log (most recent game first). */
-export function buildPropMetrics(games: ProviderGame[], props: PropStatDef[]): PropMetric[] {
+export function buildPropMetrics(games: Array<ProviderGame>, props: Array<PropStatDef>): Array<PropMetric> {
   return props.map((definition) => {
     const values = games.map((game) => definition.value(game.values));
     const played = values.filter((value): value is number => value !== null);
@@ -102,7 +102,7 @@ export function buildPropMetrics(games: ProviderGame[], props: PropStatDef[]): P
     const median10 = median(last10);
     const line = defaultLine(definition.lines, median10);
     let streak = 0;
-    if (line !== null) for (const value of played) { if (clears(value, line, definition.direction)) streak += 1; else break; }
+    if (line !== null) { for (const value of played) { if (clears(value, line, definition.direction)) { streak += 1; } else { break; } } }
     const seasonAvg = mean(played);
     const last5Avg = mean(last5);
     return {
@@ -145,7 +145,7 @@ const averageFormat = (format: StatFormat): StatFormat => format === "int" ? "de
 
 /** "recorded 25+ points" / "allowed 2 or fewer earned runs" */
 function lineText(metric: PropMetric, line: number) {
-  if (metric.direction === "over") return `recorded ${lineValue(metric, line)}+ ${lower(metric.label)}`;
+  if (metric.direction === "over") { return `recorded ${lineValue(metric, line)}+ ${lower(metric.label)}`; }
   return `allowed ${lineValue(metric, line)} or fewer ${lower(metric.label.replace(/ allowed$/i, ""))}`;
 }
 
@@ -153,8 +153,8 @@ function lineText(metric: PropMetric, line: number) {
  * Generates plain-language betting research notes from game logs. Every statement is a
  * description of past results; none is a prediction.
  */
-export function generateInsights(name: string, unit: "games" | "starts" | "appearances", metrics: PropMetric[]): Insight[] {
-  const insights: Insight[] = [];
+export function generateInsights(name: string, unit: "games" | "starts" | "appearances", metrics: Array<PropMetric>): Array<Insight> {
+  const insights: Array<Insight> = [];
   metrics.forEach((metric, order) => {
     const played = metric.values.filter((value): value is number => value !== null);
     const sample = played.slice(0, 10);
@@ -238,17 +238,17 @@ export function generateInsights(name: string, unit: "games" | "starts" | "appea
 }
 
 /** Home/away and per-opponent averages for each prop stat. */
-export function buildSplits(games: ProviderGame[], props: PropStatDef[]): { homeAway: SplitRow[]; opponents: SplitRow[] } {
-  const averages = (subset: ProviderGame[]) => Object.fromEntries(props.map((definition) => [
+export function buildSplits(games: Array<ProviderGame>, props: Array<PropStatDef>): { homeAway: Array<SplitRow>; opponents: Array<SplitRow> } {
+  const averages = (subset: Array<ProviderGame>) => Object.fromEntries(props.map((definition) => [
     definition.key,
     mean(subset.map((game) => definition.value(game.values)).filter((value): value is number => value !== null)),
   ]));
   const home = games.filter((game) => game.home);
   const away = games.filter((game) => !game.home);
-  const byOpponent = new Map<string, ProviderGame[]>();
+  const byOpponent = new Map<string, Array<ProviderGame>>();
   for (const game of games) {
     const key = game.opponentAbbr || game.opponentName;
-    if (key) byOpponent.set(key, [...(byOpponent.get(key) ?? []), game]);
+    if (key) { byOpponent.set(key, [...(byOpponent.get(key) ?? []), game]); }
   }
   return {
     homeAway: [
@@ -269,8 +269,8 @@ export interface TeamGameLike {
   result: "W" | "L" | "T";
 }
 
-export function generateTeamInsights(name: string, pointsLabel: string, games: TeamGameLike[], seasonPointsFor: number | null, seasonPointsAgainst: number | null): Insight[] {
-  const insights: Insight[] = [];
+export function generateTeamInsights(name: string, pointsLabel: string, games: Array<TeamGameLike>, seasonPointsFor: number | null, seasonPointsAgainst: number | null): Array<Insight> {
+  const insights: Array<Insight> = [];
   const last10 = games.slice(0, 10);
   if (last10.length >= 5) {
     const wins = last10.filter((game) => game.result === "W").length;
@@ -285,14 +285,14 @@ export function generateTeamInsights(name: string, pointsLabel: string, games: T
   }
   let streak = 0;
   const first = games[0]?.result;
-  for (const game of games) { if (game.result === first) streak += 1; else break; }
+  for (const game of games) { if (game.result === first) { streak += 1; } else { break; } }
   if (first && first !== "T" && streak >= 3) {
     insights.push({
       id: "team-streak",
       tone: first === "W" ? "positive" : "negative",
       stat: "record",
       headline: `${name} ${first === "W" ? "have won" : "have lost"} ${streak} straight.`,
-      detail: `Most recent: ${games[0]!.pointsFor}-${games[0]!.pointsAgainst} ${games[0]!.home ? "at home" : "on the road"}.`,
+      detail: `Most recent: ${games[0].pointsFor}-${games[0].pointsAgainst} ${games[0].home ? "at home" : "on the road"}.`,
       strength: Math.min(1, streak / 8) + 0.2,
     });
   }

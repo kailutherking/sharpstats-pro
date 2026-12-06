@@ -24,7 +24,7 @@ function PollTable({ poll, onTeam }: { poll: Poll; onTeam?: (teamId: string) => 
         <td className="px-3 py-2"><button type="button" disabled={!team.teamId || !onTeam} onClick={() => team.teamId && onTeam?.(team.teamId)} className="flex items-center gap-2 text-left font-medium enabled:hover:text-lime">{team.logo && <img src={team.logo} alt="" className="h-5 w-5 object-contain" loading="lazy" />}{team.team}{team.firstPlaceVotes ? <span className="text-[10px] text-muted">({team.firstPlaceVotes})</span> : null}</button></td>
         <td className="px-3 py-2 text-right text-muted">{team.record || "—"}</td>
         {poll.key === "ap" || poll.key === "coaches" ? <><td className="px-3 py-2 text-right text-muted">{team.points ?? "—"}</td><td className="px-5 py-2 text-right text-muted">{team.previousRank ?? "NR"}</td></>
-          : <>{extra.map(([label, key]) => <td key={label} className="px-3 py-2 text-right text-muted">{team.extra[key!] ?? "—"}</td>)}{poll.key === "kenpom" && <td className="px-5 py-2 text-right">{team.points?.toFixed(1) ?? "—"}</td>}{poll.key === "net" && <td className="px-5 py-2 text-right text-muted">{team.previousRank ?? "—"}</td>}</>}
+          : <>{extra.map(([label, key]) => <td key={label} className="px-3 py-2 text-right text-muted">{team.extra[key] ?? "—"}</td>)}{poll.key === "kenpom" && <td className="px-5 py-2 text-right">{team.points?.toFixed(1) ?? "—"}</td>}{poll.key === "net" && <td className="px-5 py-2 text-right text-muted">{team.previousRank ?? "—"}</td>}</>}
       </tr>)}</tbody>
     </table></div>
     {poll.others.length > 0 && <p className="border-t border-line px-5 py-3 text-[11px] leading-relaxed text-muted">Others receiving votes: {poll.others.slice(0, 20).map((team) => `${team.team} ${team.points ?? ""}`.trim()).join(", ")}</p>}
@@ -46,7 +46,7 @@ export function NcaaHub({ onTeam }: { onTeam?: (teamId: string) => void }) {
   return <div className="mb-4 grid gap-4 xl:grid-cols-2">
     <div className={card}>
       <div className="flex flex-wrap items-center justify-between gap-3 px-5 pb-3 pt-4"><p className="text-sm font-semibold">Rankings</p>
-        <div className="flex rounded-lg border border-line p-0.5 text-[11px]">{(Object.keys(POLL_LABEL) as PollKey[]).map((key) => <button key={key} type="button" onClick={() => setPollKey(key)} aria-pressed={pollKey === key} className={`rounded-md px-2.5 py-1.5 ${pollKey === key ? "bg-[#202b24] font-semibold text-lime" : "text-muted hover:text-white"}`}>{POLL_LABEL[key]}</button>)}</div></div>
+        <div className="flex rounded-lg border border-line p-0.5 text-[11px]">{(Object.keys(POLL_LABEL) as Array<PollKey>).map((key) => <button key={key} type="button" onClick={() => setPollKey(key)} aria-pressed={pollKey === key} className={`rounded-md px-2.5 py-1.5 ${pollKey === key ? "bg-[#202b24] font-semibold text-lime" : "text-muted hover:text-white"}`}>{POLL_LABEL[key]}</button>)}</div></div>
       {rankings.isLoading ? <p className="px-5 pb-6 text-xs text-muted">Loading rankings…</p>
         : missing || !poll || poll.key !== pollKey ? <p className="px-5 pb-6 text-xs leading-relaxed text-muted">{missing?.reason ?? (rankings.error instanceof Error ? rankings.error.message : "This ranking is not available right now.")}</p>
         : <PollTable poll={poll} onTeam={onTeam} />}
@@ -75,14 +75,14 @@ export function NcaaFutures() {
   const [marketId, setMarketId] = useState("");
   const [all, setAll] = useState(false);
   const market = markets.find((item) => item.id === marketId) ?? markets[0];
-  if (futures.isLoading) return <div className={`${card} p-6 text-xs text-muted`}>Loading futures…</div>;
-  if (!market) return <div className={`${card} p-6 text-xs text-muted`}>{futures.error instanceof Error ? futures.error.message : "No NCAA futures are posted right now."}</div>;
+  if (futures.isLoading) { return <div className={`${card} p-6 text-xs text-muted`}>Loading futures…</div>; }
+  if (!market) { return <div className={`${card} p-6 text-xs text-muted`}>{futures.error instanceof Error ? futures.error.message : "No NCAA futures are posted right now."}</div>; }
   const outcomes = all ? market.outcomes : market.outcomes.slice(0, 16);
   return <div className={card}>
     <div className="flex flex-wrap items-center justify-between gap-3 px-5 pb-3 pt-4">
       <div><p className="text-sm font-semibold">NCAA futures</p><p className="mt-1 text-[11px] text-muted">{futures.data?.season.displayName} · {futures.data?.source}</p></div>
       <select value={market.id} onChange={(event) => { setMarketId(event.target.value); setAll(false); }} aria-label="Futures market" className="max-w-[280px] rounded-lg border border-line bg-[#0c1114] px-3 py-2 text-xs outline-none focus:border-lime">
-        {(Object.keys(CATEGORY_LABEL) as FutureMarket["category"][]).map((category) => { const items = markets.filter((item) => item.category === category); return items.length ? <optgroup key={category} label={CATEGORY_LABEL[category]}>{items.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</optgroup> : null; })}
+        {(Object.keys(CATEGORY_LABEL) as Array<FutureMarket["category"]>).map((category) => { const items = markets.filter((item) => item.category === category); return items.length ? <optgroup key={category} label={CATEGORY_LABEL[category]}>{items.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</optgroup> : null; })}
       </select>
     </div>
     <div className="grid gap-px border-t border-line bg-line sm:grid-cols-2 lg:grid-cols-4">{outcomes.map((outcome) => <button key={outcome.name} type="button" title="Add to bet slip"

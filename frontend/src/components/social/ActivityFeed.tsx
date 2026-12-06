@@ -52,8 +52,8 @@ function NewsCard({ news }: { news: NewsItem }) {
 }
 
 export function FeedItemView({ item, onProfile, onTail }: { item: FeedItem; onProfile?: (handle: string) => void; onTail?: (post: PostView) => void }) {
-  if (item.kind === "post") return <PickCard post={item.post} onProfile={onProfile} onTail={onTail} />;
-  if (item.kind === "event") return <EventCard event={item.event} onProfile={onProfile} />;
+  if (item.kind === "post") { return <PickCard post={item.post} onProfile={onProfile} onTail={onTail} />; }
+  if (item.kind === "event") { return <EventCard event={item.event} onProfile={onProfile} />; }
   return <NewsCard news={item.news} />;
 }
 
@@ -73,8 +73,8 @@ export function ActivityFeed({ compact = false, onProfile, onTail, onMore }: { c
       await api.createPost(draft.trim(), visibility);
       setDraft("");
       await queryClient.invalidateQueries({ queryKey: ["feed"] });
-    } catch (issue) {
-      setError(issue instanceof Error ? issue.message : "Could not post");
+    } catch (error_) {
+      setError(error_ instanceof Error ? error_.message : "Could not post");
     }
   }
   if (compact) {

@@ -1,8 +1,10 @@
-import { Router, type NextFunction, type Response } from "express";
+import { Router } from "express";
+import { asyncHandler } from "../middleware/asyncHandler";
+import type { NextFunction, Response } from "express";
 import rateLimit from "express-rate-limit";
 import { z } from "zod";
-import { requireProfile } from "../middleware/profile";
-import { ODDS_SPORTS, type OddsSport } from "../services/oddsCatalog";
+import { profileUser, requireProfile } from "../middleware/profile";
+import { ODDS_SPORTS } from "../services/oddsCatalog";
 import {
   gradeOpenWagers, listOpenWagers, listWagerHistory, MAX_SLIP_WAGERS, placeSlip, quoteSlip, settleWagerManually, simAnalytics, SlipError, voidWager,
 } from "../services/simBetting.service";
@@ -13,12 +15,12 @@ import type { ProfileRequest } from "../types";
  * to a sportsbook; stakes are reserved against the user's simulated bankroll.
  */
 
-const american = z.coerce.number().int().refine((value) => Math.abs(value) >= 100 && Math.abs(value) <= 100000, "Invalid odds");
+const american = z.coerce.number().int().refine((value) => Math.abs(value) >= 100 && Math.abs(value) <= 100_000, "Invalid odds");
 const stake = z.coerce.number().finite().gt(0).max(1_000_000).optional();
 const legSchema = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("market"),
-    sport: z.enum(ODDS_SPORTS as [OddsSport, ...OddsSport[]]),
+    sport: z.enum(ODDS_SPORTS),
     gameId: z.string().trim().min(1).max(100),
     selectionId: z.string().trim().min(3).max(600),
     book: z.string().trim().regex(/^[a-z0-9_]{2,40}$/),
@@ -37,7 +39,7 @@ const wagerId = z.string().regex(/^\d{1,18}$/, "Invalid wager ID");
 
 function fail(error: unknown, res: Response, next: NextFunction) {
   if (error instanceof SlipError) {
-    res.status(error.status).json({ error: error.message, ...(error.details ? { details: error.details } : {}) });
+    res.status(error.status).json(error.details ? { error: error.message, details: error.details } : { error: error.message });
     return;
   }
   next(error);
@@ -47,57 +49,57 @@ const placeLimit = rateLimit({ windowMs: 60 * 1000, limit: 30, standardHeaders: 
 const gradeLimit = rateLimit({ windowMs: 60 * 1000, limit: 6, standardHeaders: true, legacyHeaders: false, keyGenerator: (req) => String((req as ProfileRequest).user?.id ?? req.ip), message: { error: "Grading runs automatically every few minutes. Try again shortly." } });
 
 export const betSlipRouter = Router();
-betSlipRouter.use(requireProfile);
+betSlipRouter.use(asyncHandler(requireProfile));
 /** Review step: current prices, payout, EV and risk without placing anything. */
-betSlipRouter.post("/quote", async (req: ProfileRequest, res, next) => {
+betSlipRouter.post("/quote", asyncHandler(async (req: ProfileRequest, res, next) => {
   try {
-    res.json(await quoteSlip(req.user!.id, slipSchema.parse(req.body)));
+    res.json(await quoteSlip(profileUser(req).id, slipSchema.parse(req.body)));
   } catch (error) { fail(error, res, next); }
-});
-betSlipRouter.post("/", placeLimit, async (req: ProfileRequest, res, next) => {
+}));
+betSlipRouter.post("/", placeLimit, asyncHandler(async (req: ProfileRequest, res, next) => {
   try {
-    res.status(201).json(await placeSlip(req.user!.id, slipSchema.parse(req.body)));
+    res.status(201).json(await placeSlip(profileUser(req).id, slipSchema.parse(req.body)));
   } catch (error) { fail(error, res, next); }
-});
+}));
 
 export const openBetsRouter = Router();
-openBetsRouter.use(requireProfile);
-openBetsRouter.get("/", async (req: ProfileRequest, res, next) => {
+openBetsRouter.use(asyncHandler(requireProfile));
+openBetsRouter.get("/", asyncHandler(async (req: ProfileRequest, res, next) => {
   try {
-    res.json(await listOpenWagers(req.user!.id));
+    res.json(await listOpenWagers(profileUser(req).id));
   } catch (error) { fail(error, res, next); }
-});
-openBetsRouter.post("/grade", gradeLimit, async (req: ProfileRequest, res, next) => {
+}));
+openBetsRouter.post("/grade", gradeLimit, asyncHandler(async (req: ProfileRequest, res, next) => {
   try {
-    res.json(await gradeOpenWagers(req.user!.id));
+    res.json(await gradeOpenWagers(profileUser(req).id));
   } catch (error) { fail(error, res, next); }
-});
-openBetsRouter.post("/:id/void", async (req: ProfileRequest, res, next) => {
+}));
+openBetsRouter.post("/:id/void", asyncHandler(async (req: ProfileRequest, res, next) => {
   try {
-    res.json({ bankroll: await voidWager(req.user!.id, wagerId.parse(req.params.id)) });
+    res.json({ bankroll: await voidWager(profileUser(req).id, wagerId.parse(req.params.id)) });
   } catch (error) { fail(error, res, next); }
-});
-openBetsRouter.post("/:id/settle", async (req: ProfileRequest, res, next) => {
+}));
+openBetsRouter.post("/:id/settle", asyncHandler(async (req: ProfileRequest, res, next) => {
   try {
     const body = z.object({ result: z.enum(["won", "lost", "push"]) }).parse(req.body);
-    res.json({ bankroll: await settleWagerManually(req.user!.id, wagerId.parse(req.params.id), body.result) });
+    res.json({ bankroll: await settleWagerManually(profileUser(req).id, wagerId.parse(req.params.id), body.result) });
   } catch (error) { fail(error, res, next); }
-});
+}));
 
 export const simRouter = Router();
-simRouter.use(requireProfile);
-simRouter.get("/bets", async (req: ProfileRequest, res, next) => {
+simRouter.use(asyncHandler(requireProfile));
+simRouter.get("/bets", asyncHandler(async (req: ProfileRequest, res, next) => {
   try {
     const query = z.object({
       status: z.enum(["open", "settled", "won", "lost", "push", "void"]).optional(),
-      sport: z.enum(ODDS_SPORTS as [OddsSport, ...OddsSport[]]).optional(),
+      sport: z.enum(ODDS_SPORTS).optional(),
       limit: z.coerce.number().int().min(1).max(500).default(100),
     }).parse(req.query);
-    res.json(await listWagerHistory(req.user!.id, query));
+    res.json(await listWagerHistory(profileUser(req).id, query));
   } catch (error) { fail(error, res, next); }
-});
-simRouter.get("/analytics", async (req: ProfileRequest, res, next) => {
+}));
+simRouter.get("/analytics", asyncHandler(async (req: ProfileRequest, res, next) => {
   try {
-    res.json(await simAnalytics(req.user!.id));
+    res.json(await simAnalytics(profileUser(req).id));
   } catch (error) { fail(error, res, next); }
-});
+}));

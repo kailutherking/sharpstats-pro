@@ -7,7 +7,7 @@
  */
 
 export type OddsSport = "nba" | "nfl" | "mlb" | "nhl" | "ncaab";
-export const ODDS_SPORTS: OddsSport[] = ["nba", "nfl", "mlb", "nhl", "ncaab"];
+export const ODDS_SPORTS: Array<OddsSport> = ["nba", "nfl", "mlb", "nhl", "ncaab"];
 
 export const SPORT_CONFIG: Record<OddsSport, { label: string; oddsApiKey: string; espnPath: string }> = {
   nba: { label: "NBA", oddsApiKey: "basketball_nba", espnPath: "basketball/nba" },
@@ -26,12 +26,12 @@ export interface BookDef {
   /** Bookmaker key at The Odds API. */
   oddsApiKey?: string;
   /** Provider names ESPN uses for this book in its odds feed. */
-  espnNames?: string[];
+  espnNames?: Array<string>;
   /** Short note shown when a book can no longer be priced (e.g. it exited the US market). */
   retired?: string;
 }
 
-const CORE_BOOKS: BookDef[] = [
+const CORE_BOOKS: Array<BookDef> = [
   { key: "draftkings", name: "DraftKings", kind: "sportsbook", oddsApiKey: "draftkings", espnNames: ["DraftKings"] },
   { key: "fanduel", name: "FanDuel", kind: "sportsbook", oddsApiKey: "fanduel", espnNames: ["FanDuel"] },
   { key: "betmgm", name: "BetMGM", kind: "sportsbook", oddsApiKey: "betmgm", espnNames: ["BetMGM"] },
@@ -48,14 +48,14 @@ const CORE_BOOKS: BookDef[] = [
 ];
 
 /** A sharp market-maker used only as the model reference (not shown as a bettable book by default). */
-function referenceBooks(): BookDef[] {
+function referenceBooks(): Array<BookDef> {
   const key = (process.env.ODDS_SHARP_BOOK ?? "pinnacle").trim().toLowerCase();
-  if (!key) return [];
-  const name = key === "pinnacle" ? "Pinnacle" : key.replace(/(^|_)(\w)/g, (_m, _s, c: string) => c.toUpperCase());
+  if (!key) { return []; }
+  const name = key === "pinnacle" ? "Pinnacle" : key.replaceAll(/(^|_)(\w)/g, (_m, _s, c: string) => c.toUpperCase());
   return [{ key, name, kind: "reference", oddsApiKey: key }];
 }
 
-function extraBooks(): BookDef[] {
+function extraBooks(): Array<BookDef> {
   return (process.env.ODDS_EXTRA_BOOKS ?? "")
     .split(",")
     .map((entry) => entry.trim())
@@ -67,8 +67,8 @@ function extraBooks(): BookDef[] {
     .filter((book) => /^[a-z0-9_]{2,40}$/.test(book.key));
 }
 
-let booksCache: BookDef[] | null = null;
-export function getBooks(): BookDef[] {
+let booksCache: Array<BookDef> | null = null;
+export function getBooks(): Array<BookDef> {
   if (!booksCache) {
     const seen = new Set<string>();
     booksCache = [...CORE_BOOKS, ...extraBooks(), ...referenceBooks()].filter((book) => !seen.has(book.key) && Boolean(seen.add(book.key)));
@@ -112,19 +112,19 @@ export interface MarketDef {
   stat?: string;
 }
 
-const gameMarkets = (period: MarketPeriod, suffix: string, labelPrefix: string, category: MarketCategory = "period"): MarketDef[] => [
+const gameMarkets = (period: MarketPeriod, suffix: string, labelPrefix: string, category: MarketCategory = "period"): Array<MarketDef> => [
   { key: `h2h${suffix}`, label: `${labelPrefix} moneyline`, short: `${labelPrefix} ML`, category, type: "moneyline", period },
   { key: `spreads${suffix}`, label: `${labelPrefix} spread`, short: `${labelPrefix} SPR`, category, type: "spread", period },
   { key: `totals${suffix}`, label: `${labelPrefix} total`, short: `${labelPrefix} TOT`, category, type: "total", period },
 ];
 
-const fullGame = (spreadLabel: string): MarketDef[] => [
+const fullGame = (spreadLabel: string): Array<MarketDef> => [
   { key: "h2h", label: "Moneyline", short: "ML", category: "game", type: "moneyline", period: "game", featured: true },
-  { key: "spreads", label: spreadLabel, short: spreadLabel === "Spread" ? "SPR" : spreadLabel.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 3), category: "game", type: "spread", period: "game", featured: true },
+  { key: "spreads", label: spreadLabel, short: spreadLabel === "Spread" ? "SPR" : spreadLabel.toUpperCase().replaceAll(/[^A-Z]/g, "").slice(0, 3), category: "game", type: "spread", period: "game", featured: true },
   { key: "totals", label: "Total", short: "TOT", category: "game", type: "total", period: "game", featured: true },
 ];
 
-const teamAndAlternates = (spreadLabel: string, alternateTotals = true): MarketDef[] => [
+const teamAndAlternates = (spreadLabel: string, alternateTotals = true): Array<MarketDef> => [
   { key: "team_totals", label: "Team totals", short: "TEAM TOT", category: "team", type: "team_total", period: "game" },
   { key: "alternate_spreads", label: `Alternate ${spreadLabel.toLowerCase()}s`, short: "ALT SPR", category: "alternate", type: "spread", period: "game" },
   ...(alternateTotals ? [{ key: "alternate_totals", label: "Alternate totals", short: "ALT TOT", category: "alternate" as const, type: "total" as const, period: "game" as const }] : []),
@@ -133,7 +133,7 @@ const teamAndAlternates = (spreadLabel: string, alternateTotals = true): MarketD
 const prop = (key: string, label: string, short: string, stat?: string, type: MarketType = "prop_ou"): MarketDef =>
   ({ key, label, short, category: "prop", type, period: "game", stat });
 
-export const MARKETS: Record<OddsSport, MarketDef[]> = {
+export const MARKETS: Record<OddsSport, Array<MarketDef>> = {
   nba: [
     ...fullGame("Spread"),
     ...gameMarkets("1h", "_h1", "1st half"),
@@ -231,14 +231,14 @@ export function marketDef(sport: OddsSport, key: string): MarketDef | undefined 
   return MARKETS[sport].find((market) => market.key === key);
 }
 
-export function featuredMarkets(sport: OddsSport): MarketDef[] {
+export function featuredMarkets(sport: OddsSport): Array<MarketDef> {
   return MARKETS[sport].filter((market) => market.featured);
 }
 
-export function eventMarkets(sport: OddsSport): MarketDef[] {
+export function eventMarkets(sport: OddsSport): Array<MarketDef> {
   return MARKETS[sport].filter((market) => !market.featured && market.category !== "prop");
 }
 
-export function propMarkets(sport: OddsSport): MarketDef[] {
+export function propMarkets(sport: OddsSport): Array<MarketDef> {
   return MARKETS[sport].filter((market) => market.category === "prop");
 }

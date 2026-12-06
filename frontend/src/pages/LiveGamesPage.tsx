@@ -8,7 +8,8 @@ import type { BoxGroup, LiveGame, LiveGameDetail, LiveGamesResponse } from "../l
 import { inProgress } from "../lib/liveTypes";
 import { Avatar, EmptyState, LoadingBlock, Panel, Segmented, thClass } from "../components/stats/StatsUi";
 import { Notice } from "../components/odds/OddsUi";
-import { GameTrackerHeader, type GameFilter } from "../components/live/GameTrackerHeader";
+import { GameTrackerHeader } from "../components/live/GameTrackerHeader";
+import type { GameFilter } from "../components/live/GameTrackerHeader";
 import { LineCells, LiveGameCard, SituationStrip } from "../components/live/LiveGameCard";
 import { LiveOddsPanel } from "../components/live/LiveOddsPanel";
 import { LivePlayerTracker } from "../components/live/LivePlayerTracker";
@@ -22,7 +23,7 @@ const PERIOD_NAMES: Record<League, string> = { nba: "Q", nfl: "Q", mlb: "", nhl:
 
 function Linescore({ game }: { game: LiveGame }) {
   const periods = Math.max(game.away.linescores.length, game.home.linescores.length);
-  if (!periods) return null;
+  if (!periods) { return null; }
   const regulation = game.league === "mlb" ? 9 : game.league === "nhl" ? 3 : game.league === "ncaab" ? 2 : 4;
   const label = (index: number) => (game.league === "mlb" ? String(index + 1) : index < regulation ? `${PERIOD_NAMES[game.league]}${index + 1}` : index === regulation ? "OT" : `${index - regulation + 1}OT`);
   return (
@@ -77,7 +78,7 @@ function Scoreboard({ game }: { game: LiveGame }) {
 }
 
 function WinProbabilityChart({ points, game }: { points: Array<{ home: number }>; game: LiveGame }) {
-  if (points.length < 2) return <EmptyState>{game.league === "nhl" ? "ESPN doesn't publish an in-game win probability for the NHL; the bar above uses the no-vig moneyline." : "The win probability chart starts once the game is underway."}</EmptyState>;
+  if (points.length < 2) { return <EmptyState>{game.league === "nhl" ? "ESPN doesn't publish an in-game win probability for the NHL; the bar above uses the no-vig moneyline." : "The win probability chart starts once the game is underway."}</EmptyState>; }
   const data = points.map((point, index) => ({ index, home: Math.round(point.home * 1000) / 10 }));
   return (
     <div className="h-[170px]">
@@ -138,7 +139,7 @@ function GameDetailView({ league, gameId, onBack }: { league: League; gameId: st
     try { queryClient.setQueryData<LiveGameDetail>(key, await api.liveGame(league, gameId, true)); } catch (error) { setMessage(error instanceof Error ? error.message : "Refresh failed"); } finally { setRefreshing(false); }
   }
   async function loadMarkets() {
-    if (!data?.odds.oddsGameId) return;
+    if (!data?.odds.oddsGameId) { return; }
     setLoadingMarkets(true);
     try {
       await api.oddsGame(league, data.odds.oddsGameId, true);
@@ -149,8 +150,8 @@ function GameDetailView({ league, gameId, onBack }: { league: League; gameId: st
       setLoadingMarkets(false);
     }
   }
-  if (detail.isLoading) return <LoadingBlock label="Loading game…" />;
-  if (detail.error || !data) return <Notice tone="error">{detail.error instanceof Error ? detail.error.message : "Could not load this game."} <button type="button" onClick={onBack} className="ml-2 underline">Back to games</button></Notice>;
+  if (detail.isLoading) { return <LoadingBlock label="Loading game…" />; }
+  if (detail.error || !data) { return <Notice tone="error">{detail.error instanceof Error ? detail.error.message : "Could not load this game."} <button type="button" onClick={onBack} className="ml-2 underline">Back to games</button></Notice>; }
   const game = data.game;
   const teamBox = data.box.find((team) => team.teamId === (side === "away" ? game.away.id : game.home.id));
   const teamName = (id: string) => (id === game.home.id ? game.home.abbr : game.away.abbr);
@@ -240,7 +241,7 @@ export function LiveGamesPage({ league }: { league: League }) {
     setMessage("");
     try { queryClient.setQueryData<LiveGamesResponse>(["live-games", league], await api.liveGames(league, true)); } catch (error) { setMessage(error instanceof Error ? error.message : "Refresh failed"); } finally { setRefreshing(false); }
   }
-  if (selected) return <GameDetailView key={`${league}-${selected}`} league={league} gameId={selected} onBack={() => setSelected(null)} />;
+  if (selected) { return <GameDetailView key={`${league}-${selected}`} league={league} gameId={selected} onBack={() => setSelected(null)} />; }
   return (
     <div>
       <GameTrackerHeader counts={data?.counts} filter={filter} onFilter={setFilter} fetchedAt={data?.fetchedAt} refreshSeconds={data?.refreshSeconds ?? 15} refreshing={refreshing} onRefresh={() => void refresh()} oddsUpdatedAt={data?.oddsUpdatedAt} />
@@ -253,7 +254,7 @@ export function LiveGamesPage({ league }: { league: League }) {
       ) : (
         <div className="rounded-2xl border border-line bg-panel"><EmptyState>{filter === "live" ? "No games are live right now. Live games refresh every 15 seconds." : data?.games.length ? "No games match this filter." : "No games scheduled today for this league."}</EmptyState></div>
       )}
-      {data && <p className="mt-4 text-[10px] text-[#69757a]">Source: {data.source}. Scores refresh every {data.refreshSeconds} seconds. Win probability comes from ESPN's model, or the no-vig moneyline where ESPN doesn't publish one.</p>}
+      {data && <p className="mt-4 text-[10px] text-[#69757a]">Source: {data.source}. Scores refresh every {data.refreshSeconds} seconds. Win probability comes from ESPN&apos;s model, or the no-vig moneyline where ESPN doesn&apos;t publish one.</p>}
     </div>
   );
 }
@@ -263,14 +264,14 @@ export function LiveGamesScreen() {
   const liveTarget = useNavStore((state) => state.live);
   const [league, setLeague] = useState<League>(liveTarget?.league ?? "nba");
   // A notification deep link can arrive while this page is open: switch to its league (LiveGamesPage opens the game).
-  useEffect(() => { if (liveTarget) setLeague(liveTarget.league); }, [liveTarget]);
+  useEffect(() => { if (liveTarget) { setLeague(liveTarget.league); } }, [liveTarget]);
   return (
     <section>
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="mb-2 text-[10px] font-bold tracking-[0.17em] text-lime">RESEARCH</p>
           <h2 className="font-display text-2xl font-extrabold">Live games</h2>
-          <p className="mt-1.5 text-sm text-muted">Scores, win probability, live lines and player trackers. Reviewing one of today's games earns a $100 research credit, up to five games a day.</p>
+          <p className="mt-1.5 text-sm text-muted">Scores, win probability, live lines and player trackers. Reviewing one of today&apos;s games earns a $100 research credit, up to five games a day.</p>
         </div>
         <LeagueSelector value={league} onChange={setLeague} />
       </div>

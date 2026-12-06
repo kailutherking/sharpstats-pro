@@ -1,11 +1,11 @@
 import { pool } from "../db/pool";
-import {
-  fetchGameDetail, fetchLiveScoreboard, fetchNhlSituations, isInProgress, nhlAbbr,
-  type BoxPlayer, type DkLine, type LiveStatus, type ProviderGameDetail, type ProviderLiveGame,
-} from "../providers/espnLive";
-import { toNumber, type League } from "../providers/espnStats";
+import { fetchGameDetail, fetchLiveScoreboard, fetchNhlSituations, isInProgress, nhlAbbr } from "../providers/espnLive";
+import type { BoxPlayer, DkLine, LiveStatus, ProviderGameDetail, ProviderLiveGame } from "../providers/espnLive";
+import { toNumber } from "../providers/espnStats";
+import type { League } from "../providers/espnStats";
 import { cached } from "./statsCache";
-import { getLeagueStats, NotFoundError, type PlayerRow } from "./stats.service";
+import { getLeagueStats, NotFoundError } from "./stats.service";
+import type { PlayerRow } from "./stats.service";
 import { oddsSnapshot } from "./odds.service";
 import { getBooks } from "./oddsCatalog";
 import type { Selection } from "./oddsAggregator.service";
@@ -22,12 +22,12 @@ export const LIVE_SOURCE = "ESPN scoreboard and game feeds (NBA, NFL, MLB, NHL, 
 
 const implied = (american: number) => (american > 0 ? 100 / (american + 100) : -american / (-american + 100));
 
-const nickname = (name: string) => name.toLowerCase().replace(/[^a-z0-9 ]/g, "").trim().split(/\s+/).slice(-1)[0] ?? "";
+const nickname = (name: string) => name.toLowerCase().replaceAll(/[^a-z0-9 ]/g, "").trim().split(/\s+/).at(-1) ?? "";
 
 /** Finds the odds-board game for an ESPN game: same ID (ESPN odds mode) or same teams within 12 hours. */
-export function matchOddsGame(game: Pick<ProviderLiveGame, "id" | "startTime" | "home" | "away">, games: OddsGame[]): OddsGame | null {
+export function matchOddsGame(game: Pick<ProviderLiveGame, "id" | "startTime" | "home" | "away">, games: Array<OddsGame>): OddsGame | null {
   const direct = games.find((item) => item.id === game.id);
-  if (direct) return direct;
+  if (direct) { return direct; }
   const start = new Date(game.startTime).getTime();
   const fits = (oddsName: string, team: ProviderLiveGame["home"]) => {
     const target = nickname(oddsName);
@@ -47,7 +47,7 @@ export interface LiveLineSummary {
   marketHomeProbability: number | null;
 }
 
-function sideFor(selections: Selection[], market: string, test: (selection: Selection) => boolean) {
+function sideFor(selections: Array<Selection>, market: string, test: (selection: Selection) => boolean) {
   return selections.find((selection) => selection.market === market && test(selection)) ?? null;
 }
 
@@ -55,7 +55,7 @@ function teamTest(oddsName: string) {
   return (selection: Selection) => selection.selection === oddsName;
 }
 
-export function summarizeLines(oddsGame: OddsGame | null, selections: Selection[], espn: DkLine | null, updatedAt: string | null): LiveLineSummary {
+export function summarizeLines(oddsGame: OddsGame | null, selections: Array<Selection>, espn: DkLine | null, updatedAt: string | null): LiveLineSummary {
   const mine = oddsGame ? selections.filter((selection) => selection.gameId === oddsGame.id) : [];
   if (oddsGame && mine.length) {
     const mlHome = sideFor(mine, "h2h", teamTest(oddsGame.homeTeam));
@@ -113,7 +113,7 @@ export function statusLabel(league: League, status: LiveStatus, detail: string):
   }
 }
 
-function view(game: ProviderLiveGame, oddsGame: OddsGame | null, selections: Selection[], updatedAt: string | null): LiveGameView {
+function view(game: ProviderLiveGame, oddsGame: OddsGame | null, selections: Array<Selection>, updatedAt: string | null): LiveGameView {
   const lines = summarizeLines(oddsGame, selections, game.espnOdds.current, updatedAt);
   const espnProbability = game.homeWinProbability;
   const probability = game.status === "final"
@@ -128,13 +128,13 @@ function view(game: ProviderLiveGame, oddsGame: OddsGame | null, selections: Sel
   };
 }
 
-async function mapLimit<T, R>(items: T[], limit: number, task: (item: T) => Promise<R>): Promise<R[]> {
-  const results: R[] = new Array(items.length);
+async function mapLimit<T, R>(items: Array<T>, limit: number, task: (item: T) => Promise<R>): Promise<Array<R>> {
+  const results: Array<R> = new Array<R>(items.length);
   let next = 0;
   await Promise.all(Array.from({ length: Math.min(limit, items.length) }, async () => {
     while (next < items.length) {
       const index = next++;
-      results[index] = await task(items[index]!);
+      results[index] = await task(items[index]);
     }
   }));
   return results;
@@ -144,13 +144,13 @@ export function detailCached(league: League, eventId: string, force = false) {
   return cached(`live:detail:${league}:${eventId}`, DETAIL_TTL_MS, () => fetchGameDetail(league, eventId), { force });
 }
 
-async function applyNhl(games: ProviderLiveGame[]): Promise<void> {
-  if (!games.some((game) => isInProgress(game.status))) return;
+async function applyNhl(games: Array<ProviderLiveGame>): Promise<void> {
+  if (!games.some((game) => isInProgress(game.status))) { return; }
   const situations = await cached("live:nhl:situations", LIST_TTL_MS, fetchNhlSituations).then((result) => result.data).catch(() => null);
-  if (!situations) return;
+  if (!situations) { return; }
   for (const game of games) {
     const match = situations.get(`${nhlAbbr(game.away.abbr)}@${nhlAbbr(game.home.abbr)}`);
-    if (!match) continue;
+    if (!match) { continue; }
     game.home.shots = match.homeShots ?? game.home.shots;
     game.away.shots = match.awayShots ?? game.away.shots;
     if (match.powerPlayAbbr && isInProgress(game.status)) {
@@ -162,7 +162,7 @@ async function applyNhl(games: ProviderLiveGame[]): Promise<void> {
 
 export interface LiveGamesResponse {
   league: League;
-  games: LiveGameView[];
+  games: Array<LiveGameView>;
   counts: { live: number; pregame: number; final: number };
   fetchedAt: string;
   oddsUpdatedAt: string | null;
@@ -177,7 +177,7 @@ export async function listLiveGames(league: League, options: { force?: boolean }
     // Summaries add win probability, timeouts and fouls for games in progress.
     await mapLimit(games.filter((game) => isInProgress(game.status)), 4, async (game) => {
       const detail = await detailCached(league, game.id).catch(() => null);
-      if (!detail) return;
+      if (!detail) { return; }
       const fresh = detail.data.game;
       Object.assign(game, {
         homeWinProbability: fresh.homeWinProbability ?? game.homeWinProbability,
@@ -188,7 +188,7 @@ export async function listLiveGames(league: League, options: { force?: boolean }
       game.home = { ...game.home, timeouts: fresh.home.timeouts, fouls: fresh.home.fouls, inBonus: fresh.home.inBonus, shots: fresh.home.shots ?? game.home.shots };
       game.away = { ...game.away, timeouts: fresh.away.timeouts, fouls: fresh.away.fouls, inBonus: fresh.away.inBonus, shots: fresh.away.shots ?? game.away.shots };
     });
-    if (league === "nhl") await applyNhl(games);
+    if (league === "nhl") { await applyNhl(games); }
     return games;
   }, { force: options.force });
   const odds = await oddsSnapshot(league).catch(() => null);
@@ -239,10 +239,10 @@ export interface MarketSide {
   point: number | null;
   best: { book: string; american: number } | null;
   fairProbability: number | null;
-  books: BookQuote[];
+  books: Array<BookQuote>;
 }
 
-export interface MarketView { key: string; label: string; category: string; sides: MarketSide[] }
+export interface MarketView { key: string; label: string; category: string; sides: Array<MarketSide> }
 
 export interface BookCoverage { key: string; name: string; kind: string; status: "priced" | "props_only" | "no_prices"; prices: number }
 
@@ -250,17 +250,17 @@ export interface LiveOddsPanel {
   oddsGameId: string | null;
   source: "multi-book" | "espn" | null;
   updatedAt: string | null;
-  markets: MarketView[];
-  periodMarkets: MarketView[];
+  markets: Array<MarketView>;
+  periodMarkets: Array<MarketView>;
   props: number;
-  coverage: BookCoverage[];
+  coverage: Array<BookCoverage>;
   espn: { current: DkLine | null; open: DkLine | null };
   closingCaptured: boolean;
 }
 
 
-async function closingPrices(sideIds: string[], commenceTime: string): Promise<Map<string, { american: number; point: number | null }>> {
-  if (!sideIds.length) return new Map();
+async function closingPrices(sideIds: Array<string>, commenceTime: string): Promise<Map<string, { american: number; point: number | null }>> {
+  if (!sideIds.length) { return new Map(); }
   const result = await cached(`live:closing:${sideIds[0]}:${sideIds.length}:${commenceTime}`, CLOSING_TTL_MS, async () => {
     const rows = await pool.query<{ side_id: string; book_key: string; price_american: number; point: string | null }>(
       `SELECT DISTINCT ON (side_id, book_key) side_id, book_key, price_american, point::text
@@ -273,7 +273,7 @@ async function closingPrices(sideIds: string[], commenceTime: string): Promise<M
   return new Map(result?.data ?? []);
 }
 
-function marketViews(selections: Selection[], closing: Map<string, { american: number; point: number | null }>, names: Map<string, string>): MarketView[] {
+function marketViews(selections: Array<Selection>, closing: Map<string, { american: number; point: number | null }>, names: Map<string, string>): Array<MarketView> {
   const byMarket = new Map<string, MarketView>();
   for (const selection of selections) {
     const market = byMarket.get(selection.market) ?? { key: selection.market, label: selection.marketLabel, category: selection.category, sides: [] };
@@ -308,16 +308,16 @@ export async function liveOddsPanel(league: League, game: ProviderLiveGame, pick
   const names = new Map(books.map((book) => [book.key, book.name]));
   const started = game.status !== "pregame";
   const lineSelections = selections.filter((selection) => selection.category !== "prop");
-  const closing = started && oddsGame ? await closingPrices(lineSelections.filter((selection) => selection.category === "game").map((selection) => selection.id), oddsGame.commenceTime) : new Map();
+  const closing = started && oddsGame ? await closingPrices(lineSelections.filter((selection) => selection.category === "game").map((selection) => selection.id), oddsGame.commenceTime) : new Map<string, { american: number; point: number | null }>();
   const counts = new Map<string, { lines: number; props: number }>();
   for (const selection of selections) {
     for (const price of selection.books.filter((item) => item.priced)) {
       const entry = counts.get(price.book) ?? { lines: 0, props: 0 };
-      if (selection.category === "prop") entry.props += 1; else entry.lines += 1;
+      if (selection.category === "prop") { entry.props += 1; } else { entry.lines += 1; }
       counts.set(price.book, entry);
     }
   }
-  const coverage: BookCoverage[] = TRACKED_BOOKS.map((key) => {
+  const coverage: Array<BookCoverage> = TRACKED_BOOKS.map((key) => {
     const book = books.find((item) => item.key === key);
     const count = counts.get(key);
     const status: BookCoverage["status"] = count?.lines ? "priced" : count?.props || book?.kind === "dfs" ? "props_only" : "no_prices";
@@ -353,20 +353,20 @@ export interface LiveGameDetailResponse {
 }
 
 /** Keeps a chart-sized win probability series (first, last and evenly spaced points). */
-export function sampleSeries<T>(points: T[], max = 120): T[] {
-  if (points.length <= max) return points;
+export function sampleSeries<T>(points: Array<T>, max = 120): Array<T> {
+  if (points.length <= max) { return points; }
   const step = (points.length - 1) / (max - 1);
-  return Array.from({ length: max }, (_, index) => points[Math.round(index * step)]!);
+  return Array.from({ length: max }, (_, index) => points[Math.round(index * step)]);
 }
 
 export async function getLiveGame(league: League, eventId: string, options: { force?: boolean } = {}): Promise<LiveGameDetailResponse> {
   const detail = await detailCached(league, eventId, options.force).catch((error: unknown) => {
-    if (error instanceof Error && /\((400|404)\)|not found/i.test(error.message)) throw new NotFoundError("Game not found");
+    if (error instanceof Error && /\((400|404)\)|not found/i.test(error.message)) { throw new NotFoundError("Game not found"); }
     throw error;
   });
   const data = detail.data;
   const game = structuredClone(data.game);
-  if (league === "nhl") await applyNhl([game]);
+  if (league === "nhl") { await applyNhl([game]); }
   const odds = await liveOddsPanel(league, game, data.pickcenter);
   const snapshot = await oddsSnapshot(league).catch(() => null);
   const gameView = view(game, snapshot ? matchOddsGame(game, snapshot.games) : null, snapshot?.selections ?? [], snapshot?.fetchedAt ?? null);
@@ -393,7 +393,7 @@ interface PropDef {
   key: string;
   label: string;
   /** Box score group(s) the stat comes from. */
-  groups: string[];
+  groups: Array<string>;
   current: (values: Record<string, number | null>) => number | null;
   /** Season per-game average from the Stats dataset. */
   season: (row: PlayerRow) => number | null;
@@ -403,7 +403,7 @@ interface PropDef {
 }
 
 const v = (key: string) => (values: Record<string, number | null>) => values[key] ?? null;
-const sum = (...keys: string[]) => (values: Record<string, number | null>) => (keys.some((key) => values[key] === null || values[key] === undefined) ? null : keys.reduce((total, key) => total + (values[key] ?? 0), 0));
+const sum = (...keys: Array<string>) => (values: Record<string, number | null>) => (keys.some((key) => values[key] === null || values[key] === undefined) ? null : keys.reduce((total, key) => total + (values[key] ?? 0), 0));
 const perGame = (key: string, games: string) => (row: PlayerRow) => {
   const total = row.values[key];
   const count = row.values[games];
@@ -411,7 +411,7 @@ const perGame = (key: string, games: string) => (row: PlayerRow) => {
 };
 const avg = (key: string) => (row: PlayerRow) => row.values[key] ?? null;
 
-const PRO_PROP_DEFS: Record<Exclude<League, "ncaab">, PropDef[]> = {
+const PRO_PROP_DEFS: Record<Exclude<League, "ncaab">, Array<PropDef>> = {
   nba: [
     { key: "points", label: "Points", groups: ["players"], current: v("points"), season: avg("pts"), market: "player_points", dispersion: 2.3 },
     { key: "rebounds", label: "Rebounds", groups: ["players"], current: v("rebounds"), season: avg("reb"), market: "player_rebounds", dispersion: 1.3 },
@@ -446,20 +446,20 @@ const PRO_PROP_DEFS: Record<Exclude<League, "ncaab">, PropDef[]> = {
   ],
 };
 /** College box scores use the same stat keys as the NBA. */
-export const PROP_DEFS: Record<League, PropDef[]> = { ...PRO_PROP_DEFS, ncaab: PRO_PROP_DEFS.nba };
+export const PROP_DEFS: Record<League, Array<PropDef>> = { ...PRO_PROP_DEFS, ncaab: PRO_PROP_DEFS.nba };
 
 /** Clock text to minutes remaining: "5:32" → 5.53; NBA's final-minute "45.2" means seconds. */
 export function clockMinutes(clock: string | null): number | null {
-  if (!clock) return null;
-  if (clock.includes(":")) return toNumber(clock);
+  if (!clock) { return null; }
+  if (clock.includes(":")) { return toNumber(clock); }
   const seconds = Number(clock);
   return Number.isFinite(seconds) ? seconds / 60 : null;
 }
 
 /** Share of the game already played (0–1), from the period and clock. */
 export function gameProgress(game: Pick<ProviderLiveGame, "league" | "status" | "period" | "clock" | "statusDetail" | "situation">): number {
-  if (game.status === "final") return 1;
-  if (game.status === "pregame" || game.period <= 0) return 0;
+  if (game.status === "final") { return 1; }
+  if (game.status === "pregame" || game.period <= 0) { return 0; }
   if (game.league === "mlb") {
     const detail = game.statusDetail.toLowerCase();
     const inning = game.period;
@@ -468,7 +468,7 @@ export function gameProgress(game: Pick<ProviderLiveGame, "league" | "status" | 
     let partial = outs / 3;
     if (/^(mid|middle)/.test(detail)) { halves += 1; partial = 0; }
     else if (/^end/.test(detail)) { halves += 2; partial = 0; }
-    else if (/^bot/.test(detail)) halves += 1;
+    else if (/^bot/.test(detail)) { halves += 1; }
     return Math.min(0.99, (halves + partial) / 18);
   }
   const [periodLength, regulationPeriods, overtimeLength] = game.league === "nba" ? [12, 4, 5] : game.league === "ncaab" ? [20, 2, 5] : game.league === "nfl" ? [15, 4, 10] : [20, 3, 5];
@@ -490,7 +490,7 @@ function normalCdf(z: number): number {
 }
 
 function poissonAtLeast(lambda: number, k: number): number {
-  if (k <= 0) return 1;
+  if (k <= 0) { return 1; }
   let term = Math.exp(-lambda);
   let cumulative = term;
   for (let i = 1; i < k; i += 1) {
@@ -503,9 +503,9 @@ function poissonAtLeast(lambda: number, k: number): number {
 /** Probability that remaining production (mean `lambda`) pushes `current` over `line`. */
 export function overProbability(current: number, line: number, lambda: number, dispersion: number): number {
   const needed = Math.floor(line - current) + 1;
-  if (needed <= 0) return 1;
-  if (lambda <= 0) return 0;
-  if (dispersion <= 1.2 && lambda < 25) return poissonAtLeast(lambda, needed);
+  if (needed <= 0) { return 1; }
+  if (lambda <= 0) { return 0; }
+  if (dispersion <= 1.2 && lambda < 25) { return poissonAtLeast(lambda, needed); }
   const sd = Math.sqrt(lambda * dispersion);
   return 1 - normalCdf((needed - 0.5 - lambda) / sd);
 }
@@ -519,7 +519,7 @@ export interface Projection { projected: number; remaining: number; pace: number
  */
 export function projectStat(input: { current: number; seasonAverage: number | null; progress: number; minutesPlayed?: number | null; seasonMinutes?: number | null; final?: boolean }): Projection {
   const { current, seasonAverage, progress } = input;
-  if (input.final || progress >= 1) return { projected: current, remaining: 0, pace: current, seasonAverage };
+  if (input.final || progress >= 1) { return { projected: current, remaining: 0, pace: current, seasonAverage }; }
   const pace = progress > 0.05 ? current / progress : null;
   if (input.seasonMinutes && input.minutesPlayed !== undefined && input.minutesPlayed !== null && seasonAverage !== null) {
     const seasonPerMinute = seasonAverage / input.seasonMinutes;
@@ -559,22 +559,22 @@ export interface LivePlayerResponse {
   game: Pick<LiveGameView, "id" | "shortName" | "status" | "statusLabel" | "clock" | "periodLabel">;
   progress: number;
   stats: Array<{ group: string; label: string; display: Record<string, string> }>;
-  props: PlayerPropTrack[];
+  props: Array<PlayerPropTrack>;
   propsLoaded: boolean;
   fetchedAt: string;
 }
 
-export const normalizeName = (name: string) => name.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\b(jr|sr|ii|iii|iv)\b\.?/g, "").replace(/[^a-z]/g, "");
+export const normalizeName = (name: string) => name.toLowerCase().normalize("NFD").replaceAll(/[̀-ͯ]/g, "").replaceAll(/\b(jr|sr|ii|iii|iv)\b\.?/g, "").replaceAll(/[^a-z]/g, "");
 
 export async function getLivePlayer(league: League, eventId: string, playerId: string, overrides: { stat?: string; line?: number } = {}): Promise<LivePlayerResponse> {
   const detail = await detailCached(league, eventId).catch(() => { throw new NotFoundError("Game not found"); });
   const data = detail.data;
   const appearances = data.box.flatMap((team) => team.groups.flatMap((group) => group.players.filter((player) => player.id === playerId).map((player) => ({ team, group, player }))));
-  if (!appearances.length) throw new NotFoundError("This player has no box score line in this game yet.");
-  const first = appearances[0]!;
+  if (!appearances.length) { throw new NotFoundError("This player has no box score line in this game yet."); }
+  const first = appearances[0];
   const teamAbbr = first.team.teamId === data.game.home.id ? data.game.home.abbr : data.game.away.abbr;
   const values: Record<string, number | null> = {};
-  for (const appearance of appearances) Object.assign(values, appearance.player.values);
+  for (const appearance of appearances) { Object.assign(values, appearance.player.values); }
   const groups = new Set(appearances.map((appearance) => appearance.group.key));
   const progress = gameProgress(data.game);
   const final = data.game.status === "final";
@@ -631,8 +631,8 @@ const lastScore = new Map<string, string>();
 const lastOdds = new Map<string, string>();
 const lastBox = new Map<string, string>();
 
-async function persistBoard(league: League, games: LiveGameView[]): Promise<void> {
-  if (!games.length) return;
+async function persistBoard(league: League, games: Array<LiveGameView>): Promise<void> {
+  if (!games.length) { return; }
   try {
     await pool.query(
       `INSERT INTO games(league, event_id, name, short_name, start_time, status, status_detail, home_team_id, away_team_id, home_team, away_team, home_abbr, away_abbr, odds_game_id, updated_at)
@@ -646,7 +646,7 @@ async function persistBoard(league: League, games: LiveGameView[]): Promise<void
     const scores = games.filter((game) => game.status !== "pregame").filter((game) => {
       const signature = [game.status, game.period, game.clock, game.home.score, game.away.score, game.situation.down, game.situation.outs, game.situation.possessionTeamId].join("|");
       const key = `${league}:${game.id}`;
-      if (lastScore.get(key) === signature) return false;
+      if (lastScore.get(key) === signature) { return false; }
       lastScore.set(key, signature);
       return true;
     });
@@ -661,14 +661,14 @@ async function persistBoard(league: League, games: LiveGameView[]): Promise<void
     const odds = games.filter((game) => isInProgress(game.status) && game.lines.source).flatMap((game) => {
       const rows: Array<[string, string, number | null, number | null]> = [];
       const { moneyline, spread, total } = game.lines;
-      if (moneyline) rows.push(["h2h", "home", null, moneyline.home], ["h2h", "away", null, moneyline.away]);
-      if (spread) rows.push(["spreads", "home", spread.homeLine, spread.homeOdds], ["spreads", "away", spread.awayLine, spread.awayOdds]);
-      if (total) rows.push(["totals", "over", total.line, total.over], ["totals", "under", total.line, total.under]);
+      if (moneyline) { rows.push(["h2h", "home", null, moneyline.home], ["h2h", "away", null, moneyline.away]); }
+      if (spread) { rows.push(["spreads", "home", spread.homeLine, spread.homeOdds], ["spreads", "away", spread.awayLine, spread.awayOdds]); }
+      if (total) { rows.push(["totals", "over", total.line, total.over], ["totals", "under", total.line, total.under]); }
       return rows.filter((row) => row[3] !== null).map(([market, side, point, american]) => ({ game, market, side, point, american: american!, source: game.lines.source! }));
     }).filter((row) => {
       const key = `${league}:${row.game.id}:${row.market}:${row.side}`;
       const signature = `${row.point}|${row.american}`;
-      if (lastOdds.get(key) === signature) return false;
+      if (lastOdds.get(key) === signature) { return false; }
       lastOdds.set(key, signature);
       return true;
     });
@@ -686,11 +686,11 @@ async function persistBoard(league: League, games: LiveGameView[]): Promise<void
 }
 
 async function persistDetail(league: League, game: LiveGameView, detail: ProviderGameDetail): Promise<void> {
-  if (game.status === "pregame") return;
+  if (game.status === "pregame") { return; }
   const rows = detail.box.flatMap((team) => team.groups.flatMap((group) => group.players.filter((player: BoxPlayer) => !player.didNotPlay).map((player) => ({ team, group, player }))));
   const signature = JSON.stringify(rows.map((row) => row.player.display));
   const key = `${league}:${game.id}`;
-  if (!rows.length || lastBox.get(key) === signature) return;
+  if (!rows.length || lastBox.get(key) === signature) { return; }
   lastBox.set(key, signature);
   try {
     await pool.query(

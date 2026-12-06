@@ -1,7 +1,7 @@
 import type { StatFormat, StatsWindow } from "./statsTypes";
 
 export function formatStat(value: number | null | undefined, format: StatFormat): string {
-  if (value === null || value === undefined || !Number.isFinite(value)) return "—";
+  if (value === null || value === undefined || !Number.isFinite(value)) { return "—"; }
   switch (format) {
     case "int": return Number.isInteger(value) ? value.toLocaleString() : value.toFixed(1);
     case "dec1": return value.toFixed(1);
@@ -20,9 +20,9 @@ export const averageFormat = (format: StatFormat): StatFormat => format === "int
 
 /** "MM/DD/YYYY HH:MM" in the viewer's local time. */
 export function formatUpdated(iso: string | undefined): string {
-  if (!iso) return "—";
+  if (!iso) { return "—"; }
   const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "—";
+  if (Number.isNaN(date.getTime())) { return "—"; }
   const pad = (value: number) => String(value).padStart(2, "0");
   return `${pad(date.getMonth() + 1)}/${pad(date.getDate())}/${date.getFullYear()} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
@@ -39,21 +39,21 @@ function csvCell(value: unknown): string {
   const text = value === null || value === undefined ? "" : String(value);
   // Leading formula characters are escaped so spreadsheets do not evaluate them.
   const safe = /^[=+\-@]/.test(text) && !/^[+-]?\d/.test(text) ? `'${text}` : text;
-  return /[",\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+  return /[",\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
 }
 
-export function toCsv(headers: string[], rows: unknown[][]): string {
+export function toCsv(headers: Array<string>, rows: Array<Array<unknown>>): string {
   return [headers, ...rows].map((row) => row.map(csvCell).join(",")).join("\n");
 }
 
 
-export function median(values: number[]): number | null {
-  if (!values.length) return null;
+export function median(values: Array<number>): number | null {
+  if (!values.length) { return null; }
   const sorted = [...values].sort((a, b) => a - b);
   const middle = Math.floor(sorted.length / 2);
-  return sorted.length % 2 ? sorted[middle]! : (sorted[middle - 1]! + sorted[middle]!) / 2;
+  return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
 }
 
-export function average(values: number[]): number | null {
+export function average(values: Array<number>): number | null {
   return values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null;
 }

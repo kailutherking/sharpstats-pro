@@ -7,7 +7,7 @@ const usd = (value: number) => `${value < 0 ? "-" : ""}$${Math.abs(value).toLoca
 const signedPct = (value: number | null) => value === null ? "—" : `${value >= 0 ? "+" : ""}${value.toFixed(1)}%`;
 const day = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 
-function GroupTable({ title, note, rows, empty }: { title: string; note?: string; rows: SimGroup[]; empty: string }) {
+function GroupTable({ title, note, rows, empty }: { title: string; note?: string; rows: Array<SimGroup>; empty: string }) {
   return <div className="overflow-hidden rounded-2xl border border-line bg-panel">
     <div className="border-b border-line px-5 py-4"><p className="text-sm font-semibold">{title}</p>{note && <p className="mt-1 text-[11px] text-muted">{note}</p>}</div>
     {!rows.length ? <p className="px-5 py-6 text-xs text-muted">{empty}</p> : <div className="overflow-x-auto"><table className="w-full min-w-[440px] text-left text-xs">
@@ -25,8 +25,8 @@ export function SimAnalytics() {
   const analytics = useQuery({ queryKey: ["sim-analytics"], queryFn: api.simAnalytics });
   const history = useQuery({ queryKey: ["bankroll-history"], queryFn: api.bankrollHistory });
   const data = analytics.data;
-  if (analytics.error instanceof Error) return <p className="mt-6 rounded-xl border border-rose-900/60 bg-rose-950/30 px-4 py-3 text-sm text-rose-300">{analytics.error.message}</p>;
-  if (!data) return <p className="mt-6 text-sm text-muted">Loading betting analytics…</p>;
+  if (analytics.error instanceof Error) { return <p className="mt-6 rounded-xl border border-rose-900/60 bg-rose-950/30 px-4 py-3 text-sm text-rose-300">{analytics.error.message}</p>; }
+  if (!data) { return <p className="mt-6 text-sm text-muted">Loading betting analytics…</p>; }
   const totals = data.totals;
   const tiles: Array<[string, string]> = [
     ["Betting P/L", `${totals.profitLoss > 0 ? "+" : ""}${usd(totals.profitLoss)}`], ["ROI", signedPct(totals.roi)], ["Units", `${totals.units >= 0 ? "+" : ""}${totals.units.toFixed(2)}u`],
@@ -56,7 +56,7 @@ export function SimAnalytics() {
 export function BankrollLedger() {
   const history = useQuery({ queryKey: ["bankroll-history"], queryFn: api.bankrollHistory });
   const data = history.data;
-  if (!data) return null;
+  if (!data) { return null; }
   const bankroll = data.bankroll;
   return <div className="mt-4">
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">

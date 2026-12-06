@@ -1,5 +1,7 @@
-import { fetchEventMarkets, normalizeEventQuotes, rejectedMarketKeys, type ApiEvent } from "./theOddsApi";
-import { normalizeEspnEvent, parseAmerican, parseLine, type EspnEvent } from "./espnOdds";
+import { fetchEventMarkets, normalizeEventQuotes, rejectedMarketKeys } from "./theOddsApi";
+import type { ApiEvent } from "./theOddsApi";
+import { normalizeEspnEvent, parseAmerican, parseLine } from "./espnOdds";
+import type { EspnEvent } from "./espnOdds";
 
 /** Shape of The Odds API v4 /events/{id}/odds responses (american odds format). */
 const event: ApiEvent = {
@@ -38,7 +40,7 @@ describe("The Odds API normalization", () => {
 
   it("retries markets one by one after a 422 and remembers the rejected key", async () => {
     process.env.ODDS_API_KEY = "test-key";
-    const calls: string[] = [];
+    const calls: Array<string> = [];
     const fetchMock = jest.spyOn(global, "fetch").mockImplementation(async (input) => {
       const url = new URL(String(input));
       const markets = url.searchParams.get("markets") ?? "";

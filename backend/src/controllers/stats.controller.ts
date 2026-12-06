@@ -1,14 +1,15 @@
+import { profileUser } from "../middleware/profile";
 import type { NextFunction, Response } from "express";
 import { track } from "../services/rewards.service";
 import { z } from "zod";
-import { LEAGUES, StatsProviderError, type League } from "../providers/espnStats";
+import { LEAGUES, StatsProviderError } from "../providers/espnStats";
+import type { League } from "../providers/espnStats";
 import type { ProfileRequest } from "../types";
-import {
-  getLeagueStats, getPlayerProfile, getTeamProfile, listFavorites, NotFoundError, setFavorite, STATS_WINDOWS, type StatsWindow,
-} from "../services/stats.service";
+import { getLeagueStats, getPlayerProfile, getTeamProfile, listFavorites, NotFoundError, setFavorite, STATS_WINDOWS } from "../services/stats.service";
+import type { StatsWindow } from "../services/stats.service";
 
-const leagueSchema = z.enum(LEAGUES as [League, ...League[]]);
-const windowSchema = z.enum(STATS_WINDOWS as [StatsWindow, ...StatsWindow[]]).default("season");
+const leagueSchema = z.enum(LEAGUES);
+const windowSchema = z.enum(STATS_WINDOWS).default("season");
 const idSchema = z.string().regex(/^\d{1,12}$/, "Invalid ID");
 const favoriteSchema = z.object({
   league: leagueSchema,
@@ -54,7 +55,7 @@ function parseWindow(value: unknown, res: Response): StatsWindow | null {
 export async function leagueStats(req: ProfileRequest, res: Response, next: NextFunction) {
   const league = parseLeague(req.params.league, res);
   const window = league && parseWindow(req.query.window, res);
-  if (!league || !window) return;
+  if (!league || !window) { return; }
   try {
     res.json(await getLeagueStats(league, window, { force: req.query.refresh === "true" }));
   } catch (error) {
@@ -64,8 +65,10 @@ export async function leagueStats(req: ProfileRequest, res: Response, next: Next
 
 export async function refreshLeague(req: ProfileRequest, res: Response, next: NextFunction) {
   const league = parseLeague(req.params.league, res);
-  const window = league && parseWindow(req.query.window ?? req.body?.window, res);
-  if (!league || !window) return;
+  const body: unknown = req.body;
+  const bodyWindow = typeof body === "object" && body !== null && "window" in body ? body.window : undefined;
+  const window = league && parseWindow(req.query.window ?? bodyWindow, res);
+  if (!league || !window) { return; }
   try {
     res.json(await getLeagueStats(league, window, { force: true }));
   } catch (error) {
@@ -76,7 +79,7 @@ export async function refreshLeague(req: ProfileRequest, res: Response, next: Ne
 export async function playerProfile(req: ProfileRequest, res: Response, next: NextFunction) {
   const league = parseLeague(req.query.league, res);
   const window = league && parseWindow(req.query.window, res);
-  if (!league || !window) return;
+  if (!league || !window) { return; }
   const id = idSchema.safeParse(req.params.id);
   if (!id.success) {
     res.status(400).json({ error: "Invalid player ID" });
@@ -91,7 +94,7 @@ export async function playerProfile(req: ProfileRequest, res: Response, next: Ne
 
 export async function teamProfile(req: ProfileRequest, res: Response, next: NextFunction) {
   const league = parseLeague(req.query.league, res);
-  if (!league) return;
+  if (!league) { return; }
   const id = idSchema.safeParse(req.params.id);
   if (!id.success) {
     res.status(400).json({ error: "Invalid team ID" });
@@ -106,7 +109,7 @@ export async function teamProfile(req: ProfileRequest, res: Response, next: Next
 
 export async function favorites(req: ProfileRequest, res: Response, next: NextFunction) {
   try {
-    res.json({ favorites: await listFavorites(req.user!.id) });
+    res.json({ favorites: await listFavorites(profileUser(req).id) });
   } catch (error) {
     next(error);
   }
@@ -115,7 +118,8 @@ export async function favorites(req: ProfileRequest, res: Response, next: NextFu
 export async function updateFavorite(req: ProfileRequest, res: Response, next: NextFunction) {
   try {
     const body = favoriteSchema.parse(req.body);
-    const favorite = await setFavorite(req.user!.id, {
+    const { id: userId } = profileUser(req);
+    const favorite = await setFavorite(userId, {
       league: body.league,
       entity_type: body.entityType,
       entity_id: body.entityId,
@@ -125,7 +129,7 @@ export async function updateFavorite(req: ProfileRequest, res: Response, next: N
     }, body.favorite);
     res.json({ favorite });
     // Following a team or player pays once per item (re-following later pays nothing), five a day.
-    if (favorite) track(req.user!.id, "follow", `${body.league}:${body.entityType}:${body.entityId}`, { league: body.league, label: `Followed ${body.name}`.slice(0, 200) });
+    if (favorite) { track(userId, "follow", `${body.league}:${body.entityType}:${body.entityId}`, { league: body.league, label: `Followed ${body.name}`.slice(0, 200) }); }
   } catch (error) {
     next(error);
   }

@@ -7,7 +7,8 @@ import type { League } from "../lib/statsTypes";
 import { formatUpdated } from "../lib/statsFormat";
 import { LoadingBlock, Panel, StatTile } from "../components/stats/StatsUi";
 import { Notice } from "../components/odds/OddsUi";
-import { EMPTY_INJURY_FILTERS, InjuryFilters, type InjuryFilterState } from "../components/injuries/InjuryFilters";
+import { EMPTY_INJURY_FILTERS, InjuryFilters } from "../components/injuries/InjuryFilters";
+import type { InjuryFilterState } from "../components/injuries/InjuryFilters";
 import { InjuryTable } from "../components/injuries/InjuryTable";
 import { TeamHealthDashboard } from "../components/injuries/TeamHealthDashboard";
 import { InjuryImpactPanel, LineImpactCard } from "../components/injuries/InjuryImpactPanel";
@@ -26,7 +27,7 @@ function storedLeague(): League {
 
 function TeamFocus({ league, teamId }: { league: League; teamId: string }) {
   const team = useQuery({ queryKey: ["injury-team", league, teamId], queryFn: () => api.injuryTeam(league, teamId) });
-  if (!team.data) return null;
+  if (!team.data) { return null; }
   const { team: health, line } = team.data;
   return (
     <Panel title={`${health.teamName} injury dashboard`} subtitle={`Health score ${health.score}/100 · ${health.label}`}>
@@ -64,10 +65,10 @@ export function InjuryReportPage() {
     setFilters(EMPTY_INJURY_FILTERS);
     try { localStorage.setItem(LEAGUE_KEY, next); } catch { /* optional */ }
   };
-  useEffect(() => { if (!message) return; const timer = setTimeout(() => setMessage(""), 5000); return () => clearTimeout(timer); }, [message]);
+  useEffect(() => { if (!message) { return; } const timer = setTimeout(() => setMessage(""), 5000); return () => clearTimeout(timer); }, [message]);
 
   const rows = useMemo(() => {
-    if (!data) return [];
+    if (!data) { return []; }
     const q = filters.q.trim().toLowerCase();
     const window = { "24h": 86_400_000, "3d": 3 * 86_400_000, "7d": 7 * 86_400_000, all: Infinity }[filters.updated];
     return data.injuries.filter((row) => (!filters.team || row.teamId === filters.team)
@@ -90,7 +91,7 @@ export function InjuryReportPage() {
   }
 
 
-  const count = (statuses: InjuryStatus[]) => statuses.reduce((total, status) => total + (data?.counts[status] ?? 0), 0);
+  const count = (statuses: Array<InjuryStatus>) => statuses.reduce((total, status) => total + (data?.counts[status] ?? 0), 0);
   return (
     <section>
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">

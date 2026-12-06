@@ -3,7 +3,7 @@ import type { SlipLeg, SlipMode } from "./simTypes";
 
 /** The simulated bet slip: selections picked on the odds screen, waiting for a stake. */
 interface BetSlipState {
-  legs: SlipLeg[];
+  legs: Array<SlipLeg>;
   mode: SlipMode;
   parlayStake: string;
   open: boolean;

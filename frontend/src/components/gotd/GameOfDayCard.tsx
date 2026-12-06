@@ -19,7 +19,7 @@ function TeamColumn({ side, label }: { side: GameOfDay["home"]; label: string })
 }
 
 /** League card: the Game of the Day with lines, model numbers, recommended bet, reasons and book comparison. */
-export function GameOfDayCard({ data, retired }: { data: LeagueGamesOfDay; retired: string[] }) {
+export function GameOfDayCard({ data, retired }: { data: LeagueGamesOfDay; retired: Array<string> }) {
   const g = data.gameOfDay!;
   const rec = g.recommended;
   return <div className="rounded-2xl border border-line bg-panel p-4 sm:p-5">

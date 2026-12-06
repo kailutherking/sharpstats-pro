@@ -2,13 +2,15 @@
 
 ## Local setup
 
-1. Install Node.js 20+ and PostgreSQL 15+.
+1. Install Node.js 22.18+ on the 22.x line, or Node.js 24+, and PostgreSQL 15+.
 2. Copy `.env.example` to `.env`.
 3. Create the database named by `DATABASE_URL`.
 4. Run `npm ci`.
 5. Run `npm run db:migrate --workspace backend` (baseline `schema.sql` plus pending migrations), then apply `backend/src/db/seed.sql`. The API also applies the schema and pending migrations during startup.
 6. Run `npm run prisma:generate --workspace backend`.
 7. Run `npm run dev`.
+
+Run `npm run lint` for the same checks as CI. Oxlint runs first across the repository. ESLint then checks CommonJS files for legacy octal literals, which Oxlint's parser accepts in sloppy mode. Run `npm run lint:eslint` to check that fallback by itself.
 
 There's no sign-in: the app opens on the dashboard, and each browser gets an anonymous profile on its first request (see `middleware/profile.ts` and `frontend/src/lib/device.ts`). To start over, use Reset Application Data in the profile menu, or clear the site's localStorage.
 

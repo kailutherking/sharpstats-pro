@@ -3,13 +3,13 @@ import { formatStat } from "../../lib/statsFormat";
 import { Avatar, EmptyState } from "./StatsUi";
 
 export function LeagueLeaders({ boards, groupLabels, filter, onPlayer, showSample }: {
-  boards: LeaderBoard[];
+  boards: Array<LeaderBoard>;
   groupLabels: Record<string, string>;
   filter: (entry: LeaderEntry) => boolean;
   onPlayer: (id: string) => void;
   showSample: boolean;
 }) {
-  if (!boards.length) return <EmptyState>No league leaders are available yet.</EmptyState>;
+  if (!boards.length) { return <EmptyState>No league leaders are available yet.</EmptyState>; }
   return (
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
       {boards.map((board) => {

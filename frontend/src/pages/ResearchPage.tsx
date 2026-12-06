@@ -6,7 +6,7 @@ import { BadgeIcon } from "../components/social/socialUi";
 import { ResearchLevelCard, ResearchLog, ResearchObjectives, RewardActivities, StreakCard, useRewards, usd } from "../components/economy/Economy";
 
 /** Badges that measure research itself (betting and community badges live on the Community profile). */
-const RESEARCH_BADGES = ["first_session", "on_a_roll", "injury_analyst", "line_watcher", "price_shopper", "film_room", "prop_scout", "trend_spotter", "full_desk", "centurion", "iron_researcher"];
+const RESEARCH_BADGES = new Set<string>(["first_session", "on_a_roll", "injury_analyst", "line_watcher", "price_shopper", "film_room", "prop_scout", "trend_spotter", "full_desk", "centurion", "iron_researcher"]);
 
 const TOOLS: Array<{ page: string; title: string; body: string; credit: string; icon: ReactNode }> = [
   { page: "Injury report", title: "Review injuries", body: "Who's out, how much it moves each team, and status changes.", credit: "$25 credit · objective", icon: <HeartPulse size={17} /> },
@@ -25,7 +25,7 @@ export function ResearchPage({ onGo }: { onGo: (page: string) => void }) {
   const rewards = useRewards();
   const achievements = useQuery({ queryKey: ["achievements"], queryFn: api.achievements, staleTime: 60_000 });
   const data = rewards.data;
-  const badges = (achievements.data?.badges ?? []).filter((badge) => RESEARCH_BADGES.includes(badge.key))
+  const badges = (achievements.data?.badges ?? []).filter((badge) => RESEARCH_BADGES.has(badge.key))
     .sort((a, b) => Number(b.earned) - Number(a.earned) || b.progress / b.target - a.progress / a.target);
   return <section>
     <div className="mb-7"><p className="mb-2 text-[10px] font-bold tracking-[0.17em] text-lime">WORKSPACE</p><h2 className="font-display text-2xl font-extrabold">Research</h2><p className="mt-1.5 max-w-2xl text-sm text-muted">Good bets start with good research. Work through the daily objectives, build your streak and level up as a researcher. Research credits fund your Research Bankroll, where you track how your reads perform.</p></div>
@@ -52,7 +52,7 @@ export function ResearchPage({ onGo }: { onGo: (page: string) => void }) {
       <p className="mt-3 text-sm font-semibold text-white">{tool.title}</p><p className="mt-1 text-[11px] leading-relaxed text-muted">{tool.body}</p>
     </button>)}</div>
     <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-      <div className="overflow-hidden rounded-2xl border border-line bg-panel"><div className="border-b border-line px-5 py-4"><p className="text-sm font-semibold">Research credits</p><p className="mt-1 text-[11px] text-muted">What each research action earns, and today's limits.</p></div>{data ? <RewardActivities rewards={data} onGo={onGo} /> : <p className="px-5 py-8 text-center text-xs text-muted">Loading…</p>}</div>
+      <div className="overflow-hidden rounded-2xl border border-line bg-panel"><div className="border-b border-line px-5 py-4"><p className="text-sm font-semibold">Research credits</p><p className="mt-1 text-[11px] text-muted">What each research action earns, and today&apos;s limits.</p></div>{data ? <RewardActivities rewards={data} onGo={onGo} /> : <p className="px-5 py-8 text-center text-xs text-muted">Loading…</p>}</div>
       <div className="overflow-hidden rounded-2xl border border-line bg-panel"><div className="border-b border-line px-5 py-4"><p className="text-sm font-semibold">Research log</p><p className="mt-1 text-[11px] text-muted">A dated record of your research and the credits it earned.</p></div>{data ? <ResearchLog rewards={data} /> : <p className="px-5 py-8 text-center text-xs text-muted">Loading…</p>}</div>
     </div>
     {rewards.error && <p className="mt-4 rounded-xl border border-rose-900/60 bg-rose-950/30 px-4 py-3 text-xs text-rose-300">{rewards.error instanceof Error ? rewards.error.message : "Research progress is unavailable."}</p>}

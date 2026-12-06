@@ -10,10 +10,10 @@ import { LiveDot, MoveIndicator, SignalBadges } from "./OddsUi";
  * with movement since open and steam/sharp flags on each selection.
  */
 export function BookComparison({ selections, games, books, sportsbooks, onToggleFavoriteBook, onHistory, onGame, title = "Sportsbook comparison", groupByGame = true }: {
-  selections: Selection[];
+  selections: Array<Selection>;
   games: Map<string, OddsGame>;
-  books: BookInfo[];
-  sportsbooks?: SportsbookRow[];
+  books: Array<BookInfo>;
+  sportsbooks?: Array<SportsbookRow>;
   onToggleFavoriteBook?: (book: SportsbookRow) => void;
   onHistory: (selection: Selection) => void;
   onGame?: (gameId: string) => void;
@@ -31,8 +31,8 @@ export function BookComparison({ selections, games, books, sportsbooks, onToggle
   }, [books, favorites, hideEmpty, selections]);
 
   const groups = useMemo(() => {
-    const byGame = new Map<string, Selection[]>();
-    for (const selection of selections) byGame.set(groupByGame ? selection.gameId : "all", [...(byGame.get(groupByGame ? selection.gameId : "all") ?? []), selection]);
+    const byGame = new Map<string, Array<Selection>>();
+    for (const selection of selections) { byGame.set(groupByGame ? selection.gameId : "all", [...(byGame.get(groupByGame ? selection.gameId : "all") ?? []), selection]); }
     return [...byGame.entries()].sort((a, b) => (games.get(a[0])?.commenceTime ?? "").localeCompare(games.get(b[0])?.commenceTime ?? ""));
   }, [games, groupByGame, selections]);
 
@@ -99,7 +99,7 @@ export function BookComparison({ selections, games, books, sportsbooks, onToggle
                     )}
                     {ordered.map((selection, index) => {
                       const topEv = selection.books.reduce<number | null>((best, price) => price.ev !== null && price.ev > 0 && (best === null || price.ev > best) ? price.ev : best, null);
-                      const newPair = index > 0 && ordered[index - 1]!.pairId !== selection.pairId;
+                      const newPair = index > 0 && ordered[index - 1].pairId !== selection.pairId;
                       return (
                         <tr key={selection.id} className={`text-xs ${newPair ? "border-t border-line/70" : ""}`}>
                           <td className="sticky left-0 z-10 bg-panel px-4 py-2.5">
@@ -110,7 +110,7 @@ export function BookComparison({ selections, games, books, sportsbooks, onToggle
                           </td>
                           {columns.map((book) => {
                             const price = selection.books.find((item) => item.book === book.key);
-                            if (!price) return <td key={book.key} className="px-2 py-2.5 text-center text-[#4d595e]">—</td>;
+                            if (!price) { return <td key={book.key} className="px-2 py-2.5 text-center text-[#4d595e]">—</td>; }
                             const highestValue = topEv !== null && price.ev === topEv;
                             return (
                               <td key={book.key} className="px-1.5 py-1.5 text-center">

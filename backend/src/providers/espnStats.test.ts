@@ -20,7 +20,7 @@ describe("ESPN stats normalizers", () => {
       }],
     }, "qualified");
     expect(athlete).toMatchObject({ id: "1", position: "G", teamAbbr: "LAL", tags: ["qualified"] });
-    expect(athlete!.stats).toEqual({ "offensive.avgPoints": 30.5, "offensive.assists": null });
+    expect(athlete.stats).toEqual({ "offensive.avgPoints": 30.5, "offensive.assists": null });
   });
 
   it("walks conference and division standings", () => {
@@ -34,7 +34,7 @@ describe("ESPN stats normalizers", () => {
       }],
     });
     expect(rows[0]).toMatchObject({ teamId: "2", conference: "Eastern Conference", division: "Atlantic" });
-    expect(rows[0]!.stats.home!.display).toBe("5-1");
+    expect(rows[0].stats.home.display).toBe("5-1");
   });
 
   it("separates own and opponent team stats", () => {
@@ -61,7 +61,7 @@ describe("ESPN stats normalizers", () => {
     });
     expect(log.games.map((game) => game.eventId)).toEqual(["b", "a"]);
     expect(log.games[1]).toMatchObject({ home: false, opponentAbbr: "NYK" });
-    expect(log.games[1]!.values).toMatchObject({ fieldGoalsMade: 10, fieldGoalsAttempted: 20, points: 30 });
-    expect(log.games[1]!.values.innings).toBeCloseTo(6.6667, 3);
+    expect(log.games[1].values).toMatchObject({ fieldGoalsMade: 10, fieldGoalsAttempted: 20, points: 30 });
+    expect(log.games[1].values.innings).toBeCloseTo(6.6667, 3);
   });
 });

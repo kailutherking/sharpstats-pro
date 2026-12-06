@@ -1,4 +1,5 @@
-import { fetchClosingLine, type ClosingLine } from "../providers/ncaaData";
+import { fetchClosingLine } from "../providers/ncaaData";
+import type { ClosingLine } from "../providers/ncaaData";
 import type { ProviderTeamGame } from "../providers/espnStats";
 import { cached } from "./statsCache";
 
@@ -21,24 +22,24 @@ export interface TeamTrends {
 export type SpreadResult = "win" | "loss" | "push";
 
 export function spreadResult(pointsFor: number, pointsAgainst: number, home: boolean, line: Pick<ClosingLine, "homeSpread">): SpreadResult | null {
-  if (line.homeSpread === null) return null;
+  if (line.homeSpread === null) { return null; }
   const margin = pointsFor - pointsAgainst + (home ? line.homeSpread : -line.homeSpread);
   return margin === 0 ? "push" : margin > 0 ? "win" : "loss";
 }
 
 export function totalResult(pointsFor: number, pointsAgainst: number, line: Pick<ClosingLine, "total">): "over" | "under" | "push" | null {
-  if (line.total === null) return null;
+  if (line.total === null) { return null; }
   const total = pointsFor + pointsAgainst;
   return total === line.total ? "push" : total > line.total ? "over" : "under";
 }
 
-function form(games: ProviderTeamGame[]) {
+function form(games: Array<ProviderTeamGame>) {
   const wins = games.filter((game) => game.result === "W").length;
   return { record: `${wins}-${games.length - wins}`, form: games.map((game) => game.result).join("") };
 }
 
 export function summarizeTrends(
-  games: ProviderTeamGame[],
+  games: Array<ProviderTeamGame>,
   lines: Map<string, ClosingLine | null>,
   opponentWinPct: (teamId: string) => number | null,
   kenpom: { sos: number | null; sosRank: number | null } | null = null,
@@ -48,12 +49,12 @@ export function summarizeTrends(
   let withLines = 0;
   for (const game of games) {
     const line = lines.get(game.eventId);
-    if (!line) continue;
+    if (!line) { continue; }
     withLines += 1;
     const spread = spreadResult(game.pointsFor, game.pointsAgainst, game.home, line);
-    if (spread === "win") ats.wins += 1; else if (spread === "loss") ats.losses += 1; else if (spread === "push") ats.pushes += 1;
+    if (spread === "win") { ats.wins += 1; } else if (spread === "loss") { ats.losses += 1; } else if (spread === "push") { ats.pushes += 1; }
     const total = totalResult(game.pointsFor, game.pointsAgainst, line);
-    if (total === "over") ou.overs += 1; else if (total === "under") ou.unders += 1; else if (total === "push") ou.pushes += 1;
+    if (total === "over") { ou.overs += 1; } else if (total === "under") { ou.unders += 1; } else if (total === "push") { ou.pushes += 1; }
   }
   const opponents = games.map((game) => opponentWinPct(game.opponentId)).filter((value): value is number => value !== null);
   return {
@@ -71,7 +72,7 @@ export function summarizeTrends(
   };
 }
 
-export async function teamTrends(games: ProviderTeamGame[], opponentWinPct: (teamId: string) => number | null, kenpom: { sos: number | null; sosRank: number | null } | null = null): Promise<TeamTrends> {
+export async function teamTrends(games: Array<ProviderTeamGame>, opponentWinPct: (teamId: string) => number | null, kenpom: { sos: number | null; sosRank: number | null } | null = null): Promise<TeamTrends> {
   const lines = new Map<string, ClosingLine | null>();
   for (let index = 0; index < games.length; index += CONCURRENCY) {
     await Promise.all(games.slice(index, index + CONCURRENCY).map(async (game) => {

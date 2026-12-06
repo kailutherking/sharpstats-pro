@@ -1,6 +1,8 @@
 import type { ProviderGame } from "../providers/espnStats";
-import { getLeagueDirectory, getPlayerGames, type LeagueDirectory } from "./stats.service";
-import { marketDef, type OddsSport } from "./oddsCatalog";
+import { getLeagueDirectory, getPlayerGames } from "./stats.service";
+import type { LeagueDirectory } from "./stats.service";
+import { marketDef } from "./oddsCatalog";
+import type { OddsSport } from "./oddsCatalog";
 import type { BookPrice, Selection } from "./oddsAggregator.service";
 import type { OddsGame } from "./oddsTypes";
 
@@ -13,9 +15,9 @@ type Values = Record<string, number | null>;
 type StatFn = (values: Values) => number | null;
 
 const v = (key: string): StatFn => (values) => values[key] ?? null;
-const sum = (...keys: string[]): StatFn => (values) => {
+const sum = (...keys: Array<string>): StatFn => (values) => {
   const parts = keys.map((key) => values[key]);
-  return parts.some((part) => part === null || part === undefined) ? null : (parts as number[]).reduce((a, b) => a + b, 0);
+  return parts.some((part) => part === null || part === undefined) ? null : (parts as Array<number>).reduce((a, b) => a + b, 0);
 };
 /** Weighted sum where missing categories count as zero, as long as at least one is present. */
 const weighted = (weights: Record<string, number>): StatFn => (values) => {
@@ -23,7 +25,7 @@ const weighted = (weights: Record<string, number>): StatFn => (values) => {
   let total = 0;
   for (const [key, weight] of Object.entries(weights)) {
     const value = values[key];
-    if (value === null || value === undefined) continue;
+    if (value === null || value === undefined) { continue; }
     present = true;
     total += value * weight;
   }
@@ -61,7 +63,7 @@ export const PROP_STATS: Record<string, StatFn> = {
   "nfl.anytimeTd": (values) => {
     const rushing = values.rushingTouchdowns;
     const receiving = values.receivingTouchdowns;
-    if ((rushing === null || rushing === undefined) && (receiving === null || receiving === undefined)) return null;
+    if ((rushing === null || rushing === undefined) && (receiving === null || receiving === undefined)) { return null; }
     return (rushing ?? 0) + (receiving ?? 0) > 0 ? 1 : 0;
   },
   "nfl.fantasy": weighted({ passingYards: 0.04, passingTouchdowns: 4, interceptions: -1, rushingYards: 0.1, rushingTouchdowns: 6, receptions: 1, receivingYards: 0.1, receivingTouchdowns: 6, fumblesLost: -1 }),
@@ -71,12 +73,12 @@ export const PROP_STATS: Record<string, StatFn> = {
   "mlb.homeRuns": v("homeRuns"),
   "mlb.totalBases": (values) => {
     const hits = values.hits;
-    if (hits === null || hits === undefined) return null;
+    if (hits === null || hits === undefined) { return null; }
     return hits + (values.doubles ?? 0) + 2 * (values.triples ?? 0) + 3 * (values.homeRuns ?? 0);
   },
   "mlb.singles": (values) => {
     const hits = values.hits;
-    if (hits === null || hits === undefined) return null;
+    if (hits === null || hits === undefined) { return null; }
     return hits - (values.doubles ?? 0) - (values.triples ?? 0) - (values.homeRuns ?? 0);
   },
   "mlb.doubles": v("doubles"),
@@ -86,7 +88,7 @@ export const PROP_STATS: Record<string, StatFn> = {
   "mlb.walks": v("walks"),
   "mlb.fantasy": (values) => {
     const hits = values.hits;
-    if (hits === null || hits === undefined) return null;
+    if (hits === null || hits === undefined) { return null; }
     const singles = hits - (values.doubles ?? 0) - (values.triples ?? 0) - (values.homeRuns ?? 0);
     return 3 * singles + 5 * (values.doubles ?? 0) + 8 * (values.triples ?? 0) + 10 * (values.homeRuns ?? 0)
       + 2 * (values.runs ?? 0) + 2 * (values.RBIs ?? 0) + 2 * (values.walks ?? 0) + 2 * (values.hitByPitch ?? 0) + 5 * (values.stolenBases ?? 0);
@@ -103,11 +105,11 @@ export const PROP_STATS: Record<string, StatFn> = {
 
 export function normalizeName(name: string): string {
   return name
-    .normalize("NFD").replace(/[̀-ͯ]/g, "")
+    .normalize("NFD").replaceAll(/[̀-ͯ]/g, "")
     .toLowerCase()
-    .replace(/[.'’`-]/g, " ")
-    .replace(/\b(jr|sr|ii|iii|iv|v)\b/g, " ")
-    .replace(/\s+/g, " ")
+    .replaceAll(/[.'’`-]/g, " ")
+    .replaceAll(/\b(jr|sr|ii|iii|iv|v)\b/g, " ")
+    .replaceAll(/\s+/g, " ")
     .trim();
 }
 
@@ -127,17 +129,17 @@ export interface PropResearch {
   vsOpponent: HitRateWindow;
   averageL10: number | null;
   averageSeason: number | null;
-  recent: number[];
+  recent: Array<number>;
 }
 
-export function hitWindow(values: number[], line: number): HitRateWindow {
+export function hitWindow(values: Array<number>, line: number): HitRateWindow {
   const hits = values.filter((value) => value > line).length;
   return { hits, games: values.length, rate: values.length ? hits / values.length : null };
 }
 
-const mean = (values: number[]) => values.length ? Math.round(values.reduce((a, b) => a + b, 0) / values.length * 10) / 10 : null;
+const mean = (values: Array<number>) => values.length ? Math.round(values.reduce((a, b) => a + b, 0) / values.length * 10) / 10 : null;
 
-export function researchFromGames(games: ProviderGame[], stat: StatFn, line: number, opponentAbbr: string | null): Omit<PropResearch, "playerId" | "headshot" | "team" | "opponent" | "line"> {
+export function researchFromGames(games: Array<ProviderGame>, stat: StatFn, line: number, opponentAbbr: string | null): Omit<PropResearch, "playerId" | "headshot" | "team" | "opponent" | "line"> {
   const rows = games
     .map((game) => ({ game, value: stat(game.values) }))
     .filter((row): row is { game: ProviderGame; value: number } => row.value !== null && Number.isFinite(row.value));
@@ -180,7 +182,7 @@ export interface PropRow {
   line: number | null;
   over: PropSide | null;
   under: PropSide | null;
-  books: string[];
+  books: Array<string>;
   openLine: number | null;
   lineMove: number | null;
   research: PropResearch | null;
@@ -188,7 +190,7 @@ export interface PropRow {
 }
 
 function side(selection: Selection | undefined): PropSide | null {
-  if (!selection) return null;
+  if (!selection) { return null; }
   return {
     selectionId: selection.id,
     best: selection.best,
@@ -202,17 +204,17 @@ function side(selection: Selection | undefined): PropSide | null {
 }
 
 /** Groups Over/Under (or Yes/No) selections into one row per player market. */
-export function buildPropRows(selections: Selection[], games: Map<string, OddsGame>): PropRow[] {
-  const byPair = new Map<string, Selection[]>();
+export function buildPropRows(selections: Array<Selection>, games: Map<string, OddsGame>): Array<PropRow> {
+  const byPair = new Map<string, Array<Selection>>();
   for (const selection of selections) {
-    if (selection.category !== "prop") continue;
+    if (selection.category !== "prop") { continue; }
     byPair.set(selection.pairId, [...(byPair.get(selection.pairId) ?? []), selection]);
   }
-  const rows: PropRow[] = [];
+  const rows: Array<PropRow> = [];
   for (const [pairId, pair] of byPair) {
     const over = pair.find((item) => /^(over|yes)$/i.test(item.selection));
     const under = pair.find((item) => /^(under|no)$/i.test(item.selection));
-    const first = over ?? under ?? pair[0]!;
+    const first = over ?? under ?? pair[0];
     const game = games.get(first.gameId);
     const reference = (over ?? under)?.books.find((price) => price.atLine && price.open && price.open.point !== null);
     rows.push({
@@ -240,25 +242,25 @@ export function buildPropRows(selections: Selection[], games: Map<string, OddsGa
 }
 
 function teamMatches(team: LeagueDirectory["teams"][number], name: string, abbr: string | null): boolean {
-  if (abbr && team.abbr.toLowerCase() === abbr.toLowerCase()) return true;
+  if (abbr && team.abbr.toLowerCase() === abbr.toLowerCase()) { return true; }
   const target = normalizeName(name);
   const full = normalizeName(team.name);
   const nickname = normalizeName(team.shortName);
   return full === target || (nickname.length > 2 && target.endsWith(` ${nickname}`));
 }
 
-async function pool<T>(items: T[], limit: number, worker: (item: T) => Promise<void>): Promise<void> {
+async function pool<T>(items: Array<T>, limit: number, worker: (item: T) => Promise<void>): Promise<void> {
   let index = 0;
   await Promise.all(Array.from({ length: Math.min(limit, items.length) }, async () => {
     while (index < items.length) {
-      const item = items[index++]!;
+      const item = items[index++];
       await worker(item);
     }
   }));
 }
 
 /** Attaches hit-rate research to the first `limit` rows (provider-friendly; logs are cached by the stats service). */
-export async function attachResearch(sport: OddsSport, rows: PropRow[], games: Map<string, OddsGame>, limit: number): Promise<{ researched: number; unmatched: number }> {
+export async function attachResearch(sport: OddsSport, rows: Array<PropRow>, games: Map<string, OddsGame>, limit: number): Promise<{ researched: number; unmatched: number }> {
   let directory: LeagueDirectory;
   try {
     directory = await getLeagueDirectory(sport);
@@ -276,7 +278,7 @@ export async function attachResearch(sport: OddsSport, rows: PropRow[], games: M
     const def = marketDef(sport, row.market);
     const stat = def?.stat ? PROP_STATS[def.stat] : undefined;
     const line = row.line;
-    if (!stat || line === null) return;
+    if (!stat || line === null) { return; }
     const game = games.get(row.gameId);
     const candidates = byName.get(normalizeName(row.player)) ?? [];
     const gameTeams = game ? directory.teams.filter((team) => teamMatches(team, game.homeTeam, game.homeAbbr) || teamMatches(team, game.awayTeam, game.awayAbbr)) : [];

@@ -23,7 +23,7 @@ export interface OddsGame {
 /** reverse = estimated reverse line movement (line moved toward the underdog or under). */
 export interface SideSignals { steam: boolean; sharp: boolean; reverse: boolean; moves: number; lastMoveAt: string | null }
 
-export interface Confidence { score: number; label: "high" | "medium" | "low"; reasons: string[] }
+export interface Confidence { score: number; label: "high" | "medium" | "low"; reasons: Array<string> }
 
 export interface BookPrice {
   book: string;
@@ -65,7 +65,7 @@ export interface Selection {
   participant: string;
   point: number | null;
   label: string;
-  books: BookPrice[];
+  books: Array<BookPrice>;
   best: { book: string; american: number; decimal: number } | null;
   worst: { book: string; american: number; decimal: number } | null;
   average: { american: number | null; implied: number } | null;
@@ -93,9 +93,9 @@ export interface ProviderStatus {
   refreshSeconds: number;
   throttled: boolean;
   credits: { remaining: number | null; used: number | null; lastCost: number | null; updatedAt: string | null } | null;
-  unsupportedMarkets: string[];
+  unsupportedMarkets: Array<string>;
   streamClients: number;
-  notes: string[];
+  notes: Array<string>;
   provider: "auto" | "theoddsapi" | "espn";
   warning: string | null;
   /** Credit pacing stretches automatic refreshes so provider credits last until the monthly reset. */
@@ -135,13 +135,13 @@ export interface OddsBoard {
   sport: OddsSport;
   label: string;
   status: ProviderStatus;
-  games: OddsGame[];
-  selections: Selection[];
+  games: Array<OddsGame>;
+  selections: Array<Selection>;
   totalSelections: number;
   truncated: boolean;
   metrics: BoardMetrics;
-  markets: MarketInfo[];
-  books: BookInfo[];
+  markets: Array<MarketInfo>;
+  books: Array<BookInfo>;
   sharpBook: string | null;
   sizing: Sizing;
 }
@@ -154,11 +154,11 @@ export interface MoveEvent {
 export interface GameDetail {
   sport: OddsSport;
   game: OddsGame;
-  markets: Array<{ key: string; label: string; category: MarketCategory; type: MarketType; selections: Selection[] }>;
+  markets: Array<{ key: string; label: string; category: MarketCategory; type: MarketType; selections: Array<Selection> }>;
   status: ProviderStatus;
   eventMarketsLoaded: boolean;
   propsLoaded: boolean;
-  books: BookInfo[];
+  books: Array<BookInfo>;
   sizing: Sizing;
 }
 
@@ -176,7 +176,7 @@ export interface MovementData {
 export interface HistoryData {
   sport: OddsSport;
   sideId: string;
-  selection: { id: string; label: string; marketLabel: string; gameId: string; books: BookPrice[]; fair: FairValue | null; average: Selection["average"]; best: Selection["best"]; worst: Selection["worst"]; signals: SideSignals } | null;
+  selection: { id: string; label: string; marketLabel: string; gameId: string; books: Array<BookPrice>; fair: FairValue | null; average: Selection["average"]; best: Selection["best"]; worst: Selection["worst"]; signals: SideSignals } | null;
   points: Array<{ book: string; american: number; point: number | null; at: string }>;
   /** Best / worst / average / fair over time (change-only). */
   range: Array<{ at: string; bestAmerican: number; bestBook: string; worstAmerican: number | null; worstBook: string | null; averageImplied: number | null; fairProbability: number | null; books: number }>;
@@ -192,7 +192,7 @@ export interface EvRow {
 export interface EvData {
   sport: OddsSport;
   status: ProviderStatus;
-  rows: EvRow[];
+  rows: Array<EvRow>;
   history: Array<{ sideId: string; book: string; american: number; gameId: string; market: string; label: string; peakEv: number; firstSeenAt: string; closedAt: string | null; durationSeconds: number }>;
   sizing: Sizing;
 }
@@ -205,10 +205,10 @@ export interface ArbitrageData {
   total: number;
   opportunities: Array<{
     id: string; gameId: string; game: string; commenceTime: string | null; sport: OddsSport; market: string; marketLabel: string; participant: string;
-    profitPct: number; peakProfitPct: number; guaranteedReturn: number; guaranteedProfit: number; legs: ArbitrageLeg[]; books: string[];
+    profitPct: number; peakProfitPct: number; guaranteedReturn: number; guaranteedProfit: number; legs: Array<ArbitrageLeg>; books: Array<string>;
     rating: "strong" | "solid" | "thin"; oldestLegAt: string; firstSeenAt: string; stakes: Array<{ book: string; label: string; stake: number; payout: number }>;
   }>;
-  recentlyClosed: Array<{ signature: string; gameId: string; market: string; participant: string; peakProfitPct: number; books: string[]; firstSeenAt: string; closedAt: string; durationSeconds: number }>;
+  recentlyClosed: Array<{ signature: string; gameId: string; market: string; participant: string; peakProfitPct: number; books: Array<string>; firstSeenAt: string; closedAt: string; durationSeconds: number }>;
 }
 
 export interface HitRateWindow { hits: number; games: number; rate: number | null }
@@ -226,12 +226,12 @@ export interface PropSide {
 
 export interface PropRow {
   id: string; gameId: string; game: string; commenceTime: string | null; status: GameStatus | null; sport: OddsSport; market: string; marketLabel: string;
-  type: MarketType; player: string; line: number | null; over: PropSide | null; under: PropSide | null; books: string[];
+  type: MarketType; player: string; line: number | null; over: PropSide | null; under: PropSide | null; books: Array<string>;
   openLine: number | null; lineMove: number | null; updatedAt: string;
   research: null | {
     playerId: string; headshot: string | null; team: string; opponent: string | null; line: number;
     l5: HitRateWindow; l10: HitRateWindow; season: HitRateWindow; home: HitRateWindow; away: HitRateWindow; vsOpponent: HitRateWindow;
-    averageL10: number | null; averageSeason: number | null; recent: number[];
+    averageL10: number | null; averageSeason: number | null; recent: Array<number>;
   };
 }
 
@@ -240,8 +240,8 @@ export interface PropsData {
   status: ProviderStatus;
   market: string | null;
   markets: Array<{ key: string; label: string; short: string; type: MarketType; available: boolean }>;
-  games: OddsGame[];
-  rows: PropRow[];
+  games: Array<OddsGame>;
+  rows: Array<PropRow>;
   research: { researched: number; unmatched: number; limit: number };
   requiresApiKey: boolean;
 }
@@ -251,7 +251,7 @@ export type AlertType = "line_move" | "steam" | "sharp" | "reverse_move" | "posi
 
 export interface OddsAlert {
   id: number; type: AlertType; sport: OddsSport; gameId: string; game: string; market: string; sideId: string | null; book: string | null;
-  title: string; message: string; severity: "info" | "notice" | "high"; value: number | null; createdAt: string; matchedRules?: number[];
+  title: string; message: string; severity: "info" | "notice" | "high"; value: number | null; createdAt: string; matchedRules?: Array<number>;
 }
 
 export interface AlertRule {
@@ -267,7 +267,7 @@ export interface SearchResult {
 }
 
 export interface SportsbookRow {
-  id: number | null; key: string; name: string; kind: BookInfo["kind"]; favorite: boolean; retired: string | null; prices: number; sports: OddsSport[]; status: BookInfo["status"];
+  id: number | null; key: string; name: string; kind: BookInfo["kind"]; favorite: boolean; retired: string | null; prices: number; sports: Array<OddsSport>; status: BookInfo["status"];
 }
 
 export interface ClvData {

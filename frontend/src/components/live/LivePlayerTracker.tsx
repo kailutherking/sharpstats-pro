@@ -66,7 +66,7 @@ export function LivePlayerTracker({ league, gameId, playerId, onClose }: { leagu
     placeholderData: (previous) => previous,
   });
   useEffect(() => {
-    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") onClose(); };
+    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") { onClose(); } };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
@@ -100,11 +100,11 @@ export function LivePlayerTracker({ league, gameId, playerId, onClose }: { leagu
                 </div>
               ))}
             </div>
-            {!data.propsLoaded && <Notice>Sportsbook prop lines for this player aren't loaded. Use “Load quarter markets & props” in the game view, or type your own line below.</Notice>}
+            {!data.propsLoaded && <Notice>Sportsbook prop lines for this player aren&apos;t loaded. Use “Load quarter markets & props” in the game view, or type your own line below.</Notice>}
             {data.props.length ? (
               <div className="grid gap-3 sm:grid-cols-2">{data.props.map((prop) => <PropCard key={prop.key} prop={prop} onLine={(line) => setCustom(line === null ? null : { stat: prop.key, line })} />)}</div>
-            ) : <EmptyState>No trackable prop stats for this player's role.</EmptyState>}
-            <p className="text-[10px] leading-relaxed text-[#69757a]">Projected finish blends the season average with tonight's pace (by minutes for NBA, by game clock elsewhere) and trusts tonight more as the game goes on. Hit probability models the remaining production as a Poisson or normal distribution. Estimates only, not betting advice.</p>
+            ) : <EmptyState>No trackable prop stats for this player&apos;s role.</EmptyState>}
+            <p className="text-[10px] leading-relaxed text-[#69757a]">Projected finish blends the season average with tonight&apos;s pace (by minutes for NBA, by game clock elsewhere) and trusts tonight more as the game goes on. Hit probability models the remaining production as a Poisson or normal distribution. Estimates only, not betting advice.</p>
           </div>
         ) : null}
       </div>

@@ -7,19 +7,19 @@
     "build": "npm run build --workspace backend && npm run build --workspace frontend",
     "typecheck": "npm run typecheck --workspace backend && npm run typecheck --workspace frontend",
     "test": "npm test --workspace backend && npm test --workspace frontend",
-    "lint": "eslint . --max-warnings 0"
+    "lint": "oxlint . --deny-warnings && npm run lint:eslint",
+    "lint:eslint": "eslint . --max-warnings 0"
   },
   "workspaces": [
     "backend",
     "frontend"
   ],
   "devDependencies": {
-    "@eslint/js": "^9.39.5",
+    "@cloudflare/oxlint-config": "^0.2.0",
     "concurrently": "^9.1.0",
-    "eslint": "^9.39.5",
-    "eslint-plugin-react-hooks": "^5.2.0",
-    "globals": "^15.15.0",
-    "typescript-eslint": "^8.72.1"
+    "eslint": "^10.16.0",
+    "oxlint": "^1.96.0",
+    "tsrs": "^7.1.0-beta.tsrs9"
   },
   "overrides": {
     "effect": "3.22.5",

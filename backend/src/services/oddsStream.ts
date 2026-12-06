@@ -20,7 +20,7 @@ function write(res: Response, event: string, data: unknown): void {
 export function openStream(res: Response, sport: OddsSport, userId: number, onClose: () => void): void {
   const existing = [...clients].filter((client) => client.userId === userId);
   if (existing.length >= MAX_CLIENTS_PER_USER) {
-    const oldest = existing[0]!;
+    const oldest = existing[0];
     oldest.res.end();
     clearInterval(oldest.heartbeat);
     clients.delete(oldest);
@@ -49,7 +49,7 @@ export function openStream(res: Response, sport: OddsSport, userId: number, onCl
 }
 
 export function broadcast(sport: OddsSport, event: string, data: unknown): void {
-  for (const client of clients) if (client.sport === sport) write(client.res, event, data);
+  for (const client of clients) { if (client.sport === sport) { write(client.res, event, data); } }
 }
 
 export function streamClients(sport?: OddsSport): number {

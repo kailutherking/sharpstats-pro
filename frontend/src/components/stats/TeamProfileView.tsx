@@ -9,7 +9,7 @@ import { TeamScoringChart } from "./StatsCharts";
 import { Avatar, EmptyState, LoadingBlock, Panel, StatTile, thClass } from "./StatsUi";
 import { RankBadge } from "./TeamStatsTable";
 
-function leagueRank(teams: TeamRow[], key: string, direction: "asc" | "desc", teamId: string): number | null {
+function leagueRank(teams: Array<TeamRow>, key: string, direction: "asc" | "desc", teamId: string): number | null {
   const ranked = teams.filter((team) => team.values[key] !== null && team.values[key] !== undefined)
     .sort((a, b) => direction === "asc" ? a.values[key]! - b.values[key]! : b.values[key]! - a.values[key]!);
   const index = ranked.findIndex((team) => team.id === teamId);
@@ -19,7 +19,7 @@ function leagueRank(teams: TeamRow[], key: string, direction: "asc" | "desc", te
 export function TeamProfileView({ league, teamId, allTeams, isFavorite, onFavorite, inCompare, onCompare, onBack, onPlayer }: {
   league: League;
   teamId: string;
-  allTeams: TeamRow[];
+  allTeams: Array<TeamRow>;
   isFavorite: boolean;
   onFavorite: (profile: TeamProfile) => void;
   inCompare: boolean;
@@ -41,7 +41,7 @@ export function TeamProfileView({ league, teamId, allTeams, isFavorite, onFavori
     finally { setRefreshing(false); }
   }
 
-  if (query.isLoading) return <div>{back}<LoadingBlock label="Loading team profile…" /></div>;
+  if (query.isLoading) { return <div>{back}<LoadingBlock label="Loading team profile…" /></div>; }
   if (query.error || !profile) {
     return <div>{back}<div className="rounded-xl border border-rose-900/60 bg-rose-950/30 px-4 py-3 text-sm text-rose-300">{query.error instanceof Error ? query.error.message : "Team not found"} <button type="button" onClick={() => void query.refetch()} className="ml-2 underline">Retry</button></div></div>;
   }

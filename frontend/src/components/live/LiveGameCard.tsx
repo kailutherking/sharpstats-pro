@@ -27,7 +27,7 @@ function TeamRow({ team, game, side }: { team: LiveTeam; game: LiveGame; side: "
 /** League-specific live context: fouls/timeouts, down and distance, count and runners, power play. */
 export function SituationStrip({ game, league }: { game: LiveGame; league: League }) {
   const s = game.situation;
-  if (!isLive(game.status)) return null;
+  if (!isLive(game.status)) { return null; }
   if (league === "nfl" && (s.downDistance || s.possessionText)) {
     return (
       <div className="flex flex-wrap items-center gap-2 text-[11px]">
@@ -60,7 +60,7 @@ export function SituationStrip({ game, league }: { game: LiveGame; league: Leagu
   }
   if (league === "nba") {
     const show = game.home.timeouts !== null || game.home.fouls !== null;
-    if (!show) return null;
+    if (!show) { return null; }
     return (
       <div className="flex flex-wrap gap-x-4 gap-y-1 text-[10px] text-muted">
         {[game.away, game.home].map((team) => (
@@ -81,7 +81,7 @@ export function LineCells({ game, league }: { game: LiveGame; league: League }) 
       <p className="text-[11px] tabular-nums text-white">{bottom}</p>
     </div>
   );
-  if (!lines.source) return <p className="text-[10px] text-muted">{game.status === "final" ? "Betting closed." : "No betting lines posted yet."}</p>;
+  if (!lines.source) { return <p className="text-[10px] text-muted">{game.status === "final" ? "Betting closed." : "No betting lines posted yet."}</p>; }
   return (
     <div className="grid grid-cols-3 gap-1.5">
       {cell("Moneyline", `${game.away.abbr} ${american(lines.moneyline?.away)}`, `${game.home.abbr} ${american(lines.moneyline?.home)}`)}
