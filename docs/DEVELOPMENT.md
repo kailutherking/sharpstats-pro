@@ -10,6 +10,8 @@
 6. Run `npm run prisma:generate --workspace backend`.
 7. Run `npm run dev`.
 
+Run `npm run lint` for the same checks as CI. Oxlint runs first across the repository. ESLint then checks CommonJS files for legacy octal literals, which Oxlint's parser accepts in sloppy mode. Run `npm run lint:eslint` to check that fallback by itself.
+
 There's no sign-in: the app opens on the dashboard, and each browser gets an anonymous profile on its first request (see `middleware/profile.ts` and `frontend/src/lib/device.ts`). To start over, use Reset Application Data in the profile menu, or clear the site's localStorage.
 
 ## Access from a phone on the LAN
