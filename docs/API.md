@@ -364,7 +364,7 @@ Sources: ESPN scoreboard and summary feeds (scores, situations, box scores, ESPN
 
 ### `GET /api/live-games`
 
-Query example: `league=nba`. Today's games (the current week for the NFL) with status, clock, period, possession, situation, team timeouts/fouls/shots, win probability and live moneyline/spread/total. `counts`, `fetchedAt`, `oddsUpdatedAt`, `refreshSeconds` (15). `refresh=true` skips the cache (12 per minute). If the ESPN scoreboard fails and there's no recent copy, the list is built from the odds feed instead: real teams, start times, status and live lines, `score: null`, `source` naming The Odds API, and a `notice` saying scores are unavailable (otherwise `notice` is `null`).
+Query example: `league=nba`. Today's games (the current week for the NFL) with status, clock, period, possession, situation, team timeouts/fouls/shots, win probability and live moneyline/spread/total. `counts`, `fetchedAt`, `oddsUpdatedAt`, `refreshSeconds` (15). `refresh=true` skips the cache (12 per minute). If the ESPN scoreboard fails, MLB and NHL use the leagues' official feeds (real scores, `source` naming the feed, a `notice`, game ids from that feed). Otherwise, with no recent copy, the list is built from the odds feed instead: real teams, start times, status and live lines, `score: null`, `source` naming The Odds API, and a `notice` saying scores are unavailable (otherwise `notice` is `null`).
 
 [Research tools](./LEARN.md#research-tools)
 
@@ -390,7 +390,7 @@ See [Research tools](./LEARN.md#research-tools).
 
 ### `GET /api/injuries`
 
-Query example: `league=nba`. Injury rows with impact, status counts, team health and filter options. Filters: `team`, `position`, `status` (comma-separated), `updated` (`24h`, `3d`, `7d`, `all`), `q`. "Active" (returning) rows are hidden unless `status` includes `Active`. `refresh=true` re-fetches (6 per minute). If ESPN fails, the last report is served from the database cache or the saved `injuries` table with `stale: true` and `fetchedAt` set to when it was saved.
+Query example: `league=nba`. Injury rows with impact, status counts, team health and filter options. Filters: `team`, `position`, `status` (comma-separated), `updated` (`24h`, `3d`, `7d`, `all`), `q`. "Active" (returning) rows are hidden unless `status` includes `Active`. `refresh=true` re-fetches (6 per minute). If ESPN fails, MLB uses the MLB Stats API injured list (`source` says so); other leagues serve the last report from the database cache or the saved `injuries` table with `stale: true` and `fetchedAt` set to when it was saved.
 
 [Research tools](./LEARN.md#research-tools)
 

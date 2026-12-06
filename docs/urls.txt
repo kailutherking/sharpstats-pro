@@ -180,6 +180,7 @@
 /docs/changelog#330---2026-12-06
 /docs/changelog#331---2026-12-06
 /docs/changelog#332---2026-12-06
+/docs/changelog#340---2026-12-06
 /docs/changelog#added
 /docs/changelog#added-1
 /docs/changelog#added-10
@@ -187,6 +188,7 @@
 /docs/changelog#added-12
 /docs/changelog#added-13
 /docs/changelog#added-14
+/docs/changelog#added-15
 /docs/changelog#added-2
 /docs/changelog#added-3
 /docs/changelog#added-4
@@ -228,6 +230,7 @@
 /docs/changelog#fixed-8
 /docs/changelog#fixed-9
 /docs/changelog#infrastructure
+/docs/changelog#notes
 /docs/changelog#removed
 /docs/changelog#removed-1
 /docs/changelog#removed-2
@@ -335,6 +338,7 @@
 /docs/devlog#2026-12-05--dependency-audit-fix-323
 /docs/devlog#2026-12-06--fallbacks-for-espn-outages-332
 /docs/devlog#2026-12-06--odds-feed-visibility-odds-api-fallback-and-diagnostics-330
+/docs/devlog#2026-12-06--official-mlb-and-nhl-feeds-340
 /docs/devlog#2026-12-06--production-audit-331
 /docs/devlog#development-log
 /docs/gamification
@@ -397,6 +401,7 @@
 /docs/release-notes#breaking-changes-19
 /docs/release-notes#breaking-changes-2
 /docs/release-notes#breaking-changes-20
+/docs/release-notes#breaking-changes-21
 /docs/release-notes#breaking-changes-3
 /docs/release-notes#breaking-changes-4
 /docs/release-notes#breaking-changes-5
@@ -418,6 +423,7 @@
 /docs/release-notes#bug-fixes-19
 /docs/release-notes#bug-fixes-2
 /docs/release-notes#bug-fixes-20
+/docs/release-notes#bug-fixes-21
 /docs/release-notes#bug-fixes-3
 /docs/release-notes#bug-fixes-4
 /docs/release-notes#bug-fixes-5
@@ -440,6 +446,7 @@
 /docs/release-notes#features-added-19
 /docs/release-notes#features-added-2
 /docs/release-notes#features-added-20
+/docs/release-notes#features-added-21
 /docs/release-notes#features-added-3
 /docs/release-notes#features-added-4
 /docs/release-notes#features-added-5
@@ -461,6 +468,7 @@
 /docs/release-notes#known-issues-19
 /docs/release-notes#known-issues-2
 /docs/release-notes#known-issues-20
+/docs/release-notes#known-issues-21
 /docs/release-notes#known-issues-3
 /docs/release-notes#known-issues-4
 /docs/release-notes#known-issues-5
@@ -482,6 +490,7 @@
 /docs/release-notes#performance-improvements-19
 /docs/release-notes#performance-improvements-2
 /docs/release-notes#performance-improvements-20
+/docs/release-notes#performance-improvements-21
 /docs/release-notes#performance-improvements-3
 /docs/release-notes#performance-improvements-4
 /docs/release-notes#performance-improvements-5
@@ -513,6 +522,7 @@
 /docs/release-notes#sharpstats-pro-330
 /docs/release-notes#sharpstats-pro-331
 /docs/release-notes#sharpstats-pro-332
+/docs/release-notes#sharpstats-pro-340
 /docs/release-notes#suggested-commit-messages
 /docs/share-a-pick
 /docs/share-a-pick#share-a-pending-bet-as-a-pick
@@ -545,6 +555,7 @@ CHANGELOG.md#323---2026-12-05
 CHANGELOG.md#330---2026-12-06
 CHANGELOG.md#331---2026-12-06
 CHANGELOG.md#332---2026-12-06
+CHANGELOG.md#340---2026-12-06
 CHANGELOG.md#added
 CHANGELOG.md#added-1
 CHANGELOG.md#added-10
@@ -552,6 +563,7 @@ CHANGELOG.md#added-11
 CHANGELOG.md#added-12
 CHANGELOG.md#added-13
 CHANGELOG.md#added-14
+CHANGELOG.md#added-15
 CHANGELOG.md#added-2
 CHANGELOG.md#added-3
 CHANGELOG.md#added-4
@@ -593,6 +605,7 @@ CHANGELOG.md#fixed-7
 CHANGELOG.md#fixed-8
 CHANGELOG.md#fixed-9
 CHANGELOG.md#infrastructure
+CHANGELOG.md#notes
 CHANGELOG.md#removed
 CHANGELOG.md#removed-1
 CHANGELOG.md#removed-2
@@ -632,6 +645,7 @@ RELEASE_NOTES.md#breaking-changes-18
 RELEASE_NOTES.md#breaking-changes-19
 RELEASE_NOTES.md#breaking-changes-2
 RELEASE_NOTES.md#breaking-changes-20
+RELEASE_NOTES.md#breaking-changes-21
 RELEASE_NOTES.md#breaking-changes-3
 RELEASE_NOTES.md#breaking-changes-4
 RELEASE_NOTES.md#breaking-changes-5
@@ -653,6 +667,7 @@ RELEASE_NOTES.md#bug-fixes-18
 RELEASE_NOTES.md#bug-fixes-19
 RELEASE_NOTES.md#bug-fixes-2
 RELEASE_NOTES.md#bug-fixes-20
+RELEASE_NOTES.md#bug-fixes-21
 RELEASE_NOTES.md#bug-fixes-3
 RELEASE_NOTES.md#bug-fixes-4
 RELEASE_NOTES.md#bug-fixes-5
@@ -675,6 +690,7 @@ RELEASE_NOTES.md#features-added-18
 RELEASE_NOTES.md#features-added-19
 RELEASE_NOTES.md#features-added-2
 RELEASE_NOTES.md#features-added-20
+RELEASE_NOTES.md#features-added-21
 RELEASE_NOTES.md#features-added-3
 RELEASE_NOTES.md#features-added-4
 RELEASE_NOTES.md#features-added-5
@@ -696,6 +712,7 @@ RELEASE_NOTES.md#known-issues-18
 RELEASE_NOTES.md#known-issues-19
 RELEASE_NOTES.md#known-issues-2
 RELEASE_NOTES.md#known-issues-20
+RELEASE_NOTES.md#known-issues-21
 RELEASE_NOTES.md#known-issues-3
 RELEASE_NOTES.md#known-issues-4
 RELEASE_NOTES.md#known-issues-5
@@ -717,6 +734,7 @@ RELEASE_NOTES.md#performance-improvements-18
 RELEASE_NOTES.md#performance-improvements-19
 RELEASE_NOTES.md#performance-improvements-2
 RELEASE_NOTES.md#performance-improvements-20
+RELEASE_NOTES.md#performance-improvements-21
 RELEASE_NOTES.md#performance-improvements-3
 RELEASE_NOTES.md#performance-improvements-4
 RELEASE_NOTES.md#performance-improvements-5
@@ -748,6 +766,7 @@ RELEASE_NOTES.md#sharpstats-pro-323
 RELEASE_NOTES.md#sharpstats-pro-330
 RELEASE_NOTES.md#sharpstats-pro-331
 RELEASE_NOTES.md#sharpstats-pro-332
+RELEASE_NOTES.md#sharpstats-pro-340
 RELEASE_NOTES.md#suggested-commit-messages
 docs/API.md
 docs/API.md#analytics-and-odds
@@ -990,6 +1009,7 @@ docs/DEVLOG.md#2026-12-05--cors-for-vercel-preview-deployments-322
 docs/DEVLOG.md#2026-12-05--dependency-audit-fix-323
 docs/DEVLOG.md#2026-12-06--fallbacks-for-espn-outages-332
 docs/DEVLOG.md#2026-12-06--odds-feed-visibility-odds-api-fallback-and-diagnostics-330
+docs/DEVLOG.md#2026-12-06--official-mlb-and-nhl-feeds-340
 docs/DEVLOG.md#2026-12-06--production-audit-331
 docs/DEVLOG.md#development-log
 docs/GAMIFICATION.md

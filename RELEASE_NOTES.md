@@ -1,5 +1,29 @@
 # Release notes
 
+## SharpStats Pro 3.4.0
+
+**Version:** 3.4.0
+**Release date:** 2026-12-06
+
+### Features added
+- **MLB and NHL scores no longer depend on ESPN.** When ESPN is unavailable, live scores come from the leagues' official feeds: innings, count and runners for baseball; period, clock, shots and power plays for hockey.
+- **MLB and NHL bets keep settling** during ESPN outages.
+- **MLB injured list from MLB itself** when ESPN's injury report is unavailable.
+
+### Bug fixes
+- None.
+
+### Performance improvements
+- None.
+
+### Breaking changes
+- None. While ESPN is down, MLB and NHL game ids in `/api/live-games` are the leagues' own.
+
+### Known issues
+- Game detail pages (box scores, play-by-play) still need ESPN.
+- NHL injuries have no official source; they use ESPN, then the last saved report.
+- NBA, NFL and NCAAB still depend on ESPN for scores and injuries.
+
 ## SharpStats Pro 3.3.2
 
 **Version:** 3.3.2

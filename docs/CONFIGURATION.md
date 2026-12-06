@@ -122,13 +122,13 @@ ESPN core feed base URL used by NCAA markets and results. Defaults to `https://s
 
 ### `MLB_STATS_API_URL`
 
-MLB Stats API base URL. Defaults to `https://statsapi.mlb.com`.
+MLB Stats API base URL. Defaults to `https://statsapi.mlb.com`. Used for bullpen splits, and as the backup for MLB scores (live games, Games of the Day results, wager grading) and the MLB injured list when ESPN fails. No key needed.
 
 [Sports data providers](./LEARN.md#sports-data-providers)
 
 ### `NHL_API_URL`
 
-NHL API base URL. Defaults to `https://api-web.nhle.com`.
+NHL API base URL. Defaults to `https://api-web.nhle.com`. Used for power plays and shots, and as the backup for NHL scores (live games, Games of the Day results, wager grading) when ESPN fails. No key needed.
 
 [Sports data providers](./LEARN.md#sports-data-providers)
 
