@@ -11,12 +11,8 @@ import type { ProfileRequest } from "../types";
 const router = Router();
 router.use(asyncHandler(requireProfile));
 
-router.get("/", asyncHandler(async (req: ProfileRequest, res, next) => {
-  try {
-    res.json(await rewardsSummary(profileUser(req).id));
-  } catch (error) {
-    next(error);
-  }
+router.get("/", asyncHandler(async (req: ProfileRequest, res) => {
+  res.json(await rewardsSummary(profileUser(req).id));
 }));
 
 export default router;

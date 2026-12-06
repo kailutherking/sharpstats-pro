@@ -56,13 +56,9 @@ router.post("/:id/reactions", reactLimit, asyncHandler(async (req: ProfileReques
     next(error);
   }
 }));
-router.delete("/chat/:messageId", asyncHandler(async (req: ProfileRequest, res, next) => {
-  try {
-    const removed = await deleteChat(profileUser(req).id, z.coerce.number().int().positive().parse(req.params.messageId));
-    res.status(removed ? 204 : 404).end();
-  } catch (error) {
-    next(error);
-  }
+router.delete("/chat/:messageId", asyncHandler(async (req: ProfileRequest, res) => {
+  const removed = await deleteChat(profileUser(req).id, z.coerce.number().int().positive().parse(req.params.messageId));
+  res.status(removed ? 204 : 404).end();
 }));
 router.get("/:id/my-bets", asyncHandler(async (req: ProfileRequest, res, next) => {
   try {
