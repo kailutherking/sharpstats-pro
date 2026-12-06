@@ -166,7 +166,7 @@ export function reverseLineSide(sides: Array<Pick<Selection, "id" | "type" | "ca
   let unpopular: typeof a | undefined;
   if (a.type === "total") {unpopular = sides.find((side) => /^under$/i.test(side.selection));}
   else if (a.type === "spread") {
-    const openPoint = (side: typeof a) => side.books.find((price) => price.atLine && price.open?.point != null)?.open?.point ?? side.point;
+    const openPoint = (side: typeof a) => side.books.find((price) => price.atLine && (price.open?.point ?? null) !== null)?.open?.point ?? side.point;
     const pa = openPoint(a);
     const pb = openPoint(b);
     if (pa !== null && pb !== null && pa !== pb) {unpopular = pa > pb ? a : b;}
