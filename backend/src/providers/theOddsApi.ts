@@ -24,7 +24,7 @@ const rejectedMarkets = new Set<string>();
 
 /** Restores the last known quota reading (from the refresh log) after a restart. */
 export function seedOddsApiUsage(reading: { remaining: number | null; used?: number | null; updatedAt: string }): void {
-  if (usage.remaining !== null || reading.remaining === null) {return;}
+  if (usage.remaining !== null || reading.remaining === null) { return; }
   usage.remaining = reading.remaining;
   usage.used = reading.used ?? null;
   usage.updatedAt = reading.updatedAt;
@@ -47,17 +47,17 @@ function bookmakersParam(): string {
 }
 
 function headerNumber(value: string | null): number | null {
-  if (value === null || value.trim() === "") {return null;}
+  if (value === null || value.trim() === "") { return null; }
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : null;
 }
 
 async function call<T>(path: string, params: Record<string, string>): Promise<T> {
   const key = process.env.ODDS_API_KEY?.trim();
-  if (!key) {throw new OddsProviderError("ODDS_API_KEY is not configured", 503, "NOT_CONFIGURED");}
+  if (!key) { throw new OddsProviderError("ODDS_API_KEY is not configured", 503, "NOT_CONFIGURED"); }
   const url = new URL(`${BASE_URL}${path}`);
   url.searchParams.set("apiKey", key);
-  for (const [name, value] of Object.entries(params)) {url.searchParams.set(name, value);}
+  for (const [name, value] of Object.entries(params)) { url.searchParams.set(name, value); }
   let response: Response;
   try {
     response = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS), headers: { Accept: "application/json" } });
@@ -114,12 +114,12 @@ export function normalizeEventQuotes(sport: OddsSport, event: ApiEvent): Array<R
   const quotes: Array<RawQuote> = [];
   for (const bookmaker of event.bookmakers ?? []) {
     const book = bookByOddsApiKey(bookmaker.key);
-    if (!book) {continue;}
+    if (!book) { continue; }
     for (const market of bookmaker.markets) {
       for (const outcome of market.outcomes) {
         const american = Number(outcome.price);
         const decimal = americanToDecimal(american);
-        if (!Number.isFinite(decimal) || decimal <= 1) {continue;}
+        if (!Number.isFinite(decimal) || decimal <= 1) { continue; }
         quotes.push({
           gameId: event.id,
           sport,
@@ -177,12 +177,12 @@ async function fetchEventOnce(sport: OddsSport, eventId: string, markets: Array<
  */
 export async function fetchEventMarkets(sport: OddsSport, eventId: string, markets: Array<string>): Promise<{ game: OddsGame | null; quotes: Array<RawQuote> }> {
   const requested = markets.filter((market) => !rejectedMarkets.has(`${sport}|${market}`));
-  if (!requested.length) {return { game: null, quotes: [] };}
+  if (!requested.length) { return { game: null, quotes: [] }; }
   try {
     const event = await fetchEventOnce(sport, eventId, requested);
     return { game: normalizeGame(sport, event), quotes: normalizeEventQuotes(sport, event) };
   } catch (error) {
-    if (!(error instanceof OddsProviderError && error.status === 422)) {throw error;}
+    if (!(error instanceof OddsProviderError && error.status === 422)) { throw error; }
     if (requested.length === 1) {
       rejectedMarkets.add(`${sport}|${requested[0]}`);
       return { game: null, quotes: [] };
@@ -196,9 +196,9 @@ export async function fetchEventMarkets(sport: OddsSport, eventId: string, marke
       game = normalizeGame(sport, event);
       quotes.push(...normalizeEventQuotes(sport, event));
     } catch (error) {
-      if (error instanceof OddsProviderError && error.status === 422) {rejectedMarkets.add(`${sport}|${market}`);}
-      else if (error instanceof OddsProviderError && error.status === 404) {return { game: null, quotes: [] };}
-      else {throw error;}
+      if (error instanceof OddsProviderError && error.status === 422) { rejectedMarkets.add(`${sport}|${market}`); }
+      else if (error instanceof OddsProviderError && error.status === 404) { return { game: null, quotes: [] }; }
+      else { throw error; }
     }
   }
   return { game, quotes };

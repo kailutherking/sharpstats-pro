@@ -119,7 +119,7 @@ const index = (metrics: Array<MetricDef>) => Object.fromEntries(metrics.map((ite
 /* NFL passer rating from game totals. */
 function passerRating(games: Array<ProviderGame>): number | null {
   const attempts = total(games, ["passingAttempts"]);
-  if (!attempts) {return null;}
+  if (!attempts) { return null; }
   const clamp = (value: number) => Math.max(0, Math.min(2.375, value));
   const a = clamp((total(games, ["completions"]) / attempts - 0.3) * 5);
   const b = clamp((total(games, ["passingYards"]) / attempts - 3) * 0.25);
@@ -129,12 +129,12 @@ function passerRating(games: Array<ProviderGame>): number | null {
 }
 const totalBases = (game: GameValues) => {
   const { hits, doubles, triples, homeRuns } = game;
-  if ([hits, doubles, triples, homeRuns].some((value) => value === null || value === undefined)) {return null;}
+  if ([hits, doubles, triples, homeRuns].some((value) => value === null || value === undefined)) { return null; }
   return hits! + doubles! + 2 * triples! + 3 * homeRuns!;
 };
 function slugging(games: Array<ProviderGame>) {
   const atBats = total(games, ["atBats"]);
-  if (!atBats) {return null;}
+  if (!atBats) { return null; }
   return games.reduce((sum, game) => sum + (totalBases(game.values) ?? 0), 0) / atBats;
 }
 function onBase(games: Array<ProviderGame>) {
@@ -151,12 +151,12 @@ const teamStat = (side: "own" | "opponent", key: string) => (context: TeamContex
 const perGame = (value: number | null, games: number) => value === null || !games ? null : value / games;
 const standingValue = (context: TeamContext, key: string) => context.standing.stats[key]?.value ?? null;
 function nbaPossessions(stats: Stats | undefined) {
-  if (!stats) {return null;}
+  if (!stats) { return null; }
   const fga = stats["offensive.avgFieldGoalsAttempted"];
   const oreb = stats["offensive.avgOffensiveRebounds"];
   const tov = stats["offensive.avgTurnovers"];
   const fta = stats["offensive.avgFreeThrowsAttempted"];
-  if ([fga, oreb, tov, fta].some((value) => value === null || value === undefined)) {return null;}
+  if ([fga, oreb, tov, fta].some((value) => value === null || value === undefined)) { return null; }
   return fga! - oreb! + tov! + 0.44 * fta!;
 }
 function nbaPace(context: TeamContext) {
@@ -171,7 +171,7 @@ function nbaRating(context: TeamContext, side: "own" | "opponent") {
 }
 function nflYardsPerPlay(context: TeamContext, side: "own" | "opponent") {
   const stats = context.stats?.[side];
-  if (!stats) {return null;}
+  if (!stats) { return null; }
   const plays = (stats["passing.passingAttempts"] ?? 0) + (stats["passing.sacks"] ?? 0) + (stats["rushing.rushingAttempts"] ?? 0);
   const yards = (stats["passing.netPassingYards"] ?? 0) + (stats["rushing.rushingYards"] ?? 0);
   return plays > 0 ? yards / plays : null;
@@ -510,12 +510,12 @@ const nhl: LeagueDefinition = {
 /** College free throws end possessions slightly more often than NBA ones (KenPom/Oliver use 0.475). */
 const NCAA_FT_FACTOR = 0.475;
 function possessions(stats: Stats | undefined, ftFactor: number) {
-  if (!stats) {return null;}
+  if (!stats) { return null; }
   const fga = stats["offensive.avgFieldGoalsAttempted"];
   const oreb = stats["offensive.avgOffensiveRebounds"];
   const tov = stats["offensive.avgTurnovers"];
   const fta = stats["offensive.avgFreeThrowsAttempted"];
-  if ([fga, oreb, tov, fta].some((value) => value === null || value === undefined)) {return null;}
+  if ([fga, oreb, tov, fta].some((value) => value === null || value === undefined)) { return null; }
   return fga! - oreb! + tov! + ftFactor * fta!;
 }
 /** Possessions per game (40 minutes): the average of both teams' estimates. */
@@ -532,7 +532,7 @@ function ncaaRating(context: TeamContext, side: "own" | "opponent") {
 const ratio = (top: number | null | undefined, bottom: number | null | undefined, scale = 100) =>
   top === null || top === undefined || !bottom ? null : top / bottom * scale;
 function effectiveFgPct(stats: Stats | undefined, prefix = "offensive.avg") {
-  if (!stats) {return null;}
+  if (!stats) { return null; }
   const made = stats[`${prefix}FieldGoalsMade`];
   const threes = stats[`${prefix}ThreePointFieldGoalsMade`];
   return made === null || made === undefined || threes === null || threes === undefined ? null : ratio(made + 0.5 * threes, stats[`${prefix}FieldGoalsAttempted`]);
@@ -540,13 +540,13 @@ function effectiveFgPct(stats: Stats | undefined, prefix = "offensive.avg") {
 function trueShootingPct(stats: Stats) {
   const fga = stats["offensive.avgFieldGoalsAttempted"];
   const fta = stats["offensive.avgFreeThrowsAttempted"];
-  if (fga === null || fga === undefined || fta === null || fta === undefined) {return null;}
+  if (fga === null || fga === undefined || fta === null || fta === undefined) { return null; }
   return ratio(stats["offensive.avgPoints"], 2 * (fga + 0.44 * fta));
 }
 function reboundPct(context: TeamContext, kind: "offensive" | "total") {
   const own = context.stats?.own;
   const opponent = context.stats?.opponent;
-  if (!own || !opponent) {return null;}
+  if (!own || !opponent) { return null; }
   if (kind === "offensive") {
     const oreb = own["offensive.avgOffensiveRebounds"];
     const oppDreb = opponent["defensive.avgDefensiveRebounds"];
@@ -617,7 +617,7 @@ export function usageRate(player: Stats, team: Stats | undefined): number | null
   const minutes = player["general.avgMinutes"];
   const used = possessions({ ...player, "offensive.avgOffensiveRebounds": 0 }, 0.44);
   const teamUsed = possessions(team ? { ...team, "offensive.avgOffensiveRebounds": 0 } : undefined, 0.44);
-  if (!minutes || minutes < 5 || used === null || !teamUsed) {return null;}
+  if (!minutes || minutes < 5 || used === null || !teamUsed) { return null; }
   return Math.min(60, 100 * used * 40 / (minutes * teamUsed));
 }
 
@@ -628,13 +628,13 @@ export function primaryGroup(definition: LeagueDefinition, athlete: Pick<Provide
   const position = athlete.position;
   const find = (key: string) => definition.groups.find((group) => group.key === key)!;
   if (definition.league === "nfl") {
-    if (position === "QB") {return find("passing");}
-    if (position === "RB" || position === "FB") {return find("rushing");}
-    if (position === "WR" || position === "TE") {return find("receiving");}
-    if (!OFFENSE_POSITIONS.has(position)) {return find("defense");}
+    if (position === "QB") { return find("passing"); }
+    if (position === "RB" || position === "FB") { return find("rushing"); }
+    if (position === "WR" || position === "TE") { return find("receiving"); }
+    if (!OFFENSE_POSITIONS.has(position)) { return find("defense"); }
   }
-  if (definition.league === "mlb") {return PITCHER_POSITIONS.has(position) ? find("pitching") : find("batting");}
-  if (definition.league === "nhl") {return position === "G" ? find("goalies") : find("skaters");}
+  if (definition.league === "mlb") { return PITCHER_POSITIONS.has(position) ? find("pitching") : find("batting"); }
+  if (definition.league === "nhl") { return position === "G" ? find("goalies") : find("skaters"); }
   const matching = definition.groups.filter((group) => group.includes(athlete as ProviderAthlete));
   return matching[0] ?? definition.groups[0];
 }

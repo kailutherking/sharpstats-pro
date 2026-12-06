@@ -94,12 +94,12 @@ export function buildAlerts(raw: {
 
   // Line movement: group this snapshot's moves per side so a market-wide move is one alert.
   const movesBySide = new Map<string, Array<MoveEvent>>();
-  for (const move of input.moves) {movesBySide.set(move.sideId, [...(movesBySide.get(move.sideId) ?? []), move]);}
+  for (const move of input.moves) { movesBySide.set(move.sideId, [...(movesBySide.get(move.sideId) ?? []), move]); }
   for (const [sideId, moves] of movesBySide) {
     const selection = bySide.get(sideId);
     const significant = moves.filter((move) => Math.abs(move.probabilityDelta) >= ALERT_THRESHOLDS.lineMoveProbability
       || (move.fromPoint !== null && move.toPoint !== null && Math.abs(move.toPoint - move.fromPoint) >= ALERT_THRESHOLDS.lineMovePoints));
-    if (!significant.length || !selection) {continue;}
+    if (!significant.length || !selection) { continue; }
     const lead = significant[0];
     const detail = lead.fromPoint !== lead.toPoint && lead.fromPoint !== null && lead.toPoint !== null
       ? `${lead.fromPoint} → ${lead.toPoint}`
@@ -208,7 +208,7 @@ export function buildAlerts(raw: {
 }
 
 export async function storeAlerts(drafts: Array<Draft>): Promise<Array<OddsAlert>> {
-  if (!drafts.length) {return [];}
+  if (!drafts.length) { return []; }
   const unique = [...new Map(drafts.map((draft) => [draft.signature, draft])).values()].slice(0, 200);
   try {
     const result = await pool.query<AlertRow>(
@@ -224,7 +224,7 @@ export async function storeAlerts(drafts: Array<Draft>): Promise<Array<OddsAlert
       ],
     );
     const stored = result.rows.map(fromRow);
-    if (stored.length) {void import("./social/alertFanout.service.js").then(({ onAlertsStored }) => onAlertsStored(stored));}
+    if (stored.length) { void import("./social/alertFanout.service.js").then(({ onAlertsStored }) => onAlertsStored(stored)); }
     return stored;
   } catch (error) {
     console.warn("Odds alert write failed", error instanceof Error ? error.message : error);
@@ -270,16 +270,16 @@ function ruleFromRow(row: RuleRow): AlertRule {
 }
 
 export function ruleMatches(rule: AlertRule, alert: OddsAlert): boolean {
-  if (!rule.active || rule.type !== alert.type) {return false;}
-  if (rule.sport && rule.sport !== alert.sport) {return false;}
-  if (rule.market && rule.market !== alert.market) {return false;}
-  if (rule.book && alert.book && rule.book !== alert.book) {return false;}
-  if (rule.book && !alert.book && !alert.message.toLowerCase().includes((bookByKey(rule.book)?.name ?? rule.book).toLowerCase())) {return false;}
+  if (!rule.active || rule.type !== alert.type) { return false; }
+  if (rule.sport && rule.sport !== alert.sport) { return false; }
+  if (rule.market && rule.market !== alert.market) { return false; }
+  if (rule.book && alert.book && rule.book !== alert.book) { return false; }
+  if (rule.book && !alert.book && !alert.message.toLowerCase().includes((bookByKey(rule.book)?.name ?? rule.book).toLowerCase())) { return false; }
   if (rule.query) {
     const haystack = `${alert.title} ${alert.message} ${alert.game}`.toLowerCase();
-    if (!haystack.includes(rule.query.toLowerCase())) {return false;}
+    if (!haystack.includes(rule.query.toLowerCase())) { return false; }
   }
-  if (rule.minValue !== null && (alert.value === null || Math.abs(alert.value) < rule.minValue)) {return false;}
+  if (rule.minValue !== null && (alert.value === null || Math.abs(alert.value) < rule.minValue)) { return false; }
   return true;
 }
 

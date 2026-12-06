@@ -20,13 +20,13 @@ export function OddsSearch({ value, onChange, onPick }: { value: string; onChang
     }
     let cancelled = false;
     const timer = setTimeout(() => {
-      api.oddsSearch(q).then((data) => { if (!cancelled) { setResults(data.results); setActive(0); } }).catch(() => { if (!cancelled) {setResults([]);} });
+      api.oddsSearch(q).then((data) => { if (!cancelled) { setResults(data.results); setActive(0); } }).catch(() => { if (!cancelled) { setResults([]); } });
     }, 200);
     return () => { cancelled = true; clearTimeout(timer); };
   }, [value]);
 
   useEffect(() => {
-    const close = (event: MouseEvent) => { if (box.current && !box.current.contains(event.target as Node)) {setOpen(false);} };
+    const close = (event: MouseEvent) => { if (box.current && !box.current.contains(event.target as Node)) { setOpen(false); } };
     document.addEventListener("mousedown", close);
     return () => document.removeEventListener("mousedown", close);
   }, []);
@@ -51,7 +51,7 @@ export function OddsSearch({ value, onChange, onPick }: { value: string; onChang
           if (event.key === "ArrowDown") { event.preventDefault(); setActive((index) => Math.min(index + 1, results.length - 1)); }
           if (event.key === "ArrowUp") { event.preventDefault(); setActive((index) => Math.max(index - 1, 0)); }
           if (event.key === "Enter" && open && results[active]) { event.preventDefault(); pick(results[active]); }
-          if (event.key === "Escape") {setOpen(false);}
+          if (event.key === "Escape") { setOpen(false); }
         }}
         placeholder="Search game, player, team, market, book…"
         className="w-full rounded-lg border border-line bg-[#0c1114] py-2 pl-9 pr-8 text-xs text-white outline-none placeholder:text-[#5f6b70] focus:border-lime"

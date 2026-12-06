@@ -67,7 +67,7 @@ export function MarketLab() {
 
   const filteredLines = useMemo(() => {
     let lines = view === "Positive EV" ? positiveEv : view === "Player props" ? props : data?.lines ?? [];
-    if (view === "Player props") {lines = props;}
+    if (view === "Player props") { lines = props; }
     return lines.filter((line) =>
       (marketFilter === "all" || line.market === marketFilter) &&
       (bookFilter === "all" || line.sportsbook === bookFilter) &&
@@ -167,7 +167,7 @@ function Metric({ label, value, note, icon }: { label: string; value: string; no
 }
 
 function MarketTable({ lines, showEv, allocations }: { lines: Array<ResearchQuote>; showEv: boolean; allocations: Map<string, number> }) {
-  if (!lines.length) {return <EmptyState text="No matching live quotes. Configure a provider key, choose another sport, or refresh markets." />;}
+  if (!lines.length) { return <EmptyState text="No matching live quotes. Configure a provider key, choose another sport, or refresh markets." />; }
   return <div className="overflow-x-auto"><table className="w-full min-w-[1020px] text-left"><thead><tr className="text-[9px] tracking-wider text-muted"><th className="px-5 py-3">EVENT / PICK</th><th className="px-3 py-3">MARKET</th><th className="px-3 py-3">BEST BOOK</th><th className="px-3 py-3">ODDS</th><th className="px-3 py-3">NO-VIG FAIR</th><th className="px-3 py-3">MODEL P</th>{showEv && <><th className="px-3 py-3">EDGE / EV</th><th className="px-3 py-3">¼ KELLY</th></>}<th className="px-5 py-3">MOVE</th></tr></thead><tbody>{lines.slice(0, 250).map((line) => {
     const edge = line.expectedValue;
     const delta = line.movement;
@@ -184,20 +184,20 @@ function MarketTable({ lines, showEv, allocations }: { lines: Array<ResearchQuot
 }
 
 function ArbitrageTable({ opportunities }: { opportunities: ResearchData["arbitrage"] }) {
-  if (!opportunities.length) {return <EmptyState text="No arbitrage opportunities in the current snapshot. Arbitrage checks require both sides of a market across available books." />;}
+  if (!opportunities.length) { return <EmptyState text="No arbitrage opportunities in the current snapshot. Arbitrage checks require both sides of a market across available books." />; }
   return <div className="space-y-3 p-4">{opportunities.map((item, index) => <div key={`${item.event}-${item.market}-${index}`} className="rounded-xl border border-line bg-[#0c1114] p-4"><div className="flex flex-wrap items-center justify-between gap-2"><div><p className="text-sm font-semibold">{item.event}</p><p className="mt-1 text-[10px] text-muted">{marketLabel(item.market)}{item.point !== null ? ` · ${item.point}` : ""}</p></div><span className="rounded-lg bg-lime/10 px-3 py-1.5 text-xs font-bold text-lime">{((1 - item.overround) * 100).toFixed(2)}% theoretical margin</span></div><div className="mt-4 grid gap-2 sm:grid-cols-2">{item.legs.map((leg) => <div key={`${leg.outcome}-${leg.sportsbook}`} className="flex items-center justify-between rounded-lg border border-line p-3 text-xs"><div><p className="font-semibold">{leg.outcome} · {leg.sportsbook}</p><p className="mt-1 text-[10px] text-muted">Suggested split {(leg.stakeFraction * 100).toFixed(1)}%</p></div><p className="font-bold text-lime">{leg.odds.toFixed(2)}</p></div>)}</div><p className="mt-3 text-[10px] text-muted">Theoretical only; excludes limits, price changes, settlement rules, and execution risk.</p></div>)}</div>;
 }
 
 function MovementTable({ movements, onRefresh }: { movements: Array<OddsMovement>; onRefresh: () => void }) {
-  if (!movements.length) {return <div className="p-8 text-center"><Clock3 size={22} className="mx-auto text-muted" /><p className="mt-3 text-sm font-semibold">Building your line history</p><p className="mx-auto mt-1 max-w-md text-xs text-muted">Refresh live markets at different times to compare observed prices. Historical snapshots begin after the first scan.</p><button type="button" onClick={onRefresh} className="mt-4 flex items-center gap-2 rounded-lg border border-line px-3 py-2 text-xs text-lime mx-auto"><RefreshCw size={13} />Take a snapshot</button></div>;}
+  if (!movements.length) { return <div className="p-8 text-center"><Clock3 size={22} className="mx-auto text-muted" /><p className="mt-3 text-sm font-semibold">Building your line history</p><p className="mx-auto mt-1 max-w-md text-xs text-muted">Refresh live markets at different times to compare observed prices. Historical snapshots begin after the first scan.</p><button type="button" onClick={onRefresh} className="mt-4 flex items-center gap-2 rounded-lg border border-line px-3 py-2 text-xs text-lime mx-auto"><RefreshCw size={13} />Take a snapshot</button></div>; }
   return <div className="overflow-x-auto"><table className="w-full min-w-[760px] text-left"><thead><tr className="text-[9px] tracking-wider text-muted"><th className="px-5 py-3">MARKET / PICK</th><th className="px-3 py-3">BOOK</th><th className="px-3 py-3">OPEN</th><th className="px-3 py-3">HIGH</th><th className="px-3 py-3">LATEST</th><th className="px-3 py-3">MOVE</th><th className="px-5 py-3">SAMPLES</th></tr></thead><tbody>{movements.map((item) => { const change = Number(item.latest_odds) - Number(item.opening_odds); return <tr key={`${item.event_id}-${item.market}-${item.point}-${item.outcome}-${item.sportsbook}`} className="border-t border-line text-xs"><td className="px-5 py-3.5"><p>{item.event}</p><p className="mt-1 text-[10px] text-muted">{marketLabel(item.market)} · {item.outcome}</p></td><td className="px-3 py-3.5">{item.sportsbook}</td><td className="px-3 py-3.5">{Number(item.opening_odds).toFixed(2)}</td><td className="px-3 py-3.5">{Number(item.high_odds).toFixed(2)}</td><td className="px-3 py-3.5 font-semibold">{Number(item.latest_odds).toFixed(2)}</td><td className={change >= 0 ? "px-3 py-3.5 text-lime" : "px-3 py-3.5 text-rose-400"}>{change >= 0 ? "+" : ""}{change.toFixed(2)}</td><td className="px-5 py-3.5 text-muted">{item.observations}</td></tr>; })}</tbody></table></div>;
 }
 
 function marketLabel(market: string): string {
-  if (market.startsWith("player_")) {return market.replace("player_", "").replaceAll('_', " ");}
-  if (market === "h2h") {return "Moneyline";}
-  if (market === "spreads") {return "Spread";}
-  if (market === "totals") {return "Total";}
+  if (market.startsWith("player_")) { return market.replace("player_", "").replaceAll('_', " "); }
+  if (market === "h2h") { return "Moneyline"; }
+  if (market === "spreads") { return "Spread"; }
+  if (market === "totals") { return "Total"; }
   return market;
 }
 

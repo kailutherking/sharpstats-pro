@@ -9,13 +9,13 @@ export interface PropFilterState { gameId: string; market: string; player: strin
 export const EMPTY_PROP_FILTERS: PropFilterState = { gameId: "", market: "", player: "", team: "", book: "", date: "", type: "", favoritesOnly: false };
 
 function Rate({ window: value }: { window: HitRateWindow | undefined }) {
-  if (!value || value.rate === null) {return <span className="text-[#4d595e]">—</span>;}
+  if (!value || value.rate === null) { return <span className="text-[#4d595e]">—</span>; }
   const tone = value.rate >= 0.7 ? "text-lime" : value.rate >= 0.5 ? "text-[#d9e0dc]" : value.rate >= 0.3 ? "text-amber-300" : "text-rose-400";
   return <span className={`tabular-nums ${tone}`} title={`${value.hits}/${value.games} games over the line`}>{Math.round(value.rate * 100)}%<span className="ml-1 text-[9px] text-muted">{value.hits}/{value.games}</span></span>;
 }
 
 function Side({ side, books }: { side: PropRow["over"]; books: Array<BookInfo> }) {
-  if (!side) {return <span className="text-[#4d595e]">—</span>;}
+  if (!side) { return <span className="text-[#4d595e]">—</span>; }
   const best = side.best;
   const dfs = side.books.filter((price) => !price.priced);
   return (

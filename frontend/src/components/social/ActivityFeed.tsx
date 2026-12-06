@@ -52,8 +52,8 @@ function NewsCard({ news }: { news: NewsItem }) {
 }
 
 export function FeedItemView({ item, onProfile, onTail }: { item: FeedItem; onProfile?: (handle: string) => void; onTail?: (post: PostView) => void }) {
-  if (item.kind === "post") {return <PickCard post={item.post} onProfile={onProfile} onTail={onTail} />;}
-  if (item.kind === "event") {return <EventCard event={item.event} onProfile={onProfile} />;}
+  if (item.kind === "post") { return <PickCard post={item.post} onProfile={onProfile} onTail={onTail} />; }
+  if (item.kind === "event") { return <EventCard event={item.event} onProfile={onProfile} />; }
   return <NewsCard news={item.news} />;
 }
 

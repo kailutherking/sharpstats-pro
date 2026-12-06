@@ -43,22 +43,22 @@ export type ProviderSetting = "auto" | "theoddsapi" | "espn";
 /** ODDS_PROVIDER: "theoddsapi" (primary, needs ODDS_API_KEY), "espn" (keyless DraftKings only) or "auto". */
 export function providerSetting(raw = process.env.ODDS_PROVIDER): ProviderSetting {
   const value = (raw ?? "").trim().toLowerCase().replaceAll(/[\s_-]/g, "");
-  if (value === "espn") {return "espn";}
-  if (value === "theoddsapi" || value === "oddsapi") {return "theoddsapi";}
+  if (value === "espn") { return "espn"; }
+  if (value === "theoddsapi" || value === "oddsapi") { return "theoddsapi"; }
   return "auto";
 }
 
 export function providerMode(): OddsSource {
-  if (providerSetting() === "espn") {return "espn";}
+  if (providerSetting() === "espn") { return "espn"; }
   return oddsApiConfigured() ? "the-odds-api" : "espn";
 }
 
 /** Why the configured provider is not the one in use, if it is not. */
 function providerWarning(): string | null {
   const raw = process.env.ODDS_PROVIDER?.trim();
-  if (raw && providerSetting(raw) === "auto" && raw.toLowerCase() !== "auto") {return `ODDS_PROVIDER="${raw}" is not recognised; use theoddsapi, espn or auto.`;}
-  if (providerSetting() === "theoddsapi" && !oddsApiConfigured()) {return "ODDS_PROVIDER is theoddsapi but ODDS_API_KEY is empty. Showing DraftKings lines from ESPN until a key is set.";}
-  if (providerSetting() === "espn" && oddsApiConfigured()) {return "ODDS_PROVIDER=espn: ODDS_API_KEY is set but ignored, so only DraftKings lines are shown.";}
+  if (raw && providerSetting(raw) === "auto" && raw.toLowerCase() !== "auto") { return `ODDS_PROVIDER="${raw}" is not recognised; use theoddsapi, espn or auto.`; }
+  if (providerSetting() === "theoddsapi" && !oddsApiConfigured()) { return "ODDS_PROVIDER is theoddsapi but ODDS_API_KEY is empty. Showing DraftKings lines from ESPN until a key is set."; }
+  if (providerSetting() === "espn" && oddsApiConfigured()) { return "ODDS_PROVIDER=espn: ODDS_API_KEY is set but ignored, so only DraftKings lines are shown."; }
   return null;
 }
 
@@ -118,7 +118,7 @@ function refreshCost(sport: OddsSport): number {
  */
 function pacing(now = Date.now()): { intervalMs: number; backgroundPaused: boolean; resetAt: number } {
   const resetAt = nextResetAt(now, CREDITS_RESET_DAY);
-  if (!CREDIT_PACING || providerMode() !== "the-odds-api") {return { intervalMs: 0, backgroundPaused: false, resetAt };}
+  if (!CREDIT_PACING || providerMode() !== "the-odds-api") { return { intervalMs: 0, backgroundPaused: false, resetAt }; }
   const remaining = oddsApiUsage().remaining;
   const cost = Math.max(...ODDS_SPORTS.map(refreshCost));
   const viewed = ODDS_SPORTS.filter((sport) => inSeason(sport) && isDemanded(sport, now)).length;
@@ -132,7 +132,7 @@ function pacing(now = Date.now()): { intervalMs: number; backgroundPaused: boole
 export function autoIntervalMs(sport: OddsSport, now = Date.now()): number {
   const paced = pacing(now);
   if (!isDemanded(sport, now)) {
-    if (!BACKGROUND_MS || paced.backgroundPaused) {return 0;}
+    if (!BACKGROUND_MS || paced.backgroundPaused) { return 0; }
     return throttled() ? Math.max(BACKGROUND_MS, THROTTLED_MS) : BACKGROUND_MS;
   }
   const base = throttled() ? Math.max(REFRESH_MS, THROTTLED_MS) : REFRESH_MS;
@@ -154,7 +154,7 @@ function mergedQuotes(st: SportState): Array<RawQuote> {
     for (const quote of slice.quotes) {
       const id = lineIdOf(quote);
       const existing = byLine.get(id);
-      if (!existing || slice.fetchedAt >= existing.at) {byLine.set(id, { quote, at: slice.fetchedAt });}
+      if (!existing || slice.fetchedAt >= existing.at) { byLine.set(id, { quote, at: slice.fetchedAt }); }
     }
   }
   return [...byLine.values()].map((entry) => entry.quote).filter((quote) => st.games.has(quote.gameId));
@@ -162,7 +162,7 @@ function mergedQuotes(st: SportState): Array<RawQuote> {
 
 function compute(sport: OddsSport) {
   const st = state(sport);
-  if (st.computed && st.computed.version === st.version) {return st.computed;}
+  if (st.computed && st.computed.version === st.version) { return st.computed; }
   const { selections, arbitrage } = aggregate({
     games: st.games,
     quotes: mergedQuotes(st),
@@ -191,7 +191,7 @@ async function logRefresh(sport: OddsSport, scope: string, status: "ok" | "error
 }
 
 async function persistGames(games: Array<OddsGame>): Promise<void> {
-  if (!games.length) {return;}
+  if (!games.length) { return; }
   try {
     await pool.query(
       `INSERT INTO odds_games(id, sport, home_team, away_team, home_abbr, away_abbr, commence_time, status, provider, last_seen_at)
@@ -229,24 +229,24 @@ async function afterSnapshot(sport: OddsSport, quotes: Array<RawQuote>, scope: s
     sport, scope, at: new Date().toISOString(), moves: moves.length, alerts: alerts.length,
     positiveEv: computed.selections.filter((selection) => selection.tier).length, arbitrage: computed.arbitrage.length,
   });
-  if (alerts.length) {broadcast(sport, "alerts", alerts.slice(0, 20));}
+  if (alerts.length) { broadcast(sport, "alerts", alerts.slice(0, 20)); }
 }
 
 function errorMessage(error: unknown): string {
-  if (error instanceof OddsProviderError) {return error.status === 401 ? "The Odds API rejected ODDS_API_KEY (401)" : error.message;}
+  if (error instanceof OddsProviderError) { return error.status === 401 ? "The Odds API rejected ODDS_API_KEY (401)" : error.message; }
   return error instanceof Error ? error.message : "Provider request failed";
 }
 
 async function refreshFeatured(sport: OddsSport): Promise<void> {
   const st = state(sport);
   const existing = st.inflight.get("featured");
-  if (existing) {return existing;}
+  if (existing) { return existing; }
   const task = (async () => {
     const startedAt = Date.now();
     st.lastAttemptAt = startedAt;
     try {
       const mode = providerMode();
-      if (mode === "the-odds-api" && Date.now() < st.emptyUntil) {return;}
+      if (mode === "the-odds-api" && Date.now() < st.emptyUntil) { return; }
       if (mode === "the-odds-api" && !st.featured) {
         // The events list is free; skip the priced odds call for leagues with nothing scheduled (offseason).
         const events = await fetchEvents(sport);
@@ -268,15 +268,15 @@ async function refreshFeatured(sport: OddsSport): Promise<void> {
       const games = new Map(board.games.map((game) => [game.id, game]));
       // Keep games referenced by recent per-event slices even if the featured feed dropped them briefly.
       for (const slice of st.slices.values()) {
-        if (fetchedAt - slice.fetchedAt > 3_600_000) {continue;}
-        for (const id of slice.gameIds) {if (!games.has(id) && st.games.has(id)) { games.set(id, st.games.get(id)!); }}
+        if (fetchedAt - slice.fetchedAt > 3_600_000) { continue; }
+        for (const id of slice.gameIds) { if (!games.has(id) && st.games.has(id)) { games.set(id, st.games.get(id)!); } }
       }
       st.games = games;
       st.featured = { quotes: board.quotes, fetchedAt, requestedAt: st.featured?.requestedAt ?? fetchedAt, markets: featuredMarkets(sport).map((m) => m.key), gameIds: board.games.map((g) => g.id) };
       st.source = board.source;
       st.lastSuccessAt = fetchedAt;
       st.lastError = null;
-      if (!board.games.length) {st.emptyUntil = fetchedAt + 30 * 60_000;}
+      if (!board.games.length) { st.emptyUntil = fetchedAt + 30 * 60_000; }
       await persistGames(board.games);
       await afterSnapshot(sport, board.quotes, "featured");
       void logRefresh(sport, "featured", "ok", board.quotes.length, startedAt);
@@ -293,7 +293,7 @@ async function refreshFeatured(sport: OddsSport): Promise<void> {
 async function refreshSlice(sport: OddsSport, key: string, markets: Array<string>, gameIds: Array<string>): Promise<void> {
   const st = state(sport);
   const existing = st.inflight.get(key);
-  if (existing) {return existing;}
+  if (existing) { return existing; }
   const task = (async () => {
     const startedAt = Date.now();
     try {
@@ -304,8 +304,8 @@ async function refreshSlice(sport: OddsSport, key: string, markets: Array<string
         while (index < gameIds.length) {
           const gameId = gameIds[index++];
           const result = await fetchEventMarkets(sport, gameId, markets);
-          if (result.game && !st.games.has(gameId)) {st.games.set(gameId, result.game);}
-          if (result.quotes.length) {seenGames.push(gameId);}
+          if (result.game && !st.games.has(gameId)) { st.games.set(gameId, result.game); }
+          if (result.quotes.length) { seenGames.push(gameId); }
           quotes.push(...result.quotes);
         }
       }));
@@ -331,7 +331,7 @@ async function ensureFeatured(sport: OddsSport, force = false): Promise<void> {
   markDemand(sport);
   const interval = autoIntervalMs(sport);
   const due = !st.featured || (interval > 0 && Date.now() - st.lastAttemptAt >= interval);
-  if (!force && !due) {return;}
+  if (!force && !due) { return; }
   const task = refreshFeatured(sport);
   if (force || !st.featured) {await Promise.race([task, new Promise((resolve) => {
     setTimeout(resolve, FIRST_LOAD_TIMEOUT_MS).unref?.();
@@ -339,14 +339,14 @@ async function ensureFeatured(sport: OddsSport, force = false): Promise<void> {
 }
 
 async function ensureSlice(sport: OddsSport, key: string, markets: Array<string>, gameIds: Array<string>, ttl: number, force = false): Promise<void> {
-  if (providerMode() !== "the-odds-api" || !markets.length || !gameIds.length) {return;}
+  if (providerMode() !== "the-odds-api" || !markets.length || !gameIds.length) { return; }
   const st = state(sport);
   const slice = st.slices.get(key);
-  if (slice) {slice.requestedAt = Date.now();}
-  if (!force && slice && Date.now() - slice.fetchedAt < Math.max(throttled() ? THROTTLED_MS : ttl, autoIntervalMs(sport))) {return;}
+  if (slice) { slice.requestedAt = Date.now(); }
+  if (!force && slice && Date.now() - slice.fetchedAt < Math.max(throttled() ? THROTTLED_MS : ttl, autoIntervalMs(sport))) { return; }
   const task = refreshSlice(sport, key, markets, gameIds);
-  if (force || !slice) {await task;}
-  else {void task.catch(() => undefined);}
+  if (force || !slice) { await task; }
+  else { void task.catch(() => undefined); }
 }
 
 function upcomingGameIds(sport: OddsSport): Array<string> {
@@ -394,8 +394,8 @@ export function providerStatus(sport: OddsSport): ProviderStatus {
   const interval = Math.max(throttled() ? THROTTLED_MS : REFRESH_MS, paced.intervalMs);
   const notes: Array<string> = [];
   const warning = providerWarning();
-  if (warning) {notes.push(warning);}
-  if (mode === "espn" && providerSetting() !== "espn") {notes.push("Keyless mode: DraftKings lines via ESPN. Add ODDS_API_KEY for every sportsbook, period markets, player props, no-vig EV and arbitrage.");}
+  if (warning) { notes.push(warning); }
+  if (mode === "espn" && providerSetting() !== "espn") { notes.push("Keyless mode: DraftKings lines via ESPN. Add ODDS_API_KEY for every sportsbook, period markets, player props, no-vig EV and arbitrage."); }
   const pacingActive = mode === "the-odds-api" && paced.intervalMs > REFRESH_MS;
   if (pacingActive) {
     const remaining = oddsApiUsage().remaining ?? 0;
@@ -403,8 +403,8 @@ export function providerStatus(sport: OddsSport): ProviderStatus {
     notes.push(Number.isFinite(paced.intervalMs)
       ? `Credit pacing: ${remaining} The Odds API credits left until ${resetDate}, so this league updates automatically every ${formatInterval(paced.intervalMs)} while it's open${paced.backgroundPaused ? " (background updates paused)" : ""}. Use Refresh to update now (about ${refreshCost(sport)} credits).`
       : `Credit pacing: only ${remaining} credits left until ${resetDate}; automatic updates are paused and the rest is kept for manual refreshes.`);
-  } else if (throttled()) {notes.push(`Provider credits are below ${LOW_CREDITS}; refreshes slowed to every 10 minutes.`);}
-  if (mode === "the-odds-api" && sharpBook()) {notes.push(`Fair odds use ${bookByKey(sharpBook()!)?.name ?? sharpBook()} no-vig when it prices the main line, otherwise the consensus of every priced book.`);}
+  } else if (throttled()) { notes.push(`Provider credits are below ${LOW_CREDITS}; refreshes slowed to every 10 minutes.`); }
+  if (mode === "the-odds-api" && sharpBook()) { notes.push(`Fair odds use ${bookByKey(sharpBook()!)?.name ?? sharpBook()} no-vig when it prices the main line, otherwise the consensus of every priced book.`); }
   return {
     mode,
     label: mode === "the-odds-api" ? "The Odds API" : "ESPN odds feed (DraftKings)",
@@ -456,19 +456,19 @@ export function filterSelections(sport: OddsSport, selections: Array<Selection>,
   const q = filters.q?.trim().toLowerCase();
   return selections.filter((selection) => {
     const game = st.games.get(selection.gameId);
-    if (!game) {return false;}
-    if (filters.gameId && selection.gameId !== filters.gameId) {return false;}
-    if (filters.market && selection.market !== filters.market) {return false;}
-    if (!filters.market && filters.category && filters.category !== "all" && selection.category !== filters.category) {return false;}
-    if (filters.book && !selection.books.some((price) => price.book === filters.book)) {return false;}
-    if (filters.date && localDate(game.commenceTime, filters.tzOffset ?? 0) !== filters.date) {return false;}
-    if (filters.evOnly && !selection.tier) {return false;}
-    if (filters.arbOnly && selection.arbitrage === null) {return false;}
-    if (filters.live && !filters.pregame && game.status !== "live") {return false;}
-    if (filters.pregame && !filters.live && game.status !== "pregame") {return false;}
+    if (!game) { return false; }
+    if (filters.gameId && selection.gameId !== filters.gameId) { return false; }
+    if (filters.market && selection.market !== filters.market) { return false; }
+    if (!filters.market && filters.category && filters.category !== "all" && selection.category !== filters.category) { return false; }
+    if (filters.book && !selection.books.some((price) => price.book === filters.book)) { return false; }
+    if (filters.date && localDate(game.commenceTime, filters.tzOffset ?? 0) !== filters.date) { return false; }
+    if (filters.evOnly && !selection.tier) { return false; }
+    if (filters.arbOnly && selection.arbitrage === null) { return false; }
+    if (filters.live && !filters.pregame && game.status !== "live") { return false; }
+    if (filters.pregame && !filters.live && game.status !== "pregame") { return false; }
     if (q) {
       const haystack = `${game.homeTeam} ${game.awayTeam} ${selection.label} ${selection.marketLabel} ${selection.participant} ${selection.books.map((price) => bookByKey(price.book)?.name ?? price.book).join(" ")}`.toLowerCase();
-      if (!q.split(/\s+/).every((term) => haystack.includes(term))) {return false;}
+      if (!q.split(/\s+/).every((term) => haystack.includes(term))) { return false; }
     }
     return true;
   });
@@ -515,8 +515,8 @@ export async function getBoard(sport: OddsSport, filters: BoardFilters) {
     await ensureSlice(sport, `game:${filters.gameId}`, eventMarkets(sport).map((market) => market.key), [filters.gameId], EVENT_TTL_MS).catch(() => undefined);
   }
   if (category === "prop") {
-    if (filters.gameId) {await ensureSlice(sport, `props:${filters.gameId}`, propMarkets(sport).map((market) => market.key), [filters.gameId], PROP_TTL_MS).catch(() => undefined);}
-    else if (filters.market) {await ensureSlice(sport, `scan:${filters.market}`, [filters.market], upcomingGameIds(sport), PROP_TTL_MS).catch(() => undefined);}
+    if (filters.gameId) { await ensureSlice(sport, `props:${filters.gameId}`, propMarkets(sport).map((market) => market.key), [filters.gameId], PROP_TTL_MS).catch(() => undefined); }
+    else if (filters.market) { await ensureSlice(sport, `scan:${filters.market}`, [filters.market], upcomingGameIds(sport), PROP_TTL_MS).catch(() => undefined); }
   }
   const st = state(sport);
   const computed = compute(sport);
@@ -524,7 +524,7 @@ export async function getBoard(sport: OddsSport, filters: BoardFilters) {
   const selections = filterSelections(sport, all, filters);
   const limit = Math.min(Math.max(filters.limit ?? 1500, 1), 4000);
   const marketCounts = new Map<string, number>();
-  for (const selection of all) {marketCounts.set(selection.market, (marketCounts.get(selection.market) ?? 0) + 1);}
+  for (const selection of all) { marketCounts.set(selection.market, (marketCounts.get(selection.market) ?? 0) + 1); }
   return {
     sport,
     label: SPORT_CONFIG[sport].label,
@@ -546,7 +546,7 @@ export async function getBoard(sport: OddsSport, filters: BoardFilters) {
 
 function booksView(sport: OddsSport, selections: Array<Selection>) {
   const counts = new Map<string, number>();
-  for (const selection of selections) {for (const price of selection.books) { counts.set(price.book, (counts.get(price.book) ?? 0) + 1); }}
+  for (const selection of selections) { for (const price of selection.books) { counts.set(price.book, (counts.get(price.book) ?? 0) + 1); } }
   const mode = providerMode();
   return getBooks().map((book) => ({
     key: book.key,
@@ -572,14 +572,14 @@ export async function getLive(sport: OddsSport) {
 export async function getGame(sport: OddsSport, gameId: string, options: { props?: boolean; force?: boolean } = {}) {
   await ensureFeatured(sport);
   const st = state(sport);
-  if (!st.games.has(gameId) && providerMode() === "espn") {return null;}
+  if (!st.games.has(gameId) && providerMode() === "espn") { return null; }
   await ensureSlice(sport, `game:${gameId}`, eventMarkets(sport).map((market) => market.key), [gameId], EVENT_TTL_MS, options.force).catch((error: unknown) => {
-    if (error instanceof OddsProviderError && error.status === 404) {return;}
+    if (error instanceof OddsProviderError && error.status === 404) { return; }
     throw error;
   });
-  if (options.props) {await ensureSlice(sport, `props:${gameId}`, propMarkets(sport).map((market) => market.key), [gameId], PROP_TTL_MS, options.force).catch(() => undefined);}
+  if (options.props) { await ensureSlice(sport, `props:${gameId}`, propMarkets(sport).map((market) => market.key), [gameId], PROP_TTL_MS, options.force).catch(() => undefined); }
   const game = st.games.get(gameId);
-  if (!game) {return null;}
+  if (!game) { return null; }
   const selections = compute(sport).selections.filter((selection) => selection.gameId === gameId);
   const markets = MARKETS[sport]
     .map((market) => ({ key: market.key, label: market.label, category: market.category, type: market.type, selections: selections.filter((selection) => selection.market === market.key) }))
@@ -768,8 +768,8 @@ export async function getPlayerProps(sport: OddsSport, filters: PropFilters) {
   let providerError: string | null = null;
   if (providerMode() === "the-odds-api") {
     try {
-      if (filters.gameId) {await ensureSlice(sport, `props:${filters.gameId}`, markets.map((item) => item.key), [filters.gameId], PROP_TTL_MS);}
-      else if (scanMarket) {await ensureSlice(sport, `scan:${scanMarket}`, [scanMarket], upcomingGameIds(sport), PROP_TTL_MS);}
+      if (filters.gameId) { await ensureSlice(sport, `props:${filters.gameId}`, markets.map((item) => item.key), [filters.gameId], PROP_TTL_MS); }
+      else if (scanMarket) { await ensureSlice(sport, `scan:${scanMarket}`, [scanMarket], upcomingGameIds(sport), PROP_TTL_MS); }
     } catch (error) {
       providerError = errorMessage(error);
     }
@@ -784,9 +784,9 @@ export async function getPlayerProps(sport: OddsSport, filters: PropFilters) {
     const q = filters.team.toLowerCase();
     rows = rows.filter((row) => row.game.toLowerCase().includes(q));
   }
-  if (filters.book) {rows = rows.filter((row) => row.books.includes(filters.book!));}
-  if (filters.type === "yes") {rows = rows.filter((row) => row.type === "prop_yes");}
-  if (filters.type === "ou") {rows = rows.filter((row) => row.type === "prop_ou");}
+  if (filters.book) { rows = rows.filter((row) => row.books.includes(filters.book!)); }
+  if (filters.type === "yes") { rows = rows.filter((row) => row.type === "prop_yes"); }
+  if (filters.type === "ou") { rows = rows.filter((row) => row.type === "prop_ou"); }
   const research = filters.research === false ? { researched: 0, unmatched: 0 } : await attachResearch(sport, rows, st.games, RESEARCH_LIMIT);
   return {
     sport,
@@ -815,32 +815,32 @@ export interface SearchResult {
 
 export function search(query: string, limit = 30): Array<SearchResult> {
   const q = query.trim().toLowerCase();
-  if (q.length < 2) {return [];}
+  if (q.length < 2) { return []; }
   const results: Array<SearchResult> = [];
-  const push = (result: SearchResult) => { if (results.length < limit * 3) {results.push(result);} };
-  for (const book of getBooks()) {if (book.name.toLowerCase().includes(q)) { push({ kind: "sportsbook", label: book.name, detail: book.kind === "dfs" ? "Pick'em app" : book.kind === "reference" ? "Sharp reference" : "Sportsbook", sport: null, book: book.key }); }}
+  const push = (result: SearchResult) => { if (results.length < limit * 3) { results.push(result); } };
+  for (const book of getBooks()) { if (book.name.toLowerCase().includes(q)) { push({ kind: "sportsbook", label: book.name, detail: book.kind === "dfs" ? "Pick'em app" : book.kind === "reference" ? "Sharp reference" : "Sportsbook", sport: null, book: book.key }); } }
   for (const sport of ODDS_SPORTS) {
     const st = state(sport);
-    for (const market of MARKETS[sport]) {if (market.label.toLowerCase().includes(q)) { push({ kind: "market", label: market.label, detail: `${SPORT_CONFIG[sport].label} · ${market.category}`, sport, market: market.key }); }}
+    for (const market of MARKETS[sport]) { if (market.label.toLowerCase().includes(q)) { push({ kind: "market", label: market.label, detail: `${SPORT_CONFIG[sport].label} · ${market.category}`, sport, market: market.key }); } }
     const teams = new Set<string>();
     for (const game of st.games.values()) {
       const label = `${game.awayTeam} @ ${game.homeTeam}`;
-      if (label.toLowerCase().includes(q)) {push({ kind: "game", label, detail: `${SPORT_CONFIG[sport].label} · ${new Date(game.commenceTime).toISOString()}`, sport, gameId: game.id });}
+      if (label.toLowerCase().includes(q)) { push({ kind: "game", label, detail: `${SPORT_CONFIG[sport].label} · ${new Date(game.commenceTime).toISOString()}`, sport, gameId: game.id }); }
       for (const team of [game.homeTeam, game.awayTeam]) {if (team.toLowerCase().includes(q) && !teams.has(team)) {
         teams.add(team);
         push({ kind: "team", label: team, detail: `${SPORT_CONFIG[sport].label} · ${label}`, sport, gameId: game.id });
       }}
     }
-    if (!st.computed) {continue;}
+    if (!st.computed) { continue; }
     const players = new Set<string>();
     for (const selection of st.computed.selections) {
-      if (selection.category !== "prop" || !selection.participant.toLowerCase().includes(q)) {continue;}
+      if (selection.category !== "prop" || !selection.participant.toLowerCase().includes(q)) { continue; }
       const game = st.games.get(selection.gameId);
       if (!players.has(selection.participant)) {
         players.add(selection.participant);
         push({ kind: "player", label: selection.participant, detail: `${SPORT_CONFIG[sport].label}${game ? ` · ${game.awayTeam} @ ${game.homeTeam}` : ""}`, sport, gameId: selection.gameId });
       }
-      if (/^(over|yes)$/i.test(selection.selection)) {push({ kind: "prop", label: `${selection.participant} ${selection.marketLabel}${selection.point === null ? "" : ` ${selection.point}`}`, detail: SPORT_CONFIG[sport].label, sport, gameId: selection.gameId, market: selection.market, selectionId: selection.id });}
+      if (/^(over|yes)$/i.test(selection.selection)) { push({ kind: "prop", label: `${selection.participant} ${selection.marketLabel}${selection.point === null ? "" : ` ${selection.point}`}`, detail: SPORT_CONFIG[sport].label, sport, gameId: selection.gameId, market: selection.market, selectionId: selection.id }); }
     }
   }
   const rank: Record<SearchResult["kind"], number> = { game: 0, team: 1, player: 2, prop: 3, market: 4, sportsbook: 5 };
@@ -850,7 +850,7 @@ export function search(query: string, limit = 30): Array<SearchResult> {
 /* ---------- Closing line value ---------- */
 
 function sportOfBet(bet: { sport: string; league: string; event_id: string | null }): OddsSport | null {
-  for (const sport of ODDS_SPORTS) {if (bet.event_id && state(sport).games.has(bet.event_id)) { return sport; }}
+  for (const sport of ODDS_SPORTS) { if (bet.event_id && state(sport).games.has(bet.event_id)) { return sport; } }
   const label = `${bet.sport} ${bet.league}`.toLowerCase();
   return ODDS_SPORTS.find((sport) => label.includes(sport) || label.includes(SPORT_CONFIG[sport].label.toLowerCase())) ?? null;
 }
@@ -871,8 +871,8 @@ async function captureClosingLines(sport: OddsSport): Promise<void> {
   const st = state(sport);
   const now = Date.now();
   const started = [...st.games.values()].filter((game) => !st.closingCaptured.has(game.id) && new Date(game.commenceTime).getTime() <= now - 5 * 60_000);
-  if (!started.length) {return;}
-  for (const game of started) {st.closingCaptured.add(game.id);}
+  if (!started.length) { return; }
+  for (const game of started) { st.closingCaptured.add(game.id); }
   try {
     const bets = await pool.query<{ id: number; event_id: string; market_key: string; selection: string; team_player: string; line_value: string | null; sportsbook: string }>(
       `SELECT id, event_id, market_key, selection, team_player, line_value::text, sportsbook FROM bets
@@ -882,14 +882,14 @@ async function captureClosingLines(sport: OddsSport): Promise<void> {
     for (const bet of bets.rows) {
       const book = bookKeyByName(bet.sportsbook);
       const game = st.games.get(bet.event_id);
-      if (!book || !game) {continue;}
+      if (!book || !game) { continue; }
       const closing = await pool.query<{ price_american: number }>(
         `SELECT price_american FROM odds_history WHERE side_id=$1 AND book_key=$2 AND observed_at <= $3
          ORDER BY observed_at DESC LIMIT 1`,
         [betSideId(sport, bet), book, game.commenceTime],
       );
       const american = closing.rows[0]?.price_american;
-      if (american === undefined) {continue;}
+      if (american === undefined) { continue; }
       await pool.query("UPDATE bets SET closing_odds=$2 WHERE id=$1 AND closing_odds IS NULL", [bet.id, Math.round(americanToDecimal(american) * 1000) / 1000]);
     }
   } catch (error) {
@@ -915,7 +915,7 @@ export async function getClv(userId: number) {
     if (sport && bet.event_id) {
       const sideId = betSideId(sport, { ...bet, event_id: bet.event_id });
       const selection = state(sport).computed?.selections.find((item) => item.id === sideId);
-      if (selection) {current = { american: selection.fair?.american ?? null, fairProbability: selection.fair?.probability ?? null, best: selection.best };}
+      if (selection) { current = { american: selection.fair?.american ?? null, fairProbability: selection.fair?.probability ?? null, best: selection.best }; }
     }
     return {
       id: bet.id,
@@ -1038,27 +1038,27 @@ export async function syncRegistry(): Promise<void> {
 
 async function syncMarketSupport(sport: OddsSport): Promise<void> {
   const rejected = rejectedMarketKeys(sport);
-  if (!rejected.length) {return;}
+  if (!rejected.length) { return; }
   await pool.query("UPDATE odds_markets SET supported=false WHERE sport=$1 AND market_key = ANY($2::text[])", [sport, rejected]).catch(() => undefined);
 }
 
 /* ---------- Scheduler ---------- */
 
 async function restoreRefreshState(): Promise<void> {
-  if (providerMode() !== "the-odds-api") {return;}
+  if (providerMode() !== "the-odds-api") { return; }
   try {
     const credits = await pool.query<{ credits_remaining: number; created_at: Date }>(
       `SELECT credits_remaining, created_at FROM odds_refresh_log
        WHERE provider = 'the-odds-api' AND credits_remaining IS NOT NULL ORDER BY created_at DESC LIMIT 1`,
     );
     const last = credits.rows[0];
-    if (last) {seedOddsApiUsage({ remaining: last.credits_remaining, updatedAt: last.created_at.toISOString() });}
+    if (last) { seedOddsApiUsage({ remaining: last.credits_remaining, updatedAt: last.created_at.toISOString() }); }
     const attempts = await pool.query<{ sport: OddsSport; last_at: Date }>(
       `SELECT sport, MAX(created_at) AS last_at FROM odds_refresh_log
        WHERE provider = 'the-odds-api' AND scope = 'featured' GROUP BY sport`,
     );
     for (const row of attempts.rows) {
-      if (!ODDS_SPORTS.includes(row.sport)) {continue;}
+      if (!ODDS_SPORTS.includes(row.sport)) { continue; }
       const st = state(row.sport);
       st.lastAttemptAt = Math.max(st.lastAttemptAt, row.last_at.getTime());
     }
@@ -1068,27 +1068,27 @@ async function restoreRefreshState(): Promise<void> {
 }
 
 export function startOddsScheduler(): () => void {
-  if (process.env.ODDS_AUTO_REFRESH === "false") {return () => undefined;}
+  if (process.env.ODDS_AUTO_REFRESH === "false") { return () => undefined; }
   void syncRegistry().catch((error: unknown) => console.warn("Odds registry sync failed", error instanceof Error ? error.message : error));
   // Restore the last quota reading and refresh times so a restart doesn't trigger a burst of priced calls.
   let ready = false;
   void restoreRefreshState().finally(() => { ready = true; });
   const tick = () => {
-    if (!ready) {return;}
+    if (!ready) { return; }
     const now = Date.now();
     for (const sport of ODDS_SPORTS) {
       const st = state(sport);
       const demanded = isDemanded(sport, now);
       const interval = autoIntervalMs(sport, now);
-      if (!interval) {continue;}
-      if (now - st.lastAttemptAt >= interval) {void refreshFeatured(sport);}
-      if (!demanded || providerMode() !== "the-odds-api") {continue;}
+      if (!interval) { continue; }
+      if (now - st.lastAttemptAt >= interval) { void refreshFeatured(sport); }
+      if (!demanded || providerMode() !== "the-odds-api") { continue; }
       for (const [key, slice] of st.slices) {
         const ttl = key.startsWith("game:") ? EVENT_TTL_MS : PROP_TTL_MS;
         if (now - slice.requestedAt < IDLE_MS && now - slice.fetchedAt >= Math.max(throttled() ? THROTTLED_MS : ttl, interval)) {
           void refreshSlice(sport, key, slice.markets, key.startsWith("scan:") ? upcomingGameIds(sport) : slice.gameIds).catch(() => undefined);
         }
-        if (now - slice.requestedAt > 6 * 3_600_000) {st.slices.delete(key);}
+        if (now - slice.requestedAt > 6 * 3_600_000) { st.slices.delete(key); }
       }
     }
   };
@@ -1100,7 +1100,7 @@ export function startOddsScheduler(): () => void {
     void pool.query("DELETE FROM odds_refresh_log WHERE created_at < NOW() - INTERVAL '7 days'").catch(() => undefined);
     void pool.query("DELETE FROM odds_games WHERE commence_time < NOW() - INTERVAL '14 days'").catch(() => undefined);
   }, 3_600_000);
-  for (const timer of [first, interval, prune]) {timer.unref?.();}
+  for (const timer of [first, interval, prune]) { timer.unref?.(); }
   return () => {
     clearTimeout(first);
     clearInterval(interval);

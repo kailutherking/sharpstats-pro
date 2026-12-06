@@ -47,10 +47,10 @@ export function CommunityPage({ myHandle, onTail }: { myHandle: string | null; o
   const target = useNavStore((state) => state.community);
   const consume = useNavStore((state) => state.consumeCommunity);
   useEffect(() => {
-    if (!target) {return;}
+    if (!target) { return; }
     if (target.handle) { setViewing(target.handle); setTab("profile"); }
     if (target.postId) { setFocusPost(target.postId); setViewing(null); setTab("feed"); }
-    if (target.tab) {setTab(target.tab);}
+    if (target.tab) { setTab(target.tab); }
     consume();
   }, [target, consume]);
   const picks = useQuery({ queryKey: ["social-picks", sort], queryFn: () => api.picks(sort), enabled: tab === "picks" });
@@ -68,7 +68,7 @@ export function CommunityPage({ myHandle, onTail }: { myHandle: string | null; o
         <PeopleSearch onProfile={openProfile} />
       </div>
       <div className="mb-4 overflow-x-auto">
-        <Segmented<Tab> label="Community view" value={tab} onChange={(next) => { setTab(next); if (next === "profile") {setViewing(null);} }} options={[
+        <Segmented<Tab> label="Community view" value={tab} onChange={(next) => { setTab(next); if (next === "profile") { setViewing(null); } }} options={[
           { value: "feed", label: "Feed" }, { value: "picks", label: "Picks" }, { value: "leaderboards", label: "Leaderboards" }, { value: "profile", label: viewing && viewing !== myHandle ? `@${viewing}` : "My profile" },
         ]} />
       </div>
@@ -76,7 +76,7 @@ export function CommunityPage({ myHandle, onTail }: { myHandle: string | null; o
         <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
           <div className="space-y-3">
             {focusPost !== null && focused.data && (
-              <div className="space-y-1"><p className="text-[10px] font-bold tracking-wider text-lime">FROM YOUR NOTIFICATION</p><PickCard post={focused.data.post} onProfile={openProfile} onTail={onTail} onChanged={(post) => { if (!post) {setFocusPost(null);} }} /></div>
+              <div className="space-y-1"><p className="text-[10px] font-bold tracking-wider text-lime">FROM YOUR NOTIFICATION</p><PickCard post={focused.data.post} onProfile={openProfile} onTail={onTail} onChanged={(post) => { if (!post) { setFocusPost(null); } }} /></div>
             )}
             <ActivityFeed onProfile={openProfile} onTail={onTail} />
           </div>

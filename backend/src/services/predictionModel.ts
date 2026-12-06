@@ -57,7 +57,7 @@ export async function trainOddsCalibration(userId: number): Promise<OddsCalibrat
     slope -= learningRate * (slopeGradient / samples.length + regularization * (slope - 1));
   }
   const predict = (decimalOdds: number) => {
-    if (!Number.isFinite(decimalOdds) || decimalOdds <= 1) {return null;}
+    if (!Number.isFinite(decimalOdds) || decimalOdds <= 1) { return null; }
     const implied = 1 / decimalOdds;
     const feature = Math.log(implied / (1 - implied));
     return Math.max(0.01, Math.min(0.99, sigmoid(intercept + slope * feature)));

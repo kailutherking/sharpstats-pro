@@ -81,7 +81,7 @@ export function normalCdf(x: number): number {
 
 export function parseRecord(record: string | null | undefined): { wins: number; games: number } | null {
   const match = /^(\d+)-(\d+)(?:-(\d+))?/.exec(record ?? "");
-  if (!match) {return null;}
+  if (!match) { return null; }
   const wins = Number(match[1]);
   const games = wins + Number(match[2]) + Number(match[3] ?? 0);
   return games > 0 ? { wins, games } : null;
@@ -166,7 +166,7 @@ export const MAX_LOGIT_GAP = 0.6;
  */
 export function blendProbability(model: number, market: number | null, weight: number, sampleGames: number): number {
   const m = clamp(model, 0.01, 0.99);
-  if (market === null) {return m;}
+  if (market === null) { return m; }
   const k = clamp(market, 0.01, 0.99);
   const w = weight * clamp(sampleGames / 10, 0.2, 1);
   return clamp(logistic(logit(k) + w * clamp(logit(m) - logit(k), -MAX_LOGIT_GAP, MAX_LOGIT_GAP)), 0.01, 0.99);
@@ -174,7 +174,7 @@ export function blendProbability(model: number, market: number | null, weight: n
 
 /** Model-vs-market disagreement in log-odds (0 = agree). */
 export function disagreement(model: number, market: number | null): number {
-  if (market === null) {return 0;}
+  if (market === null) { return 0; }
   return Math.abs(logit(clamp(model, 0.01, 0.99)) - logit(clamp(market, 0.01, 0.99)));
 }
 
@@ -192,7 +192,7 @@ export function projectProp(input: { recent: Array<number>; averageL10: number |
     [input.averageSeason, 0.3],
   ];
   const usable = parts.filter((part): part is [number, number] => part[0] !== null && Number.isFinite(part[0]));
-  if (!usable.length) {return null;}
+  if (!usable.length) { return null; }
   const weight = usable.reduce((sum, [, w]) => sum + w, 0);
   const projection = usable.reduce((sum, [value, w]) => sum + value * w, 0) / weight;
   const sample = input.recent.slice(0, 10);

@@ -30,10 +30,10 @@ import { corsMiddleware } from "./middleware/cors";
  */
 export function trustProxySetting(raw = process.env.TRUST_PROXY): number | string | false {
   const value = raw?.trim().toLowerCase();
-  if (!value) {return 1;}
-  if (value === "false" || value === "0" || value === "off") {return false;}
-  if (/^\d+$/.test(value)) {return Number(value);}
-  if (value === "true") {return 1;}
+  if (!value) { return 1; }
+  if (value === "false" || value === "0" || value === "off") { return false; }
+  if (/^\d+$/.test(value)) { return Number(value); }
+  if (value === "true") { return 1; }
   return value;
 }
 

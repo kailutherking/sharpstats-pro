@@ -28,7 +28,7 @@ describe("reward rules", () => {
 
   it("covers the research workflow with six objectives", () => {
     expect(OBJECTIVES.map((objective) => objective.kind)).toEqual(["injury_view", "line_movement", "book_compare", "team_research", "live_game", "prop_research"]);
-    for (const kind of ["line_movement", "book_compare", "team_research"] as const) {expect(payoutFor(REWARD_RULES[kind], 0, 0)).toBe(25);}
+    for (const kind of ["line_movement", "book_compare", "team_research"] as const) { expect(payoutFor(REWARD_RULES[kind], 0, 0)).toBe(25); }
   });
 
   it("counts research, not check-ins or bonuses, toward the streak", () => {

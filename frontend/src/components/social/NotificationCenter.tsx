@@ -22,8 +22,8 @@ export function NotificationCenter({ onNavigate }: { onNavigate: (link: Notifica
     // Research credits (Research Bankroll): refresh balances and let the app show a toast.
     reward: (data) => {
       // XP and badges update a moment later (evaluated after the credit), so refresh them too.
-      for (const key of ["rewards", "summary", "bankroll-history", "open-bets", "sim-analytics", "achievements", "social-me"]) {void queryClient.invalidateQueries({ queryKey: [key] });}
-      setTimeout(() => { for (const key of ["achievements", "social-me", "rewards"]) {void queryClient.invalidateQueries({ queryKey: [key] });} }, 2500);
+      for (const key of ["rewards", "summary", "bankroll-history", "open-bets", "sim-analytics", "achievements", "social-me"]) { void queryClient.invalidateQueries({ queryKey: [key] }); }
+      setTimeout(() => { for (const key of ["achievements", "social-me", "rewards"]) { void queryClient.invalidateQueries({ queryKey: [key] }); } }, 2500);
       window.dispatchEvent(new CustomEvent("sharpstats:reward", { detail: data }));
     },
     notification: (data) => {
@@ -32,13 +32,13 @@ export function NotificationCenter({ onNavigate }: { onNavigate: (link: Notifica
         ? { notifications: [item, ...current.notifications.filter((existing) => existing.id !== item.id)].slice(0, 30), unread: current.unread + 1 }
         : current);
       setToast(item);
-      if (item.type === "achievement") {void queryClient.invalidateQueries({ queryKey: ["achievements"] });}
+      if (item.type === "achievement") { void queryClient.invalidateQueries({ queryKey: ["achievements"] }); }
     },
   });
-  useEffect(() => { if (!toast) {return;} const timer = setTimeout(() => setToast(null), 6000); return () => clearTimeout(timer); }, [toast]);
+  useEffect(() => { if (!toast) { return; } const timer = setTimeout(() => setToast(null), 6000); return () => clearTimeout(timer); }, [toast]);
   useEffect(() => {
-    if (!open) {return;}
-    const close = (event: MouseEvent) => { if (ref.current && !ref.current.contains(event.target as Node)) {setOpen(false);} };
+    if (!open) { return; }
+    const close = (event: MouseEvent) => { if (ref.current && !ref.current.contains(event.target as Node)) { setOpen(false); } };
     document.addEventListener("mousedown", close);
     return () => document.removeEventListener("mousedown", close);
   }, [open]);

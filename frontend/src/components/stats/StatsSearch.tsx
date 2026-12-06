@@ -5,7 +5,7 @@ import { Avatar } from "./StatsUi";
 
 export function matchesQuery(query: string, ...fields: Array<string | null | undefined>): boolean {
   const needle = query.trim().toLowerCase();
-  if (!needle) {return true;}
+  if (!needle) { return true; }
   return fields.some((field) => field?.toLowerCase().includes(needle));
 }
 
@@ -22,7 +22,7 @@ export function StatsSearch({ value, onChange, players, teams, onPlayer, onTeam 
   const [active, setActive] = useState(0);
   const container = useRef<HTMLDivElement>(null);
   const results = useMemo(() => {
-    if (value.trim().length < 2) {return [];}
+    if (value.trim().length < 2) { return []; }
     const needle = value.trim().toLowerCase();
     const teamHits = teams
       .filter((team) => matchesQuery(value, team.name, team.abbr, team.shortName))
@@ -37,7 +37,7 @@ export function StatsSearch({ value, onChange, players, teams, onPlayer, onTeam 
   }, [players, teams, value]);
 
   useEffect(() => {
-    const close = (event: MouseEvent) => { if (!container.current?.contains(event.target as Node)) {setOpen(false);} };
+    const close = (event: MouseEvent) => { if (!container.current?.contains(event.target as Node)) { setOpen(false); } };
     document.addEventListener("mousedown", close);
     return () => document.removeEventListener("mousedown", close);
   }, []);
@@ -45,10 +45,10 @@ export function StatsSearch({ value, onChange, players, teams, onPlayer, onTeam 
 
   function choose(index: number) {
     const result = results[index];
-    if (!result) {return;}
+    if (!result) { return; }
     setOpen(false);
     onChange("");
-    if (result.kind === "player") {onPlayer(result.id);} else {onTeam(result.id);}
+    if (result.kind === "player") { onPlayer(result.id); } else { onTeam(result.id); }
   }
 
   return (
@@ -62,7 +62,7 @@ export function StatsSearch({ value, onChange, players, teams, onPlayer, onTeam 
           if (event.key === "ArrowDown") { event.preventDefault(); setActive((current) => Math.min(current + 1, results.length - 1)); }
           if (event.key === "ArrowUp") { event.preventDefault(); setActive((current) => Math.max(current - 1, 0)); }
           if (event.key === "Enter" && open && results.length) { event.preventDefault(); choose(active); }
-          if (event.key === "Escape") {setOpen(false);}
+          if (event.key === "Escape") { setOpen(false); }
         }}
         placeholder="Search players or teams…"
         aria-label="Search players or teams"

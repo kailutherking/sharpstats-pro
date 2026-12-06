@@ -27,7 +27,7 @@ const created = new Map<string, { count: number; resetAt: number }>();
 export function allowCreate(ip: string, now = Date.now()): boolean {
   const entry = created.get(ip);
   if (!entry || entry.resetAt <= now) {
-    if (created.size > 10_000) {created.clear();}
+    if (created.size > 10_000) { created.clear(); }
     created.set(ip, { count: 1, resetAt: now + 60 * 60 * 1000 });
     return true;
   }
@@ -37,11 +37,11 @@ export function allowCreate(ip: string, now = Date.now()): boolean {
 
 async function resolveProfile(hash: string, ip: string): Promise<{ id: number; username: string } | null> {
   const cached = known.get(hash);
-  if (cached) {return cached;}
+  if (cached) { return cached; }
   const existing = await pool.query<{ id: number; username: string }>("SELECT id, username FROM users WHERE device_hash=$1", [hash]);
   let profile = existing.rows[0] ?? null;
   if (!profile) {
-    if (!allowCreate(ip)) {return null;}
+    if (!allowCreate(ip)) { return null; }
     // ON CONFLICT covers two first requests from the same new device arriving together.
     const inserted = await pool.query<{ id: number; username: string }>(
       `INSERT INTO users(username, device_hash) VALUES($1, $2)
@@ -54,7 +54,7 @@ async function resolveProfile(hash: string, ip: string): Promise<{ id: number; u
       [profile.id, STARTING_BANKROLL],
     );
   }
-  if (known.size >= KNOWN_LIMIT) {known.clear();}
+  if (known.size >= KNOWN_LIMIT) { known.clear(); }
   known.set(hash, profile);
   return profile;
 }

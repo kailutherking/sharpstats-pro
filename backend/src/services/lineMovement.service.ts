@@ -61,9 +61,9 @@ export function moveScore(quote: Pick<RawQuote, "sport" | "market" | "selection"
   const type = marketDef(quote.sport, quote.market)?.type;
   let pointEffect = 0;
   if (from.point !== null && to.point !== null && from.point !== to.point) {
-    if (type === "spread") {pointEffect = from.point - to.point;}
-    else if (/^over$/i.test(quote.selection)) {pointEffect = to.point - from.point;}
-    else if (/^under$/i.test(quote.selection)) {pointEffect = from.point - to.point;}
+    if (type === "spread") { pointEffect = from.point - to.point; }
+    else if (/^over$/i.test(quote.selection)) { pointEffect = to.point - from.point; }
+    else if (/^under$/i.test(quote.selection)) { pointEffect = from.point - to.point; }
   }
   return probabilityDelta + pointEffect * POINT_WEIGHT;
 }
@@ -94,7 +94,7 @@ const num = (value: string | null) => value === null ? null : Number(value);
 
 async function hydrate(gameIds: Array<string>): Promise<void> {
   const missing = [...new Set(gameIds)].filter((id) => !hydratedGames.has(id));
-  if (!missing.length) {return;}
+  if (!missing.length) { return; }
   try {
     const result = await pool.query<LineRow>(
       `SELECT line_id, side_id, price_american, point::text, open_american, open_point::text, open_at, prev_american, prev_point::text,
@@ -103,7 +103,7 @@ async function hydrate(gameIds: Array<string>): Promise<void> {
       [missing],
     );
     for (const row of result.rows) {
-      if (states.has(row.line_id)) {continue;}
+      if (states.has(row.line_id)) { continue; }
       currentPrices.set(row.line_id, { american: row.price_american, point: num(row.point) });
       states.set(row.line_id, {
         sideId: row.side_id,
@@ -120,7 +120,7 @@ async function hydrate(gameIds: Array<string>): Promise<void> {
         lastSeenAt: row.last_seen_at.toISOString(),
       });
     }
-    for (const id of missing) {hydratedGames.add(id);}
+    for (const id of missing) { hydratedGames.add(id); }
   } catch (error) {
     console.warn("Odds line state load failed", error instanceof Error ? error.message : error);
   }
@@ -166,7 +166,7 @@ export async function recordQuotes(sport: OddsSport, quotes: Array<RawQuote>, no
     }
     state.lastSeenAt = nowIso;
     const current = currentPrices.get(id) ?? null;
-    if (current && current.american === quote.american && current.point === quote.point) {continue;}
+    if (current && current.american === quote.american && current.point === quote.point) { continue; }
     if (current) {
       const score = moveScore(quote, current, { american: quote.american, point: quote.point });
       if (Math.abs(score) >= 0.002) {
@@ -183,13 +183,13 @@ export async function recordQuotes(sport: OddsSport, quotes: Array<RawQuote>, no
       state.prevPoint = current.point;
       state.lastChangeAt = nowIso;
     }
-    if (better(quote.american, state.highAmerican)) {state.highAmerican = quote.american;}
-    if (better(state.lowAmerican, quote.american)) {state.lowAmerican = quote.american;}
+    if (better(quote.american, state.highAmerican)) { state.highAmerican = quote.american; }
+    if (better(state.lowAmerican, quote.american)) { state.lowAmerican = quote.american; }
     state.highPoint = maxPoint(state.highPoint, quote.point);
     state.lowPoint = minPoint(state.lowPoint, quote.point);
     changedLines.push({ quote, id, sideId, state });
   }
-  for (const quote of quotes) {currentPrices.set(lineIdOf(quote), { american: quote.american, point: quote.point });}
+  for (const quote of quotes) { currentPrices.set(lineIdOf(quote), { american: quote.american, point: quote.point }); }
 
   const recent = (recentMoves.get(sport) ?? []).filter((move) => now - move.at < SIGNAL_RETENTION_MS);
   recent.push(...moves);
@@ -199,7 +199,7 @@ export async function recordQuotes(sport: OddsSport, quotes: Array<RawQuote>, no
 }
 
 async function persist(lines: Array<{ quote: RawQuote; id: string; sideId: string; state: LineState }>, moves: Array<MoveEvent>, nowIso: string): Promise<void> {
-  if (!lines.length && !moves.length) {return;}
+  if (!lines.length && !moves.length) { return; }
   try {
     for (let offset = 0; offset < lines.length; offset += 1000) {
       const batch = lines.slice(offset, offset + 1000);
@@ -255,12 +255,12 @@ async function persist(lines: Array<{ quote: RawQuote; id: string; sideId: strin
 export function signalsFor(sport: OddsSport, sharpBook: string | null, now = Date.now()): (sideId: string) => SideSignals {
   const bySide = new Map<string, Array<MoveEvent>>();
   for (const move of recentMoves.get(sport) ?? []) {
-    if (now - move.at > STEAM_WINDOW_MS) {continue;}
+    if (now - move.at > STEAM_WINDOW_MS) { continue; }
     bySide.set(move.sideId, [...(bySide.get(move.sideId) ?? []), move]);
   }
   return (sideId: string) => {
     const moves = bySide.get(sideId) ?? [];
-    if (!moves.length) {return { steam: false, sharp: false, reverse: false, moves: 0, lastMoveAt: null };}
+    if (!moves.length) { return { steam: false, sharp: false, reverse: false, moves: 0, lastMoveAt: null }; }
     const up = new Set(moves.filter((move) => move.direction > 0).map((move) => move.book));
     const down = new Set(moves.filter((move) => move.direction < 0).map((move) => move.book));
     const dominant = up.size >= down.size ? up : down;
@@ -356,13 +356,13 @@ function rangeSignature(selection: Selection): string {
 /** Change-only snapshot of each selection's best and worst price, market average and fair value. */
 export async function recordSelectionRanges(sport: OddsSport, selections: Array<Selection>, now = Date.now()): Promise<number> {
   const changed = selections.filter((selection) => {
-    if (!selection.best) {return false;}
+    if (!selection.best) { return false; }
     const signature = rangeSignature(selection);
-    if (lastRange.get(selection.id) === signature) {return false;}
+    if (lastRange.get(selection.id) === signature) { return false; }
     lastRange.set(selection.id, signature);
     return true;
   });
-  if (!changed.length) {return 0;}
+  if (!changed.length) { return 0; }
   try {
     for (let index = 0; index < changed.length; index += 500) {
       const batch = changed.slice(index, index + 500);
@@ -381,7 +381,7 @@ export async function recordSelectionRanges(sport: OddsSport, selections: Array<
       );
     }
   } catch (error) {
-    for (const selection of changed) {lastRange.delete(selection.id);}
+    for (const selection of changed) { lastRange.delete(selection.id); }
     console.warn("Odds range history write failed", error instanceof Error ? error.message : error);
     return 0;
   }

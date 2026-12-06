@@ -11,7 +11,7 @@ const price = (point: number | null | undefined, odds: number | null | undefined
   `${point === null || point === undefined ? "" : total ? `${point} ` : `${signedPoint(point)} `}${american(odds)}`;
 
 function Move({ quote, total }: { quote: BookQuote; total: boolean }) {
-  if (quote.moveFromOpen === null || quote.moveFromOpen === 0) {return null;}
+  if (quote.moveFromOpen === null || quote.moveFromOpen === 0) { return null; }
   const pointMove = quote.open && quote.point !== null && quote.open.point !== null && quote.point !== quote.open.point;
   const up = quote.moveFromOpen > 0;
   // For spreads a higher number is worse for the side; for moneyline a higher implied probability means the market likes it more.
@@ -43,7 +43,7 @@ function MarketTable({ market, label }: { market: MarketView; label: string }) {
               <td className="px-3 py-2 font-medium text-[#d9e0dc]">{sides[0]?.books.find((quote) => quote.book === book)?.name ?? sides[1]?.books.find((quote) => quote.book === book)?.name ?? book}</td>
               {sides.map((side) => {
                 const quote = side.books.find((item) => item.book === book);
-                if (!quote) {return <td key={side.selectionId} className="px-3 py-2 text-muted">—</td>;}
+                if (!quote) { return <td key={side.selectionId} className="px-3 py-2 text-muted">—</td>; }
                 const best = side.best?.book === book;
                 return (
                   <td key={side.selectionId} className="px-3 py-2 align-top">
@@ -63,7 +63,7 @@ function MarketTable({ market, label }: { market: MarketView; label: string }) {
 }
 
 function EspnLines({ game, current, open, league }: { game: LiveGame; current: DkLine | null; open: DkLine | null; league: League }) {
-  if (!current && !open) {return <EmptyState>No lines posted for this game.</EmptyState>;}
+  if (!current && !open) { return <EmptyState>No lines posted for this game.</EmptyState>; }
   const rows: Array<[string, string, string, string, string]> = [
     ["Moneyline", `${game.away.abbr} ${american(open?.moneyline?.away)} / ${game.home.abbr} ${american(open?.moneyline?.home)}`, `${game.away.abbr} ${american(current?.moneyline?.away)} / ${game.home.abbr} ${american(current?.moneyline?.home)}`, "", ""],
     [SPREAD_LABEL[league], `${game.home.abbr} ${price(open?.spread?.home.line, open?.spread?.home.odds)}`, `${game.home.abbr} ${price(current?.spread?.home.line, current?.spread?.home.odds)}`, "", ""],

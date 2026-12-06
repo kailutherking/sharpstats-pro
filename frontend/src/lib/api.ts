@@ -47,13 +47,13 @@ function profileHeaders(init?: HeadersInit): Headers {
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = profileHeaders(init.headers);
   // oxlint-disable-next-line @nkzw/no-instanceof -- Detect the browser FormData class before setting a JSON header.
-  if (!(init.body instanceof FormData)) {headers.set("Content-Type", "application/json");}
+  if (!(init.body instanceof FormData)) { headers.set("Content-Type", "application/json"); }
   const response = await fetchApi(path, { ...init, headers });
   if (!response.ok) {
     const body = await response.json().catch(() => ({ error: "Request failed" })) as { error?: string };
     throw new Error(body.error ?? `Request failed (${response.status})`);
   }
-  if (response.status === 204) {return undefined as T;}
+  if (response.status === 204) { return undefined as T; }
   return response.json() as Promise<T>;
 }
 
@@ -61,14 +61,14 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 /** Opens a streaming response (Server-Sent Events over fetch, so the device header can be sent). */
 async function stream(path: string, signal: AbortSignal): Promise<ReadableStream<Uint8Array>> {
   const response = await fetch(`${API_URL}${path}`, { headers: profileHeaders({ Accept: "text/event-stream" }), signal });
-  if (!response.ok || !response.body) {throw new Error(`Stream failed (${response.status})`);}
+  if (!response.ok || !response.body) { throw new Error(`Stream failed (${response.status})`); }
   return response.body;
 }
 
 function query(params: Record<string, string | number | boolean | undefined | null>): string {
   const search = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) {
-    if (value === undefined || value === null || value === "" || value === false) {continue;}
+    if (value === undefined || value === null || value === "" || value === false) { continue; }
     search.set(key, String(value));
   }
   const text = search.toString();

@@ -21,7 +21,7 @@ async function fetchJson<T>(url: string): Promise<T> {
   } catch (error) {
     throw new StatsProviderError(`Live provider unreachable: ${error instanceof Error ? error.message : "network error"}`);
   }
-  if (!response.ok) {throw new StatsProviderError(`Live provider request failed (${response.status})`, response.status);}
+  if (!response.ok) { throw new StatsProviderError(`Live provider request failed (${response.status})`, response.status); }
   return response.json() as Promise<T>;
 }
 
@@ -110,16 +110,16 @@ const num = (value: unknown): number | null => toNumber(value);
 
 export function americanOf(value: unknown): number | null {
   const text = str(value);
-  if (!text) {return null;}
-  if (/^even$/i.test(text)) {return 100;}
+  if (!text) { return null; }
+  if (/^even$/i.test(text)) { return 100; }
   const parsed = Number(text.replace(/^[ou]/i, "").replace(/^\+/, ""));
   return Number.isFinite(parsed) && parsed !== 0 ? parsed : null;
 }
 
 export function lineOf(value: unknown): number | null {
   const text = str(value);
-  if (!text) {return null;}
-  if (/^pk$/i.test(text)) {return 0;}
+  if (!text) { return null; }
+  if (/^pk$/i.test(text)) { return 0; }
   const parsed = Number(text.replace(/^[ou]/i, "").replace(/^\+/, ""));
   return Number.isFinite(parsed) ? parsed : null;
 }
@@ -127,13 +127,13 @@ export function lineOf(value: unknown): number | null {
 export function statusOf(type: Json): LiveStatus {
   const name = str(type.name) ?? "";
   const state = str(type.state) ?? "";
-  if (name === "STATUS_HALFTIME") {return "halftime";}
-  if (name === "STATUS_END_PERIOD") {return "end_period";}
-  if (/POSTPONED|CANCELED|CANCELLED|SUSPENDED|FORFEIT/.test(name)) {return "postponed";}
-  if (/DELAY/.test(name)) {return "delayed";}
-  if (state === "pre") {return "pregame";}
-  if (state === "post" || type.completed === true) {return "final";}
-  if (state === "in") {return "live";}
+  if (name === "STATUS_HALFTIME") { return "halftime"; }
+  if (name === "STATUS_END_PERIOD") { return "end_period"; }
+  if (/POSTPONED|CANCELED|CANCELLED|SUSPENDED|FORFEIT/.test(name)) { return "postponed"; }
+  if (/DELAY/.test(name)) { return "delayed"; }
+  if (state === "pre") { return "pregame"; }
+  if (state === "post" || type.completed === true) { return "final"; }
+  if (state === "in") { return "live"; }
   return "pregame";
 }
 
@@ -146,15 +146,15 @@ function ordinal(value: number): string {
 }
 
 export function periodLabel(league: League, period: number, detail: string): string | null {
-  if (period <= 0) {return null;}
+  if (period <= 0) { return null; }
   if (league === "mlb") {
     const half = /^(top|bot|bottom|mid|middle|end)/i.exec(detail)?.[1]?.toLowerCase();
     const prefix = half === "top" ? "Top" : half === "bot" || half === "bottom" ? "Bot" : half === "mid" || half === "middle" ? "Mid" : half === "end" ? "End" : "";
     return `${prefix ? `${prefix} ` : ""}${ordinal(period)}`;
   }
   const regulation = league === "nhl" ? 3 : league === "ncaab" ? 2 : 4;
-  if (period <= regulation) {return league === "nhl" ? `P${period}` : league === "ncaab" ? `${period}H` : `Q${period}`;}
-  if (league === "nhl" && /shootout/i.test(detail)) {return "SO";}
+  if (period <= regulation) { return league === "nhl" ? `P${period}` : league === "ncaab" ? `${period}H` : `Q${period}`; }
+  if (league === "nhl" && /shootout/i.test(detail)) { return "SO"; }
   return period === regulation + 1 ? "OT" : `${period - regulation}OT`;
 }
 
@@ -162,7 +162,7 @@ function situationPlayer(value: unknown): SituationPlayer | null {
   const node = obj(value);
   const athlete = obj(node.athlete);
   const id = str(athlete.id) ?? str(node.playerId);
-  if (!id) {return null;}
+  if (!id) { return null; }
   return { id, name: str(athlete.displayName) ?? str(athlete.fullName) ?? "", summary: str(node.summary), headshot: str(athlete.headshot) ?? str(obj(athlete.headshot).href) };
 }
 
@@ -176,7 +176,7 @@ function emptySituation(): LiveSituation {
 /** Merges a scoreboard or summary `situation` node (fields differ by sport; missing ones stay null). */
 export function parseSituation(raw: unknown, base = emptySituation()): LiveSituation {
   const node = obj(raw);
-  if (!Object.keys(node).length) {return base;}
+  if (!Object.keys(node).length) { return base; }
   const lastPlay = obj(node.lastPlay);
   const down = num(node.down);
   return {
@@ -226,7 +226,7 @@ function teamOf(competitor: Json): LiveTeam {
 /** DraftKings lines on the scoreboard (`odds`) or summary (`pickcenter`) node. */
 export function parseEspnOdds(raw: unknown): { current: DkLine | null; open: DkLine | null } {
   const node = obj(raw);
-  if (!Object.keys(node).length) {return { current: null, open: null };}
+  if (!Object.keys(node).length) { return { current: null, open: null }; }
   const provider = str(obj(node.provider).name) ?? "DraftKings";
   const ml = obj(node.moneyline);
   const ps = obj(node.pointSpread);
@@ -266,7 +266,7 @@ export function normalizeEvent(league: League, event: Json): ProviderLiveGame | 
   const competitors = arr(competition.competitors).map(obj);
   const homeRaw = competitors.find((item) => item.homeAway === "home");
   const awayRaw = competitors.find((item) => item.homeAway === "away");
-  if (!homeRaw || !awayRaw) {return null;}
+  if (!homeRaw || !awayRaw) { return null; }
   const statusNode = obj(competition.status ?? event.status);
   const type = obj(statusNode.type);
   const status = statusOf(type);
@@ -281,7 +281,7 @@ export function normalizeEvent(league: League, event: Json): ProviderLiveGame | 
   const situation = parseSituation(competition.situation);
   if (!situation.possessionTeamId) {
     const holder = competitors.find((item) => item.possession === true);
-    if (holder) {situation.possessionTeamId = str(obj(holder.team).id) ?? str(holder.id);}
+    if (holder) { situation.possessionTeamId = str(obj(holder.team).id) ?? str(holder.id); }
   }
   const probability = obj(obj(obj(competition.situation).lastPlay).probability);
   const oddsNode = arr(competition.odds)[0];
@@ -339,11 +339,11 @@ export async function fetchLiveScoreboard(league: League): Promise<Array<Provide
   const games = new Map<string, ProviderLiveGame>();
   for (const event of arr(yesterday.events).map(obj)) {
     const game = normalizeEvent(league, event);
-    if (game && isInProgress(game.status)) {games.set(game.id, game);}
+    if (game && isInProgress(game.status)) { games.set(game.id, game); }
   }
   for (const event of arr(today.events).map(obj)) {
     const game = normalizeEvent(league, event);
-    if (game) {games.set(game.id, game);}
+    if (game) { games.set(game.id, game); }
   }
   return [...games.values()];
 }
@@ -420,7 +420,7 @@ function parseBox(league: League, raw: unknown): Array<BoxTeam> {
       const players = arr(group.athletes).map(obj).map((row): BoxPlayer | null => {
         const athlete = obj(row.athlete);
         const id = str(athlete.id);
-        if (!id) {return null;}
+        if (!id) { return null; }
         const stats = arr(row.stats).map((value) => str(value) ?? "");
         const position = obj(athlete.position);
         return {
@@ -456,14 +456,14 @@ function parseTeamStats(raw: unknown, homeId: string): Array<TeamStatLine> {
   const teams = arr(obj(raw).teams).map(obj);
   const home = teams.find((team) => str(obj(team.team).id) === homeId) ?? teams[1];
   const away = teams.find((team) => team !== home) ?? teams[0];
-  if (!home || !away) {return [];}
+  if (!home || !away) { return []; }
   const flatten = (team: Json) => {
     const map = new Map<string, string>();
     for (const stat of arr(team.statistics).map(obj)) {
       const nested = arr(stat.stats);
       if (nested.length) {
         // MLB nests batting/pitching groups.
-        for (const inner of nested.map(obj)) {map.set(`${str(stat.name)}.${str(inner.name)}`, str(inner.displayValue) ?? "");}
+        for (const inner of nested.map(obj)) { map.set(`${str(stat.name)}.${str(inner.name)}`, str(inner.displayValue) ?? ""); }
       } else {
         map.set((str(stat.name) ?? "").replaceAll('-', "_"), str(stat.displayValue) ?? "");
       }
@@ -484,7 +484,7 @@ function parseLeaders(raw: unknown): Array<LeaderLine> {
       const top = obj(arr(category.leaders)[0]);
       const athlete = obj(top.athlete);
       const playerId = str(athlete.id);
-      if (!playerId) {return [];}
+      if (!playerId) { return []; }
       return [{ category: str(category.name) ?? "", label: str(category.displayName) ?? "", teamId, playerId, name: str(athlete.displayName) ?? "", headshot: str(obj(athlete.headshot).href), value: str(top.displayValue) ?? "" }];
     });
   });
@@ -505,7 +505,7 @@ function parsePlays(raw: unknown): Array<PlayText> {
 /** NBA/NFL timeouts and team fouls from the summary `situation` node, when ESPN publishes it. */
 function applyTeamSituation(game: ProviderLiveGame, raw: unknown): void {
   const node = obj(raw);
-  if (!Object.keys(node).length) {return;}
+  if (!Object.keys(node).length) { return; }
   game.situation = parseSituation(node, game.situation);
   const fouls = (side: unknown) => obj(side);
   game.home.timeouts = num(node.homeTimeouts) ?? game.home.timeouts;
@@ -523,7 +523,7 @@ export async function fetchGameDetail(league: League, eventId: string): Promise<
   const payload = await fetchJson<Json>(`${SITE_API}/apis/site/v2/sports/${PATHS[league]}/summary?event=${encodeURIComponent(eventId)}`);
   const header = obj(payload.header);
   const game = normalizeEvent(league, { ...header, id: header.id ?? eventId });
-  if (!game) {throw new StatsProviderError("Game not found", 404);}
+  if (!game) { throw new StatsProviderError("Game not found", 404); }
   applyTeamSituation(game, payload.situation);
   const box = parseBox(league, payload.boxscore);
   const teamStats = parseTeamStats(payload.boxscore, game.home.id);
@@ -538,12 +538,12 @@ export async function fetchGameDetail(league: League, eventId: string): Promise<
   if (league === "nhl") {
     game.situation.penalties = plays.filter((play) => /penalty/i.test(play.type ?? "") && play.period === game.period).slice(0, 4).map((play) => `${play.clock ? `${play.clock} · ` : ""}${play.text}`);
   }
-  if (!game.situation.lastPlay && plays[0]) {game.situation.lastPlay = plays[0].text;}
+  if (!game.situation.lastPlay && plays[0]) { game.situation.lastPlay = plays[0].text; }
   const winProbability = arr(payload.winprobability).map(obj).map((point) => ({ home: num(point.homeWinPercentage) ?? 0.5, playId: str(point.playId) ?? "" }));
   const lastProbability = winProbability.at(-1);
-  if (lastProbability) {game.homeWinProbability = lastProbability.home;}
+  if (lastProbability) { game.homeWinProbability = lastProbability.home; }
   const pickcenter = parseEspnOdds(arr(payload.pickcenter)[0]);
-  if (pickcenter.current) {game.espnOdds = pickcenter;}
+  if (pickcenter.current) { game.espnOdds = pickcenter; }
   return { game, teamStats, box, leaders: parseLeaders(payload.leaders), plays: plays.slice(0, 12), winProbability, pickcenter };
 }
 

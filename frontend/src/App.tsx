@@ -67,7 +67,7 @@ const LEGACY_PAGES: Record<string, Page> = {
 };
 function pageFromLocation(): Page {
   const hash = decodeURIComponent(window.location.hash.slice(1));
-  if (hash && LEGACY_PAGES[hash]) {return LEGACY_PAGES[hash];}
+  if (hash && LEGACY_PAGES[hash]) { return LEGACY_PAGES[hash]; }
   const path = window.location.pathname.replace(/\/+$/, "") || "/";
   return navigation.find((item) => PAGE_PATHS[item.name] === path)?.name ?? LEGACY_PAGES[path] ?? "Overview";
 }
@@ -114,11 +114,11 @@ function App() {
   useEffect(() => {
     const path = PAGE_PATHS[page];
     const current = window.location.pathname.replace(/\/+$/, "") || "/";
-    if (current === path && !window.location.hash) {return;}
+    if (current === path && !window.location.hash) { return; }
     // "/", unknown paths and old hash links are rewritten in place; real navigation adds a history entry.
     const known = Object.values(PAGE_PATHS).includes(current) && !window.location.hash;
-    if (known) {window.history.pushState(null, "", path);}
-    else {window.history.replaceState(null, "", path);}
+    if (known) { window.history.pushState(null, "", path); }
+    else { window.history.replaceState(null, "", path); }
     document.title = page === "Overview" ? "SharpStats" : `${page} · SharpStats`;
   }, [page]);
   useEffect(() => {
@@ -134,15 +134,15 @@ function App() {
     const onKey = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
-        if (searchRef.current?.offsetParent) {searchRef.current.focus();}
-        else {setPage("Make A Bet");}
+        if (searchRef.current?.offsetParent) { searchRef.current.focus(); }
+        else { setPage("Make A Bet"); }
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
   useEffect(() => {
-    if (!navPage) {return;}
+    if (!navPage) { return; }
     setPage(LEGACY_PAGES[navPage] ?? navPage as Page);
     setMenuOpen(false);
     consumePage();
@@ -152,9 +152,9 @@ function App() {
   /** Routes notification and feed links to the right page (and game, profile or post). */
   const navigate = useCallback((link: NotificationLink) => {
     const target = LEGACY_PAGES[link.page ?? ""] ?? (link.page ?? "Overview") as Page;
-    if (target === "Community") {go("Community", { community: { handle: link.handle, postId: link.postId } });}
-    else if ((target === "Stats" || target === "Live games") && link.league && link.gameId) {go("Live games", { live: { league: link.league as League, gameId: link.gameId } });}
-    else {go(target);}
+    if (target === "Community") { go("Community", { community: { handle: link.handle, postId: link.postId } }); }
+    else if ((target === "Stats" || target === "Live games") && link.league && link.gameId) { go("Live games", { live: { league: link.league as League, gameId: link.gameId } }); }
+    else { go(target); }
   }, [go]);
   /** Tailing copies a shared simulated pick onto your bet slip; the server re-prices it before you confirm. */
   const tail = useCallback((post: PostView) => {
@@ -165,7 +165,7 @@ function App() {
   const clearSlip = useBetSlip((state) => state.clear);
   /** Reset Bankroll: $500, no wagers, ledger or rewards. Favorites and preferences stay. */
   async function resetBankroll() {
-    if (!window.confirm("Reset your bankroll to $500? This deletes your bets (open ones included), bankroll history and research credits. Your research level, streak, badges, favorites and preferences stay.")) {return;}
+    if (!window.confirm("Reset your bankroll to $500? This deletes your bets (open ones included), bankroll history and research credits. Your research level, streak, badges, favorites and preferences stay.")) { return; }
     try {
       await api.resetBankroll();
       clearSlip();
@@ -175,7 +175,7 @@ function App() {
   }
   /** Reset Application Data: delete this browser's profile on the server and every local preference. */
   async function resetApplication() {
-    if (!window.confirm("Reset all SharpStats data in this browser? Your Research Bankroll, bets, research log, level and badges, favorites, community profile and preferences are deleted and a new $500 profile starts.")) {return;}
+    if (!window.confirm("Reset all SharpStats data in this browser? Your Research Bankroll, bets, research log, level and badges, favorites, community profile and preferences are deleted and a new $500 profile starts.")) { return; }
     await api.deleteProfile().catch(() => undefined);
     clearLocalData();
     queryClient.clear();
@@ -207,7 +207,7 @@ function App() {
       <header className="sticky top-0 z-20 flex h-[68px] items-center justify-between border-b border-line bg-[#0b0f12]/90 px-4 backdrop-blur-xl sm:px-7 lg:px-9">
         <div className="flex items-center gap-3"><button type="button" onClick={() => setMenuOpen(true)} className="text-muted lg:hidden" aria-label="Open menu"><Menu size={20} /></button><div className="hidden items-center gap-2 text-xs text-muted sm:flex"><span>{section === "RESEARCH" ? "Research" : section === "TOOLS" ? "Tools" : "Workspace"}</span><span className="text-[#4d595e]">/</span><span className="font-medium text-white">{page}</span></div><h1 className="font-display text-sm font-bold sm:hidden">{page}</h1></div>
         <div className="flex items-center gap-2 sm:gap-3">
-          <div className="relative hidden w-52 md:block"><Search className="absolute left-3 top-2.5 text-muted" size={15} /><input ref={searchRef} value={search} onChange={(e) => { setSearch(e.target.value); if (e.target.value && page !== "Make A Bet") {setPage("Make A Bet");} }} placeholder="Search your bets..." aria-label="Search your bets" className="w-full rounded-lg border border-line bg-[#11171b] py-2 pl-9 pr-12 text-xs outline-none focus:border-[#536048]" /><kbd className="absolute right-2 top-2 rounded border border-line px-1 text-[9px] text-muted">⌘ K</kbd></div>
+          <div className="relative hidden w-52 md:block"><Search className="absolute left-3 top-2.5 text-muted" size={15} /><input ref={searchRef} value={search} onChange={(e) => { setSearch(e.target.value); if (e.target.value && page !== "Make A Bet") { setPage("Make A Bet"); } }} placeholder="Search your bets..." aria-label="Search your bets" className="w-full rounded-lg border border-line bg-[#11171b] py-2 pl-9 pr-12 text-xs outline-none focus:border-[#536048]" /><kbd className="absolute right-2 top-2 rounded border border-line px-1 text-[9px] text-muted">⌘ K</kbd></div>
           <button type="button" onClick={() => setDark(!dark)} className="rounded-lg p-2 text-muted hover:bg-white/5 hover:text-white" aria-label="Toggle theme">{dark ? <Sun size={17} /> : <Moon size={17} />}</button>
           <NotificationCenter onNavigate={navigate} />
           <ProfileMenu initial={(displayName || "S").slice(0, 1).toUpperCase()} label={meQuery.data ? `@${meQuery.data.handle}` : displayName} dark={dark} onTheme={() => setDark(!dark)} onGo={open} onCommunity={() => go("Community", { community: { tab: "profile" } })} onResetBankroll={() => void resetBankroll()} onResetAll={() => void resetApplication()} />
@@ -272,7 +272,7 @@ function Overview({ name, summary, bets, rewards, growth, onGo, onTail, onProfil
   const unit = Number(summary?.bankroll.unit_size ?? 10) || 10;
   const curve = useMemo(() => {
     const rows = [...(ledger.data?.transactions ?? [])].reverse();
-    if (!rows.length) {return [];}
+    if (!rows.length) { return []; }
     const start = { label: "Start", value: ledger.data?.bankroll.startingBankroll ?? 500 };
     return [start, ...rows.map((row) => ({ label: new Date(row.createdAt).toLocaleDateString(undefined, { month: "short", day: "numeric" }), value: row.balanceAfter }))];
   }, [ledger.data]);
@@ -389,7 +389,7 @@ function BankrollPage({ summary, refresh }: { summary: Summary | null; refresh: 
   const rewards = useRewards();
   const balance = rewards.data?.bankroll;
   // The summary can arrive after this page mounts; show the saved unit (not a placeholder) until the user edits.
-  useEffect(() => { if (!edited && summary) {setUnit(String(summary.bankroll.unit_size));} }, [summary, edited]);
+  useEffect(() => { if (!edited && summary) { setUnit(String(summary.bankroll.unit_size)); } }, [summary, edited]);
   async function save() {
     try { await api.saveBankroll({ unit_size: unit }); setEdited(false); setMessage("Unit size saved."); await refresh(); }
     catch (error) { setMessage(error instanceof Error ? error.message : "Could not save unit size"); }
@@ -423,7 +423,7 @@ const HELP_TOPICS: Array<{ page: Page; title: string; body: string }> = [
 
 function HelpCenter({ onClose, onGo }: { onClose: () => void; onGo: (page: Page) => void }) {
   useEffect(() => {
-    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") {onClose();} };
+    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") { onClose(); } };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
@@ -445,10 +445,10 @@ function ProfileMenu({ initial, label, dark, onTheme, onGo, onCommunity, onReset
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (!open) {return;}
+    if (!open) { return; }
     const close = (event: MouseEvent | KeyboardEvent) => {
       // oxlint-disable-next-line @nkzw/no-instanceof -- Distinguish keyboard and pointer events in the menu close handler.
-      if (event instanceof KeyboardEvent ? event.key === "Escape" : !ref.current?.contains(event.target as Node)) {setOpen(false);}
+      if (event instanceof KeyboardEvent ? event.key === "Escape" : !ref.current?.contains(event.target as Node)) { setOpen(false); }
     };
     window.addEventListener("mousedown", close);
     window.addEventListener("keydown", close);
@@ -518,7 +518,7 @@ function SettingsPage({ user, onUpdated, onResetBankroll, onResetAll }: { user: 
   const [books, setBooks] = useState<Array<{ id: number; name: string; favorite: boolean }>>([]);
   const [message, setMessage] = useState("");
   // The profile can load after this page opens.
-  useEffect(() => { if (user) {setName((current) => current || user.username);} }, [user]);
+  useEffect(() => { if (user) { setName((current) => current || user.username); } }, [user]);
   useEffect(() => { api.sportsbooks().then((data) => setBooks(data.sportsbooks)).catch((error: unknown) => setMessage(error instanceof Error ? error.message : "Could not load sportsbooks")); }, []);
   async function saveName() {
     try { const result = await api.saveProfile(name); onUpdated(result.user); setMessage("Display name saved."); }

@@ -57,18 +57,18 @@ router.get("/odds/scan", rateLimit({
   const arbitrage: Array<{ event: string; market: string; point: number | null; overround: number; legs: Array<{ outcome: string; sportsbook: string; odds: number; stakeFraction: number }> }> = [];
   for (const group of markets.values()) {
     const books = new Map<string, Array<NormalizedOdds>>();
-    for (const line of group) {books.set(line.sportsbook, [...(books.get(line.sportsbook) ?? []), line]);}
+    for (const line of group) { books.set(line.sportsbook, [...(books.get(line.sportsbook) ?? []), line]); }
     const expectedOutcomes = new Set(group.map((line) => line.outcome));
     const outcomeProbabilities = new Map<string, Array<number>>();
     for (const bookLines of books.values()) {
       const bestByOutcome = new Map<string, NormalizedOdds>();
       for (const line of bookLines) {
         const current = bestByOutcome.get(line.outcome);
-        if (!current || line.decimalOdds > current.decimalOdds) {bestByOutcome.set(line.outcome, line);}
+        if (!current || line.decimalOdds > current.decimalOdds) { bestByOutcome.set(line.outcome, line); }
       }
       const complete = [...bestByOutcome.values()];
       const impliedTotal = complete.reduce((sum, line) => sum + 1 / line.decimalOdds, 0);
-      if (complete.length !== expectedOutcomes.size || !impliedTotal) {continue;}
+      if (complete.length !== expectedOutcomes.size || !impliedTotal) { continue; }
       for (const line of complete) {
         outcomeProbabilities.set(line.outcome, [
           ...(outcomeProbabilities.get(line.outcome) ?? []),
@@ -88,7 +88,7 @@ router.get("/odds/scan", rateLimit({
     const bestByOutcome = new Map<string, NormalizedOdds>();
     for (const line of group) {
       const current = bestByOutcome.get(line.outcome);
-      if (!current || line.decimalOdds > current.decimalOdds) {bestByOutcome.set(line.outcome, line);}
+      if (!current || line.decimalOdds > current.decimalOdds) { bestByOutcome.set(line.outcome, line); }
     }
     const legs = [...bestByOutcome.values()];
     const overround = legs.length > 1 ? legs.reduce((sum, line) => sum + 1 / line.decimalOdds, 0) : 1;
@@ -122,7 +122,7 @@ router.get("/odds/scan", rateLimit({
   for (const line of quotes) {
     const key = `${line.eventId}|${line.market}|${Math.abs(line.point ?? 0)}|${line.outcome}`;
     const current = bestBySelection.get(key);
-    if (!current || line.decimalOdds > current.decimalOdds) {bestBySelection.set(key, line);}
+    if (!current || line.decimalOdds > current.decimalOdds) { bestBySelection.set(key, line); }
   }
   const lines = [...bestBySelection.values()];
   if (rawLines.length) {

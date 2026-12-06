@@ -75,8 +75,8 @@ export function NcaaFutures() {
   const [marketId, setMarketId] = useState("");
   const [all, setAll] = useState(false);
   const market = markets.find((item) => item.id === marketId) ?? markets[0];
-  if (futures.isLoading) {return <div className={`${card} p-6 text-xs text-muted`}>Loading futures…</div>;}
-  if (!market) {return <div className={`${card} p-6 text-xs text-muted`}>{futures.error instanceof Error ? futures.error.message : "No NCAA futures are posted right now."}</div>;}
+  if (futures.isLoading) { return <div className={`${card} p-6 text-xs text-muted`}>Loading futures…</div>; }
+  if (!market) { return <div className={`${card} p-6 text-xs text-muted`}>{futures.error instanceof Error ? futures.error.message : "No NCAA futures are posted right now."}</div>; }
   const outcomes = all ? market.outcomes : market.outcomes.slice(0, 16);
   return <div className={card}>
     <div className="flex flex-wrap items-center justify-between gap-3 px-5 pb-3 pt-4">

@@ -25,7 +25,7 @@ describe("HTTP API", () => {
   });
 
   it("has no sign-in routes", async () => {
-    for (const path of ["/api/auth/login", "/api/auth/register", "/api/auth/refresh", "/api/auth/logout"]) {await request(app).post(path).send({}).expect(404);}
+    for (const path of ["/api/auth/login", "/api/auth/register", "/api/auth/refresh", "/api/auth/logout"]) { await request(app).post(path).send({}).expect(404); }
     await request(app).get("/api/auth/me").expect(404);
   });
 
@@ -58,7 +58,7 @@ describe("HTTP API", () => {
     try {
       // API_RATE_LIMIT requests per minute per client (1200 by default): one client hits the limit, another is unaffected.
       process.env.API_RATE_LIMIT = "40";
-      for (let i = 0; i < 40; i += 1) {await request(app).get("/api/bets").set("X-Forwarded-For", "203.0.113.7");}
+      for (let i = 0; i < 40; i += 1) { await request(app).get("/api/bets").set("X-Forwarded-For", "203.0.113.7"); }
       await request(app).get("/api/bets").set("X-Forwarded-For", "203.0.113.7").expect(429);
       const other = await request(app).get("/api/bets").set("X-Forwarded-For", "198.51.100.9");
       expect(other.status).toBe(400);

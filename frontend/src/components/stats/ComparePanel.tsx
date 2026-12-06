@@ -13,7 +13,7 @@ interface Row { key: string; label: string; short: string; format: StatFormat; d
 
 function best(row: Row): number | null {
   const values = row.values.filter((value): value is number => value !== null);
-  if (values.length < 2) {return null;}
+  if (values.length < 2) { return null; }
   return row.direction === "asc" ? Math.min(...values) : Math.max(...values);
 }
 

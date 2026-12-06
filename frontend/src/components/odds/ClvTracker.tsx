@@ -8,8 +8,8 @@ function decimalToAmerican(decimal: number): number {
 
 /** Closing line value for the user's bets: settled CLV vs the closing price, and live CLV vs today's fair price. */
 export function ClvTracker({ data, loading }: { data: ClvData | undefined; loading: boolean }) {
-  if (loading && !data) {return <LoadingBlock label="Calculating closing line value…" />;}
-  if (!data) {return <Panel><EmptyState>CLV data is unavailable.</EmptyState></Panel>;}
+  if (loading && !data) { return <LoadingBlock label="Calculating closing line value…" />; }
+  if (!data) { return <Panel><EmptyState>CLV data is unavailable.</EmptyState></Panel>; }
   const { summary } = data;
   return (
     <div className="space-y-4">

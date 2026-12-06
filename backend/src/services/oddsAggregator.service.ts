@@ -144,13 +144,13 @@ export function sideMarketMove(selection: Pick<Selection, "type" | "selection" |
     .map((price) => {
       let pointEffect = 0;
       if (price.open!.point !== null && price.point !== null) {
-        if (selection.type === "spread") {pointEffect = price.open!.point - price.point;}
-        else if (/^over$/i.test(selection.selection)) {pointEffect = price.point - price.open!.point;}
-        else if (/^under$/i.test(selection.selection)) {pointEffect = price.open!.point - price.point;}
+        if (selection.type === "spread") { pointEffect = price.open!.point - price.point; }
+        else if (/^over$/i.test(selection.selection)) { pointEffect = price.point - price.open!.point; }
+        else if (/^under$/i.test(selection.selection)) { pointEffect = price.open!.point - price.point; }
       }
       return price.probabilityMove! + pointEffect * POINT_WEIGHT;
     });
-  if (!moves.length) {return null;}
+  if (!moves.length) { return null; }
   return { move: moves.reduce((sum, value) => sum + value, 0) / moves.length, books: moves.length, toward: moves.filter((value) => value > 0).length };
 }
 
@@ -160,30 +160,30 @@ export function sideMarketMove(selection: Pick<Selection, "type" | "selection" |
  * bias; a meaningful move toward the other side, backed by most books with history, is flagged.
  */
 export function reverseLineSide(sides: Array<Pick<Selection, "id" | "type" | "category" | "selection" | "point" | "books">>): string | null {
-  if (sides.length !== 2) {return null;}
+  if (sides.length !== 2) { return null; }
   const [a, b] = sides as [typeof sides[0], typeof sides[0]];
-  if (a.category !== "game" && a.category !== "period") {return null;}
+  if (a.category !== "game" && a.category !== "period") { return null; }
   let unpopular: typeof a | undefined;
-  if (a.type === "total") {unpopular = sides.find((side) => /^under$/i.test(side.selection));}
+  if (a.type === "total") { unpopular = sides.find((side) => /^under$/i.test(side.selection)); }
   else if (a.type === "spread") {
     const openPoint = (side: typeof a) => side.books.find((price) => price.atLine && (price.open?.point ?? null) !== null)?.open?.point ?? side.point;
     const pa = openPoint(a);
     const pb = openPoint(b);
-    if (pa !== null && pb !== null && pa !== pb) {unpopular = pa > pb ? a : b;}
+    if (pa !== null && pb !== null && pa !== pb) { unpopular = pa > pb ? a : b; }
   } else if (a.type === "moneyline") {
     const openImplied = (side: typeof a) => average(side.books.filter((price) => price.priced && price.open).map((price) => 1 / americanToDecimal(price.open!.american)));
     const ia = openImplied(a);
     const ib = openImplied(b);
-    if (ia !== null && ib !== null && Math.abs(ia - ib) > 0.02) {unpopular = ia < ib ? a : b;}
+    if (ia !== null && ib !== null && Math.abs(ia - ib) > 0.02) { unpopular = ia < ib ? a : b; }
   }
-  if (!unpopular) {return null;}
+  if (!unpopular) { return null; }
   const move = sideMarketMove(unpopular);
-  if (!move || move.move < RLM_MIN_MOVE) {return null;}
+  if (!move || move.move < RLM_MIN_MOVE) { return null; }
   return move.toward >= Math.min(2, move.books) && move.toward * 2 > move.books ? unpopular.id : null;
 }
 
 export function signedPoint(point: number): string {
-  if (point === 0) {return "PK";}
+  if (point === 0) { return "PK"; }
   return point > 0 ? `+${point}` : String(point);
 }
 
@@ -198,14 +198,14 @@ export function lineId(quote: RawQuote, category: MarketDef["category"] | undefi
 
 /** The line from a common perspective so both sides of a market can be paired: home team for spreads. */
 function pairPoint(quote: RawQuote, game: OddsGame | undefined, type: MarketDef["type"]): number | null {
-  if (quote.point === null) {return null;}
-  if (type === "spread") {return quote.selection === game?.homeTeam ? quote.point : -quote.point;}
+  if (quote.point === null) { return null; }
+  if (type === "spread") { return quote.selection === game?.homeTeam ? quote.point : -quote.point; }
   return quote.point;
 }
 
 function sidePoint(pair: number | null, selection: string, game: OddsGame | undefined, type: MarketDef["type"]): number | null {
-  if (pair === null) {return null;}
-  if (type === "spread") {return selection === game?.homeTeam ? pair : -pair;}
+  if (pair === null) { return null; }
+  if (type === "spread") { return selection === game?.homeTeam ? pair : -pair; }
   return pair;
 }
 
@@ -231,7 +231,7 @@ function modal(values: Array<number | null>): number | null {
   }
   let best: { value: number | null; count: number } | null = null;
   for (const entry of counts.values()) {
-    if (!best || entry.count > best.count || (entry.count === best.count && Math.abs(entry.value ?? 0) < Math.abs(best.value ?? 0))) {best = entry;}
+    if (!best || entry.count > best.count || (entry.count === best.count && Math.abs(entry.value ?? 0) < Math.abs(best.value ?? 0))) { best = entry; }
   }
   return best?.value ?? null;
 }
@@ -270,22 +270,22 @@ export function aggregate(input: AggregateInput): { selections: Array<Selection>
     // No-vig per book that prices every side at the main line.
     const byBook = new Map<string, Map<string, RawQuote>>();
     for (const quote of priced) {
-      if (!atLine(quote)) {continue;}
+      if (!atLine(quote)) { continue; }
       const book = byBook.get(quote.book) ?? new Map<string, RawQuote>();
       const existing = book.get(quote.selection);
-      if (!existing || quote.decimal > existing.decimal) {book.set(quote.selection, quote);}
+      if (!existing || quote.decimal > existing.decimal) { book.set(quote.selection, quote); }
       byBook.set(quote.book, book);
     }
     const fairBySide = new Map<string, Array<number>>();
     let sharpFair: Map<string, number> | null = null;
     if (sides.length >= 2) {
       for (const [book, sideQuotes] of byBook) {
-        if (sideQuotes.size !== sides.length) {continue;}
+        if (sideQuotes.size !== sides.length) { continue; }
         const ordered = sides.map((side) => sideQuotes.get(side)!);
         const fair = removeVig(ordered.map((quote) => quote.decimal));
-        if (!fair) {continue;}
-        if (book === input.sharpBook) {sharpFair = new Map(sides.map((side, index) => [side, fair[index]]));}
-        else {sides.forEach((side, index) => fairBySide.set(side, [...(fairBySide.get(side) ?? []), fair[index]]));}
+        if (!fair) { continue; }
+        if (book === input.sharpBook) { sharpFair = new Map(sides.map((side, index) => [side, fair[index]])); }
+        else { sides.forEach((side, index) => fairBySide.set(side, [...(fairBySide.get(side) ?? []), fair[index]])); }
       }
     }
     const consensusBooks = Math.max(0, ...[...fairBySide.values()].map((values) => values.length));
@@ -342,7 +342,7 @@ export function aggregate(input: AggregateInput): { selections: Array<Selection>
       const comparable = books.filter((price) => price.priced && price.atLine && bookByKey(price.book)?.kind !== "reference");
       const bestPrice = comparable.reduce<BookPrice | null>((best, price) => !best || price.decimal > best.decimal ? price : best, null);
       const worstPrice = comparable.length > 1 ? comparable.reduce<BookPrice | null>((worst, price) => !worst || price.decimal < worst.decimal ? price : worst, null) : null;
-      if (bestPrice) {for (const price of comparable) { price.isBest = price.decimal === bestPrice.decimal; }}
+      if (bestPrice) { for (const price of comparable) { price.isBest = price.decimal === bestPrice.decimal; } }
       const averageImplied = average(comparable.map((price) => price.implied));
       const bestEv = bestPrice?.ev ?? null;
       const latest = sideQuotes.reduce((latestAt, quote) => {
@@ -393,7 +393,7 @@ export function aggregate(input: AggregateInput): { selections: Array<Selection>
     }
 
     const reverseId = game?.status === "live" ? null : reverseLineSide(sideSelections);
-    if (reverseId) {for (const selection of sideSelections) { if (selection.id === reverseId) { selection.signals = { ...selection.signals, reverse: true }; } }}
+    if (reverseId) { for (const selection of sideSelections) { if (selection.id === reverseId) { selection.signals = { ...selection.signals, reverse: true }; } } }
 
     // Arbitrage: the best price on every side at the main line, across different priced books.
     if (sides.length >= 2 && sideSelections.every((selection) => selection.best)) {
@@ -401,7 +401,7 @@ export function aggregate(input: AggregateInput): { selections: Array<Selection>
       const totalImplied = legs.reduce((sum, leg) => sum + 1 / leg.best.decimal, 0);
       if (totalImplied < 1 && new Set(legs.map((leg) => leg.best.book)).size > 1) {
         const profitPct = 1 / totalImplied - 1;
-        for (const selection of sideSelections) {selection.arbitrage = profitPct;}
+        for (const selection of sideSelections) { selection.arbitrage = profitPct; }
         const legUpdates = legs.map((leg) => leg.selection.books.find((price) => price.book === leg.best.book)?.lastChangeAt
           ?? leg.selection.books.find((price) => price.book === leg.best.book)?.lastSeenAt ?? new Date(now).toISOString());
         arbitrage.push({

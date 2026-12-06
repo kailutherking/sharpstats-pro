@@ -49,8 +49,8 @@ export const canonicalTeam = (name: string) => teamTokens(name).join("");
 export function teamSimilarity(a: string, b: string): number {
   const left = teamTokens(a);
   const right = teamTokens(b);
-  if (!left.length || !right.length) {return 0;}
-  if (left.join("") === right.join("")) {return 1;}
+  if (!left.length || !right.length) { return 0; }
+  if (left.join("") === right.join("")) { return 1; }
   const shared = left.filter((token) => right.includes(token)).length;
   return shared / new Set([...left, ...right]).size;
 }
@@ -59,9 +59,9 @@ const sum = (values: Array<number | null>): number | null => values.length && va
 
 /** Score for the part of the game a market covers. Null when the provider did not publish period scores. */
 export function periodScore(sport: string, period: string, score: FinalScore): { home: number; away: number } | null {
-  if (period === "game") {return { home: score.home, away: score.away };}
+  if (period === "game") { return { home: score.home, away: score.away }; }
   const slice = (from: number, to?: number) => {
-    if (score.homeLines.length <= from) {return null;}
+    if (score.homeLines.length <= from) { return null; }
     const home = sum(score.homeLines.slice(from, to));
     const away = sum(score.awayLines.slice(from, to));
     return home === null || away === null ? null : { home, away };
@@ -80,38 +80,38 @@ export function periodScore(sport: string, period: string, score: FinalScore): {
 
 function sideOf(leg: GradableLeg, name: string): "home" | "away" | null {
   const wanted = canonicalTeam(name);
-  if (!wanted) {return null;}
-  if (wanted === canonicalTeam(leg.homeTeam)) {return "home";}
-  if (wanted === canonicalTeam(leg.awayTeam)) {return "away";}
+  if (!wanted) { return null; }
+  if (wanted === canonicalTeam(leg.homeTeam)) { return "home"; }
+  if (wanted === canonicalTeam(leg.awayTeam)) { return "away"; }
   return null;
 }
 
 /** Moneyline, spread, total and team-total legs. Returns null when the score needed is not available. */
 export function gradeGameLeg(leg: GradableLeg, score: FinalScore): LegGrade | null {
   const scope = periodScore(leg.sport, leg.period, score);
-  if (!scope) {return null;}
+  if (!scope) { return null; }
   const text = `${scope.away}-${scope.home}`;
   if (leg.marketType === "moneyline") {
     const side = sideOf(leg, leg.selection);
-    if (!side) {return /^(draw|tie)$/i.test(leg.selection) ? { status: scope.home === scope.away ? "won" : "lost", value: null, note: text } : null;}
+    if (!side) { return /^(draw|tie)$/i.test(leg.selection) ? { status: scope.home === scope.away ? "won" : "lost", value: null, note: text } : null; }
     const mine = scope[side];
     const theirs = scope[side === "home" ? "away" : "home"];
     return { status: mine === theirs ? "push" : mine > theirs ? "won" : "lost", value: mine - theirs, note: text };
   }
   if (leg.marketType === "spread") {
     const side = sideOf(leg, leg.selection);
-    if (!side || leg.point === null) {return null;}
+    if (!side || leg.point === null) { return null; }
     const margin = scope[side] - scope[side === "home" ? "away" : "home"] + leg.point;
     return { status: margin === 0 ? "push" : margin > 0 ? "won" : "lost", value: margin - leg.point, note: text };
   }
   if (leg.marketType === "total" || leg.marketType === "team_total") {
-    if (leg.point === null) {return null;}
+    if (leg.point === null) { return null; }
     const over = /^over/i.test(leg.selection);
-    if (!over && !/^under/i.test(leg.selection)) {return null;}
+    if (!over && !/^under/i.test(leg.selection)) { return null; }
     let total = scope.home + scope.away;
     if (leg.marketType === "team_total") {
       const side = sideOf(leg, leg.participant);
-      if (!side) {return null;}
+      if (!side) { return null; }
       total = scope[side];
     }
     return { status: total === leg.point ? "push" : (total > leg.point) === over ? "won" : "lost", value: total, note: text };
@@ -147,22 +147,22 @@ export const BASKETBALL_PROP_STATS: Record<string, (box: Box) => number | null> 
 
 /** A prop is void when the player does not take part; otherwise Over/Under (or Yes/No) against the stat. */
 export function gradePropLeg(leg: Pick<GradableLeg, "marketType" | "selection" | "point">, value: number | null, played: boolean): LegGrade | null {
-  if (!played) {return { status: "void", value: null, note: "Player did not play" };}
-  if (value === null) {return null;}
+  if (!played) { return { status: "void", value: null, note: "Player did not play" }; }
+  if (value === null) { return null; }
   if (leg.marketType === "prop_yes") {
     const yes = !/^no$/i.test(leg.selection);
     return { status: (value >= 1) === yes ? "won" : "lost", value, note: String(value) };
   }
-  if (leg.point === null) {return null;}
+  if (leg.point === null) { return null; }
   const over = /^over/i.test(leg.selection);
-  if (!over && !/^under/i.test(leg.selection)) {return null;}
+  if (!over && !/^under/i.test(leg.selection)) { return null; }
   return { status: value === leg.point ? "push" : (value > leg.point) === over ? "won" : "lost", value, note: String(value) };
 }
 
 export const round2 = (value: number) => Math.round((value + Number.EPSILON) * 100) / 100;
 
 export function toAmerican(decimal: number): number {
-  if (!(decimal > 1)) {return 0;}
+  if (!(decimal > 1)) { return 0; }
   return decimal >= 2 ? Math.round((decimal - 1) * 100) : Math.round(-100 / (decimal - 1));
 }
 
@@ -179,10 +179,10 @@ export interface Settlement { status: Exclude<WagerStatus, "open">; decimal: num
  * Returns null while a leg is still open and no leg has lost.
  */
 export function settleWager(stake: number, legs: Array<{ status: LegStatus; decimal: number }>): Settlement | null {
-  if (legs.some((leg) => leg.status === "lost")) {return { status: "lost", decimal: combineDecimal(legs.map((leg) => leg.decimal)), payout: 0, profitLoss: -stake };}
-  if (legs.some((leg) => leg.status === "open")) {return null;}
+  if (legs.some((leg) => leg.status === "lost")) { return { status: "lost", decimal: combineDecimal(legs.map((leg) => leg.decimal)), payout: 0, profitLoss: -stake }; }
+  if (legs.some((leg) => leg.status === "open")) { return null; }
   const won = legs.filter((leg) => leg.status === "won");
-  if (!won.length) {return { status: legs.some((leg) => leg.status === "push") ? "push" : "void", decimal: 1, payout: round2(stake), profitLoss: 0 };}
+  if (!won.length) { return { status: legs.some((leg) => leg.status === "push") ? "push" : "void", decimal: 1, payout: round2(stake), profitLoss: 0 }; }
   const decimal = combineDecimal(won.map((leg) => leg.decimal));
   const payout = round2(stake * decimal);
   return { status: "won", decimal, payout, profitLoss: round2(payout - stake) };

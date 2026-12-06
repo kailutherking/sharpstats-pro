@@ -85,7 +85,7 @@ export function nextReset(at = new Date()): string {
   // Find the UTC instant whose Eastern date rolls over; Eastern is UTC-4 or UTC-5.
   for (const offset of [4, 5]) {
     const candidate = new Date(Date.UTC(year, month - 1, day + 1, offset));
-    if (rewardDay(candidate) !== rewardDay(at) && rewardDay(new Date(candidate.getTime() - 60_000)) === rewardDay(at)) {return candidate.toISOString();}
+    if (rewardDay(candidate) !== rewardDay(at) && rewardDay(new Date(candidate.getTime() - 60_000)) === rewardDay(at)) { return candidate.toISOString(); }
   }
   return new Date(Date.UTC(year, month - 1, day + 1, 5)).toISOString();
 }
@@ -95,8 +95,8 @@ export function nextReset(at = new Date()): string {
  * how many paid rewards of the same kind the user already has today (and ever, for this item).
  */
 export function payoutFor(rule: RewardRule, paidToday: number, paidForRefEver: number): number {
-  if (paidToday >= rule.maxPerDay) {return 0;}
-  if (rule.oncePerRef && paidForRefEver > 0) {return 0;}
+  if (paidToday >= rule.maxPerDay) { return 0; }
+  if (rule.oncePerRef && paidForRefEver > 0) { return 0; }
   return rule.amount;
 }
 
@@ -118,15 +118,15 @@ export function streakFrom(days: Array<string>, today: string): number {
 const seen = new Map<string, number>();
 const SEEN_LIMIT = 20_000;
 function alreadySeen(key: string): boolean {
-  if (seen.has(key)) {return true;}
-  if (seen.size >= SEEN_LIMIT) {seen.delete(seen.keys().next().value!);}
+  if (seen.has(key)) { return true; }
+  if (seen.size >= SEEN_LIMIT) { seen.delete(seen.keys().next().value!); }
   seen.set(key, Date.now());
   return false;
 }
 /** Forgets cached activity (all, or one user's after a bankroll reset) so it can be recorded again. */
 export function resetRewardCache(userId?: number) {
   if (userId === undefined) { seen.clear(); return; }
-  for (const key of seen.keys()) {if (key.startsWith(`${userId}|`)) { seen.delete(key); }}
+  for (const key of seen.keys()) { if (key.startsWith(`${userId}|`)) { seen.delete(key); } }
 }
 
 const LOCK_NAMESPACE = 7_340_113;
@@ -147,7 +147,7 @@ async function bonus(client: PoolClient, userId: number, kind: "mission" | "stre
      ON CONFLICT (user_id, kind, reward_day, ref) DO NOTHING RETURNING id`,
     [userId, kind, key, label, amount, day],
   );
-  if (!done.rows[0]) {return false;}
+  if (!done.rows[0]) { return false; }
   await credit(client, userId, amount, label);
   return true;
 }
@@ -160,7 +160,7 @@ export async function recordActivity(userId: number, kind: RewardKind, ref: stri
   const rule = REWARD_RULES[kind];
   const day = rewardDay();
   const cleanRef = ref.trim().slice(0, 160);
-  if (alreadySeen(`${userId}|${kind}|${day}|${cleanRef}`)) {return null;}
+  if (alreadySeen(`${userId}|${kind}|${day}|${cleanRef}`)) { return null; }
   const label = (details.label?.trim() || rule.label).slice(0, 200);
   const client = await pool.connect();
   const awards: Array<RewardAward> = [];
@@ -191,7 +191,7 @@ export async function recordActivity(userId: number, kind: RewardKind, ref: stri
       );
       const counts = new Map(distinct.rows.map((row) => [row.kind, Number(row.n)]));
       for (const objective of OBJECTIVES.filter((item) => item.kind === kind)) {
-        if (!objectiveProgress(objective, counts.get(kind) ?? 0).completed) {continue;}
+        if (!objectiveProgress(objective, counts.get(kind) ?? 0).completed) { continue; }
         if (await bonus(client, userId, "mission", objective.key, `Objective: ${objective.title}`, objective.reward, day)) {
           awards.push({ kind: "mission", label: `Objective complete: ${objective.title}`, amount: objective.reward });
         }
@@ -223,13 +223,13 @@ export async function recordActivity(userId: number, kind: RewardKind, ref: stri
     publishToUser(userId, "reward", { awards, bankroll: overview });
   }
   // Research XP and research badges.
-  if (isResearchKind(kind)) {void evaluateUser(userId);}
+  if (isResearchKind(kind)) { void evaluateUser(userId); }
   return awards;
 }
 
 /** Fire-and-forget activity recording; a reward failure never fails the research request itself. */
 export function track(userId: number | undefined, kind: RewardKind, ref: string, details?: { league?: string | null; label?: string }): void {
-  if (!userId) {return;}
+  if (!userId) { return; }
   recordActivity(userId, kind, ref, details).catch((error: unknown) => console.error(`Could not record ${kind} reward`, error));
 }
 
@@ -240,9 +240,9 @@ export function track(userId: number | undefined, kind: RewardKind, ref: string,
 export function rewardOn(kind: RewardKind, describe: (req: Request) => { ref: string; league?: string | null } | null = () => ({ ref: "" })) {
   return (req: Request, res: Response, next: NextFunction) => {
     res.on("finish", () => {
-      if (res.statusCode !== 200) {return;}
+      if (res.statusCode !== 200) { return; }
       const item = describe(req);
-      if (item) {track((req as ProfileRequest).user?.id, kind, item.ref, { league: item.league });}
+      if (item) { track((req as ProfileRequest).user?.id, kind, item.ref, { league: item.league }); }
     });
     next();
   };
@@ -253,7 +253,7 @@ export async function rewardsSummary(userId: number) {
   // A new profile starts at exactly $500 and $0 credits; the daily check-in begins the next day.
   const created = await pool.query<{ created_at: Date }>("SELECT created_at FROM users WHERE id=$1", [userId]);
   const firstDay = created.rows[0] ? rewardDay(created.rows[0].created_at) === day : false;
-  if (!firstDay) {await recordActivity(userId, "daily_login", "login").catch((error: unknown) => console.error("Could not record daily check-in", error));}
+  if (!firstDay) { await recordActivity(userId, "daily_login", "login").catch((error: unknown) => console.error("Could not record daily check-in", error)); }
   const weekStart = rewardDay(new Date(Date.now() - 6 * 86_400_000));
   const [rows, history, totals, bankroll, researchDays, profile] = await Promise.all([
     pool.query<{ kind: string; ref: string; amount: string }>("SELECT kind, ref, amount FROM bankroll_rewards WHERE user_id=$1 AND reward_day=$2", [userId, day]),

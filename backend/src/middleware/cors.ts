@@ -53,7 +53,7 @@ export interface VercelScope { project: string; team: string }
 export function vercelScope(env: NodeJS.ProcessEnv = process.env): VercelScope | null {
   const project = (env.CORS_VERCEL_PROJECT ?? "sharpstats").trim().toLowerCase();
   const team = (env.CORS_VERCEL_TEAM ?? "sharpstats").trim().toLowerCase();
-  if (["", "off", "false", "0"].includes(project) || !SLUG.test(project) || !SLUG.test(team)) {return null;}
+  if (["", "off", "false", "0"].includes(project) || !SLUG.test(project) || !SLUG.test(team)) { return null; }
   return { project, team };
 }
 
@@ -62,18 +62,18 @@ export function vercelScope(env: NodeJS.ProcessEnv = process.env): VercelScope |
  * deployment or branch URL `https://<project>-<anything>-<team>.vercel.app`. Only HTTPS on the default port.
  */
 export function isVercelDeployment(origin: string, scope: VercelScope | null): boolean {
-  if (!scope) {return false;}
+  if (!scope) { return false; }
   let url: URL;
   try {
     url = new URL(origin);
   } catch {
     return false;
   }
-  if (url.protocol !== "https:" || url.port || url.username || url.password || url.pathname !== "/" || url.search) {return false;}
-  if (!url.hostname.endsWith(".vercel.app")) {return false;}
+  if (url.protocol !== "https:" || url.port || url.username || url.password || url.pathname !== "/" || url.search) { return false; }
+  if (!url.hostname.endsWith(".vercel.app")) { return false; }
   const label = url.hostname.slice(0, -".vercel.app".length);
-  if (label.includes(".") || !SLUG.test(label)) {return false;}
-  if (label === scope.project) {return true;}
+  if (label.includes(".") || !SLUG.test(label)) { return false; }
+  if (label === scope.project) { return true; }
   const prefix = `${scope.project}-`;
   const suffix = `-${scope.team}`;
   return label.startsWith(prefix) && label.endsWith(suffix) && label.length > prefix.length + suffix.length;
@@ -83,10 +83,10 @@ export function isAllowedOrigin(
   origin: string | undefined,
   options: { clientOrigins?: Set<string>; vercel?: VercelScope | null } = {},
 ): boolean {
-  if (!origin) {return true;}
+  if (!origin) { return true; }
   const normalized = normalizeOrigin(origin);
-  if ((options.clientOrigins ?? clientOrigins()).has(normalized)) {return true;}
-  if (LOCALHOST.test(normalized) || LAN_DEV_ORIGINS.has(normalized)) {return true;}
+  if ((options.clientOrigins ?? clientOrigins()).has(normalized)) { return true; }
+  if (LOCALHOST.test(normalized) || LAN_DEV_ORIGINS.has(normalized)) { return true; }
   return isVercelDeployment(normalized, options.vercel === undefined ? vercelScope() : options.vercel);
 }
 
@@ -102,8 +102,8 @@ export class CorsError extends Error {
 const corsOptions: CorsOptions = {
   // Read the environment on every request so tests (and a changed CLIENT_ORIGIN) take effect without a rebuild.
   origin: (origin, callback) => {
-    if (isAllowedOrigin(origin)) {callback(null, true);}
-    else {callback(new CorsError(origin!));}
+    if (isAllowedOrigin(origin)) { callback(null, true); }
+    else { callback(new CorsError(origin!)); }
   },
   // Lets the browser send credentials. Today the API identifies browsers by the X-SharpStats-Device header
   // rather than cookies; this keeps cookie-based auth possible without another CORS change.

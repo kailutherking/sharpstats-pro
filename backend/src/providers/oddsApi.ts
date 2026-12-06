@@ -20,14 +20,14 @@ export async function getOddsApiLines(
   includeProps = false,
 ): Promise<Array<NormalizedOdds>> {
   const key = process.env.ODDS_API_KEY;
-  if (!key) {return [];}
+  if (!key) { return []; }
   const url = new URL(`https://api.the-odds-api.com/v4/sports/${encodeURIComponent(sportKey)}/odds`);
   url.searchParams.set("apiKey", key);
   url.searchParams.set("regions", "us");
   url.searchParams.set("markets", ["h2h", "spreads", "totals", ...(includeProps ? PROP_MARKETS : [])].join(","));
   url.searchParams.set("oddsFormat", "decimal");
   const response = await fetch(url);
-  if (!response.ok) {throw new Error(`The Odds API request failed (${response.status})`);}
+  if (!response.ok) { throw new Error(`The Odds API request failed (${response.status})`); }
   const events = await response.json() as Array<{
     id: string; sport_title: string; home_team: string; away_team: string; commence_time: string;
     bookmakers: Array<{ title: string; markets: Array<{ key: string; outcomes: Array<{ name: string; price: number; point?: number }> }> }>;
@@ -58,12 +58,12 @@ export interface ScoredEvent {
 
 export async function getOddsApiScores(sportKey: string): Promise<Array<ScoredEvent>> {
   const key = process.env.ODDS_API_KEY;
-  if (!key) {return [];}
+  if (!key) { return []; }
   const url = new URL(`https://api.the-odds-api.com/v4/sports/${encodeURIComponent(sportKey)}/scores`);
   url.searchParams.set("apiKey", key);
   url.searchParams.set("daysFrom", "3");
   url.searchParams.set("dateFormat", "iso");
   const response = await fetch(url);
-  if (!response.ok) {throw new Error(`The Odds API scores request failed (${response.status})`);}
+  if (!response.ok) { throw new Error(`The Odds API scores request failed (${response.status})`); }
   return response.json() as Promise<Array<ScoredEvent>>;
 }

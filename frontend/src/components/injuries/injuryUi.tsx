@@ -28,16 +28,16 @@ export function TierBadge({ tier, score }: { tier: ImpactTier; score?: number })
 export const LEVEL_TONE: Record<ImpactLevel, string> = { "Very High": "text-lime", High: "text-lime", Moderate: "text-amber-300", Low: "text-[#c9d2cf]", None: "text-muted" };
 
 export function shortDate(iso: string | null | undefined): string {
-  if (!iso) {return "—";}
+  if (!iso) { return "—"; }
   const date = new Date(iso.length === 10 ? `${iso}T12:00:00` : iso);
   return Number.isNaN(date.getTime()) ? "—" : date.toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
 
 export function updatedAgo(iso: string): string {
   const minutes = Math.round((Date.now() - Date.parse(iso)) / 60_000);
-  if (minutes < 60) {return `${Math.max(1, minutes)}m ago`;}
+  if (minutes < 60) { return `${Math.max(1, minutes)}m ago`; }
   const hours = Math.round(minutes / 60);
-  if (hours < 48) {return `${hours}h ago`;}
+  if (hours < 48) { return `${hours}h ago`; }
   return shortDate(iso);
 }
 

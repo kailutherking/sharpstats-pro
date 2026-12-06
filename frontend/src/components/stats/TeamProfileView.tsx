@@ -41,7 +41,7 @@ export function TeamProfileView({ league, teamId, allTeams, isFavorite, onFavori
     finally { setRefreshing(false); }
   }
 
-  if (query.isLoading) {return <div>{back}<LoadingBlock label="Loading team profile…" /></div>;}
+  if (query.isLoading) { return <div>{back}<LoadingBlock label="Loading team profile…" /></div>; }
   if (query.error || !profile) {
     return <div>{back}<div className="rounded-xl border border-rose-900/60 bg-rose-950/30 px-4 py-3 text-sm text-rose-300">{query.error instanceof Error ? query.error.message : "Team not found"} <button type="button" onClick={() => void query.refetch()} className="ml-2 underline">Retry</button></div></div>;
   }

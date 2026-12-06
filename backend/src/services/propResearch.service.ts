@@ -25,7 +25,7 @@ const weighted = (weights: Record<string, number>): StatFn => (values) => {
   let total = 0;
   for (const [key, weight] of Object.entries(weights)) {
     const value = values[key];
-    if (value === null || value === undefined) {continue;}
+    if (value === null || value === undefined) { continue; }
     present = true;
     total += value * weight;
   }
@@ -63,7 +63,7 @@ export const PROP_STATS: Record<string, StatFn> = {
   "nfl.anytimeTd": (values) => {
     const rushing = values.rushingTouchdowns;
     const receiving = values.receivingTouchdowns;
-    if ((rushing === null || rushing === undefined) && (receiving === null || receiving === undefined)) {return null;}
+    if ((rushing === null || rushing === undefined) && (receiving === null || receiving === undefined)) { return null; }
     return (rushing ?? 0) + (receiving ?? 0) > 0 ? 1 : 0;
   },
   "nfl.fantasy": weighted({ passingYards: 0.04, passingTouchdowns: 4, interceptions: -1, rushingYards: 0.1, rushingTouchdowns: 6, receptions: 1, receivingYards: 0.1, receivingTouchdowns: 6, fumblesLost: -1 }),
@@ -73,12 +73,12 @@ export const PROP_STATS: Record<string, StatFn> = {
   "mlb.homeRuns": v("homeRuns"),
   "mlb.totalBases": (values) => {
     const hits = values.hits;
-    if (hits === null || hits === undefined) {return null;}
+    if (hits === null || hits === undefined) { return null; }
     return hits + (values.doubles ?? 0) + 2 * (values.triples ?? 0) + 3 * (values.homeRuns ?? 0);
   },
   "mlb.singles": (values) => {
     const hits = values.hits;
-    if (hits === null || hits === undefined) {return null;}
+    if (hits === null || hits === undefined) { return null; }
     return hits - (values.doubles ?? 0) - (values.triples ?? 0) - (values.homeRuns ?? 0);
   },
   "mlb.doubles": v("doubles"),
@@ -88,7 +88,7 @@ export const PROP_STATS: Record<string, StatFn> = {
   "mlb.walks": v("walks"),
   "mlb.fantasy": (values) => {
     const hits = values.hits;
-    if (hits === null || hits === undefined) {return null;}
+    if (hits === null || hits === undefined) { return null; }
     const singles = hits - (values.doubles ?? 0) - (values.triples ?? 0) - (values.homeRuns ?? 0);
     return 3 * singles + 5 * (values.doubles ?? 0) + 8 * (values.triples ?? 0) + 10 * (values.homeRuns ?? 0)
       + 2 * (values.runs ?? 0) + 2 * (values.RBIs ?? 0) + 2 * (values.walks ?? 0) + 2 * (values.hitByPitch ?? 0) + 5 * (values.stolenBases ?? 0);
@@ -190,7 +190,7 @@ export interface PropRow {
 }
 
 function side(selection: Selection | undefined): PropSide | null {
-  if (!selection) {return null;}
+  if (!selection) { return null; }
   return {
     selectionId: selection.id,
     best: selection.best,
@@ -207,7 +207,7 @@ function side(selection: Selection | undefined): PropSide | null {
 export function buildPropRows(selections: Array<Selection>, games: Map<string, OddsGame>): Array<PropRow> {
   const byPair = new Map<string, Array<Selection>>();
   for (const selection of selections) {
-    if (selection.category !== "prop") {continue;}
+    if (selection.category !== "prop") { continue; }
     byPair.set(selection.pairId, [...(byPair.get(selection.pairId) ?? []), selection]);
   }
   const rows: Array<PropRow> = [];
@@ -242,7 +242,7 @@ export function buildPropRows(selections: Array<Selection>, games: Map<string, O
 }
 
 function teamMatches(team: LeagueDirectory["teams"][number], name: string, abbr: string | null): boolean {
-  if (abbr && team.abbr.toLowerCase() === abbr.toLowerCase()) {return true;}
+  if (abbr && team.abbr.toLowerCase() === abbr.toLowerCase()) { return true; }
   const target = normalizeName(name);
   const full = normalizeName(team.name);
   const nickname = normalizeName(team.shortName);
@@ -278,7 +278,7 @@ export async function attachResearch(sport: OddsSport, rows: Array<PropRow>, gam
     const def = marketDef(sport, row.market);
     const stat = def?.stat ? PROP_STATS[def.stat] : undefined;
     const line = row.line;
-    if (!stat || line === null) {return;}
+    if (!stat || line === null) { return; }
     const game = games.get(row.gameId);
     const candidates = byName.get(normalizeName(row.player)) ?? [];
     const gameTeams = game ? directory.teams.filter((team) => teamMatches(team, game.homeTeam, game.homeAbbr) || teamMatches(team, game.awayTeam, game.awayAbbr)) : [];

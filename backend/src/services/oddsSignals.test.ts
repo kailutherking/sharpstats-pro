@@ -117,8 +117,8 @@ describe("ODDS_PROVIDER", () => {
       expect(providerMode()).toBe("espn");
       expect(providerStatus("nba").warning).toMatch(/ignored/);
     } finally {
-      if (saved.provider === undefined) {delete process.env.ODDS_PROVIDER;} else {process.env.ODDS_PROVIDER = saved.provider;}
-      if (saved.key === undefined) {delete process.env.ODDS_API_KEY;} else {process.env.ODDS_API_KEY = saved.key;}
+      if (saved.provider === undefined) { delete process.env.ODDS_PROVIDER; } else { process.env.ODDS_PROVIDER = saved.provider; }
+      if (saved.key === undefined) { delete process.env.ODDS_API_KEY; } else { process.env.ODDS_API_KEY = saved.key; }
     }
   });
 });

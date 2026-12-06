@@ -32,7 +32,7 @@ export function BookComparison({ selections, games, books, sportsbooks, onToggle
 
   const groups = useMemo(() => {
     const byGame = new Map<string, Array<Selection>>();
-    for (const selection of selections) {byGame.set(groupByGame ? selection.gameId : "all", [...(byGame.get(groupByGame ? selection.gameId : "all") ?? []), selection]);}
+    for (const selection of selections) { byGame.set(groupByGame ? selection.gameId : "all", [...(byGame.get(groupByGame ? selection.gameId : "all") ?? []), selection]); }
     return [...byGame.entries()].sort((a, b) => (games.get(a[0])?.commenceTime ?? "").localeCompare(games.get(b[0])?.commenceTime ?? ""));
   }, [games, groupByGame, selections]);
 
@@ -110,7 +110,7 @@ export function BookComparison({ selections, games, books, sportsbooks, onToggle
                           </td>
                           {columns.map((book) => {
                             const price = selection.books.find((item) => item.book === book.key);
-                            if (!price) {return <td key={book.key} className="px-2 py-2.5 text-center text-[#4d595e]">—</td>;}
+                            if (!price) { return <td key={book.key} className="px-2 py-2.5 text-center text-[#4d595e]">—</td>; }
                             const highestValue = topEv !== null && price.ev === topEv;
                             return (
                               <td key={book.key} className="px-1.5 py-1.5 text-center">

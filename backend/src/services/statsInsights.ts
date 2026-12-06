@@ -51,19 +51,19 @@ export interface SplitRow {
 
 const mean = (values: Array<number>) => values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null;
 function median(values: Array<number>) {
-  if (!values.length) {return null;}
+  if (!values.length) { return null; }
   const sorted = [...values].sort((a, b) => a - b);
   const middle = Math.floor(sorted.length / 2);
   return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
 }
 function standardDeviation(values: Array<number>) {
-  if (values.length < 2) {return null;}
+  if (values.length < 2) { return null; }
   const average = mean(values)!;
   return Math.sqrt(values.reduce((sum, value) => sum + (value - average) ** 2, 0) / (values.length - 1));
 }
 
 export function formatStat(value: number | null, format: StatFormat): string {
-  if (value === null || !Number.isFinite(value)) {return "—";}
+  if (value === null || !Number.isFinite(value)) { return "—"; }
   switch (format) {
     case "int": return Number.isInteger(value) ? String(value) : value.toFixed(1);
     case "dec1": return value.toFixed(1);
@@ -86,7 +86,7 @@ export function hitRate(values: Array<number | null>, line: number, direction: "
 
 /** Picks the milestone line closest to the player's recent median, as a market proxy. */
 export function defaultLine(lines: Array<number>, recentMedian: number | null): number | null {
-  if (!lines.length || recentMedian === null) {return null;}
+  if (!lines.length || recentMedian === null) { return null; }
   return lines.reduce((best, line) => Math.abs(line - recentMedian) < Math.abs(best - recentMedian) ? line : best, lines[0]);
 }
 
@@ -102,7 +102,7 @@ export function buildPropMetrics(games: Array<ProviderGame>, props: Array<PropSt
     const median10 = median(last10);
     const line = defaultLine(definition.lines, median10);
     let streak = 0;
-    if (line !== null) {for (const value of played) { if (clears(value, line, definition.direction)) { streak += 1; } else { break; } }}
+    if (line !== null) { for (const value of played) { if (clears(value, line, definition.direction)) { streak += 1; } else { break; } } }
     const seasonAvg = mean(played);
     const last5Avg = mean(last5);
     return {
@@ -145,7 +145,7 @@ const averageFormat = (format: StatFormat): StatFormat => format === "int" ? "de
 
 /** "recorded 25+ points" / "allowed 2 or fewer earned runs" */
 function lineText(metric: PropMetric, line: number) {
-  if (metric.direction === "over") {return `recorded ${lineValue(metric, line)}+ ${lower(metric.label)}`;}
+  if (metric.direction === "over") { return `recorded ${lineValue(metric, line)}+ ${lower(metric.label)}`; }
   return `allowed ${lineValue(metric, line)} or fewer ${lower(metric.label.replace(/ allowed$/i, ""))}`;
 }
 
@@ -248,7 +248,7 @@ export function buildSplits(games: Array<ProviderGame>, props: Array<PropStatDef
   const byOpponent = new Map<string, Array<ProviderGame>>();
   for (const game of games) {
     const key = game.opponentAbbr || game.opponentName;
-    if (key) {byOpponent.set(key, [...(byOpponent.get(key) ?? []), game]);}
+    if (key) { byOpponent.set(key, [...(byOpponent.get(key) ?? []), game]); }
   }
   return {
     homeAway: [
@@ -285,7 +285,7 @@ export function generateTeamInsights(name: string, pointsLabel: string, games: A
   }
   let streak = 0;
   const first = games[0]?.result;
-  for (const game of games) { if (game.result === first) {streak += 1;} else {break;} }
+  for (const game of games) { if (game.result === first) { streak += 1; } else { break; } }
   if (first && first !== "T" && streak >= 3) {
     insights.push({
       id: "team-streak",

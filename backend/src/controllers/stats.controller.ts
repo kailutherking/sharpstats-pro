@@ -55,7 +55,7 @@ function parseWindow(value: unknown, res: Response): StatsWindow | null {
 export async function leagueStats(req: ProfileRequest, res: Response, next: NextFunction) {
   const league = parseLeague(req.params.league, res);
   const window = league && parseWindow(req.query.window, res);
-  if (!league || !window) {return;}
+  if (!league || !window) { return; }
   try {
     res.json(await getLeagueStats(league, window, { force: req.query.refresh === "true" }));
   } catch (error) {
@@ -68,7 +68,7 @@ export async function refreshLeague(req: ProfileRequest, res: Response, next: Ne
   const body: unknown = req.body;
   const bodyWindow = typeof body === "object" && body !== null && "window" in body ? body.window : undefined;
   const window = league && parseWindow(req.query.window ?? bodyWindow, res);
-  if (!league || !window) {return;}
+  if (!league || !window) { return; }
   try {
     res.json(await getLeagueStats(league, window, { force: true }));
   } catch (error) {
@@ -79,7 +79,7 @@ export async function refreshLeague(req: ProfileRequest, res: Response, next: Ne
 export async function playerProfile(req: ProfileRequest, res: Response, next: NextFunction) {
   const league = parseLeague(req.query.league, res);
   const window = league && parseWindow(req.query.window, res);
-  if (!league || !window) {return;}
+  if (!league || !window) { return; }
   const id = idSchema.safeParse(req.params.id);
   if (!id.success) {
     res.status(400).json({ error: "Invalid player ID" });
@@ -94,7 +94,7 @@ export async function playerProfile(req: ProfileRequest, res: Response, next: Ne
 
 export async function teamProfile(req: ProfileRequest, res: Response, next: NextFunction) {
   const league = parseLeague(req.query.league, res);
-  if (!league) {return;}
+  if (!league) { return; }
   const id = idSchema.safeParse(req.params.id);
   if (!id.success) {
     res.status(400).json({ error: "Invalid team ID" });

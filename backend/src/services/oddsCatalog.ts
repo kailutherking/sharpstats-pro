@@ -50,7 +50,7 @@ const CORE_BOOKS: Array<BookDef> = [
 /** A sharp market-maker used only as the model reference (not shown as a bettable book by default). */
 function referenceBooks(): Array<BookDef> {
   const key = (process.env.ODDS_SHARP_BOOK ?? "pinnacle").trim().toLowerCase();
-  if (!key) {return [];}
+  if (!key) { return []; }
   const name = key === "pinnacle" ? "Pinnacle" : key.replaceAll(/(^|_)(\w)/g, (_m, _s, c: string) => c.toUpperCase());
   return [{ key, name, kind: "reference", oddsApiKey: key }];
 }
