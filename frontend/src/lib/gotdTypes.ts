@@ -28,14 +28,14 @@ export interface BetPick {
   score: number;
   stars: Stars;
   rating: RatingLabel;
-  reasons: string[];
-  comparison: BookQuote[];
-  legs: PickLeg[];
+  reasons: Array<string>;
+  comparison: Array<BookQuote>;
+  legs: Array<PickLeg>;
 }
 
 export interface TeamSide {
   name: string; abbr: string | null; logo: string | null; record: string; last10: string; venueRecord: string;
-  ratingPerGame: number; injuryAdjustment: number; injuredPlayers: string[]; backToBack: boolean; rank: number | null;
+  ratingPerGame: number; injuryAdjustment: number; injuredPlayers: Array<string>; backToBack: boolean; rank: number | null;
   metrics: Array<{ label: string; value: string }>;
 }
 
@@ -49,7 +49,7 @@ export interface GameOfDay {
   modelTotal: number;
   homeWinProbability: number;
   recommended: BetPick | null;
-  reasons: string[];
+  reasons: Array<string>;
 }
 
 export interface LeagueGamesOfDay {
@@ -62,7 +62,7 @@ export interface LeagueGamesOfDay {
   gameOfDay: GameOfDay | null;
   bestBets: { overall: BetPick | null; underdog: BetPick | null; total: BetPick | null; prop: BetPick | null; sgp: BetPick | null };
   propNote: string | null;
-  inputs: { used: string[]; unavailable: string[] };
+  inputs: { used: Array<string>; unavailable: Array<string> };
   oddsSource: string | null;
   oddsUpdatedAt: string | null;
   updatedAt: string;
@@ -70,7 +70,7 @@ export interface LeagueGamesOfDay {
 }
 
 export interface GamesOfDayResponse {
-  leagues: LeagueGamesOfDay[];
+  leagues: Array<LeagueGamesOfDay>;
   refreshMinutes: number;
   updatedAt: string;
   sportsbooks: Array<{ key: string; name: string; kind: string; retired: string | null }>;

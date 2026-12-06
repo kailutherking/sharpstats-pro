@@ -1,4 +1,5 @@
 import { deviceId } from "./device";
+import { resolveApiUrl } from "./apiUrl";
 import type { GamesOfDayResponse } from "./gotdTypes";
 import type { RewardsSummary } from "./rewardTypes";
 import type {
@@ -20,12 +21,8 @@ import type { BankrollHistory, BankrollOverview, ConferenceStanding, GradeResult
 import type { InjuryImpactList, InjuryQuery, InjuryReport, PlayerInjuryProfile, TeamInjuries } from "./injuryTypes";
 import type { Achievements, AppNotification, BookRow, ChatMessage, CommentView, FeedFilter, FeedItem, GameChat, LeaderboardData, LeaderMetric, LeaderPeriod, LiveBet, LiveReaction, MyProfile, NotificationType, PostView, ProfileSummary, PublicProfile, Reaction, Visibility } from "./socialTypes";
 
-const API_URL = (
-  import.meta.env.VITE_API_URL ||
-  `http://${window.location.hostname}:4000/api`
-).replace(/\/+$/, "");
-
-console.log("API URL:", API_URL);
+const configuredApiUrl: unknown = import.meta.env.VITE_API_URL;
+const API_URL = resolveApiUrl(typeof configuredApiUrl === "string" ? configuredApiUrl : undefined, window.location.hostname);
 
 async function fetchApi(path: string, options: RequestInit): Promise<Response> {
   try {
@@ -35,8 +32,9 @@ async function fetchApi(path: string, options: RequestInit): Promise<Response> {
     }
     return response;
   } catch (error) {
+    if (options.signal?.aborted) { throw error; }
     console.error("API Error", { path, status: 0, apiUrl: API_URL });
-    throw error;
+    throw new Error("Couldn’t connect to SharpStats. Check your connection and try again.", { cause: error });
   }
 }
 
@@ -49,28 +47,32 @@ function profileHeaders(init?: HeadersInit): Headers {
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = profileHeaders(init.headers);
-  if (!(init.body instanceof FormData)) headers.set("Content-Type", "application/json");
+  // oxlint-disable-next-line @nkzw/no-instanceof -- Detect the browser FormData class before setting a JSON header.
+  if (!(init.body instanceof FormData)) { headers.set("Content-Type", "application/json"); }
   const response = await fetchApi(path, { ...init, headers });
   if (!response.ok) {
-    const body = await response.json().catch(() => ({ error: "Request failed" })) as { error?: string };
-    throw new Error(body.error ?? `Request failed (${response.status})`);
+    if (response.status === 429) { throw new Error("Too many requests. Wait a moment and try again."); }
+    if (response.status >= 500) { throw new Error("SharpStats is temporarily unavailable. Try again."); }
+    const body: unknown = await response.json().catch(() => null);
+    const message = body && typeof body === "object" && "error" in body && typeof body.error === "string" ? body.error : undefined;
+    if (message === "Invalid request") { throw new Error("Check the information you entered and try again."); }
+    throw new Error(message ?? "Couldn’t complete the request. Try again.");
   }
-  if (response.status === 204) return undefined as T;
+  if (response.status === 204) { return undefined as T; }
   return response.json() as Promise<T>;
 }
 
-
 /** Opens a streaming response (Server-Sent Events over fetch, so the device header can be sent). */
-async function stream(path: string, signal: AbortSignal): Promise<Response> {
+async function stream(path: string, signal: AbortSignal): Promise<ReadableStream<Uint8Array>> {
   const response = await fetch(`${API_URL}${path}`, { headers: profileHeaders({ Accept: "text/event-stream" }), signal });
-  if (!response.ok || !response.body) throw new Error(`Stream failed (${response.status})`);
-  return response;
+  if (!response.ok || !response.body) { throw new Error(`Stream failed (${response.status})`); }
+  return response.body;
 }
 
 function query(params: Record<string, string | number | boolean | undefined | null>): string {
   const search = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) {
-    if (value === undefined || value === null || value === "" || value === false) continue;
+    if (value === undefined || value === null || value === "" || value === false) { continue; }
     search.set(key, String(value));
   }
   const text = search.toString();
@@ -80,15 +82,15 @@ function query(params: Record<string, string | number | boolean | undefined | nu
 const tzOffset = () => new Date().getTimezoneOffset();
 
 export const api = {
-  bets: (search = "") => request<{ bets: Bet[] }>(`/bets${search ? `?search=${encodeURIComponent(search)}` : ""}`),
+  bets: (search = "") => request<{ bets: Array<Bet> }>(`/bets${search ? `?search=${encodeURIComponent(search)}` : ""}`),
   // Simulated betting (no real-money wagers).
   quoteSlip: (slip: SlipRequest) => request<SlipQuote>("/bet-slip/quote", { method: "POST", body: JSON.stringify(slip) }),
-  placeSlip: (slip: SlipRequest) => request<{ slipId: string; wagerIds: string[]; quote: SlipQuote; bankroll: BankrollOverview }>("/bet-slip", { method: "POST", body: JSON.stringify(slip) }),
-  openBets: () => request<{ wagers: Wager[]; bankroll: BankrollOverview }>("/open-bets"),
+  placeSlip: (slip: SlipRequest) => request<{ slipId: string; wagerIds: Array<string>; quote: SlipQuote; bankroll: BankrollOverview }>("/bet-slip", { method: "POST", body: JSON.stringify(slip) }),
+  openBets: () => request<{ wagers: Array<Wager>; bankroll: BankrollOverview }>("/open-bets"),
   gradeOpenBets: () => request<GradeResult>("/open-bets/grade", { method: "POST" }),
   voidWager: (id: string) => request<{ bankroll: BankrollOverview }>(`/open-bets/${id}/void`, { method: "POST" }),
   settleWager: (id: string, result: "won" | "lost" | "push") => request<{ bankroll: BankrollOverview }>(`/open-bets/${id}/settle`, { method: "POST", body: JSON.stringify({ result }) }),
-  simBets: (status: "settled" | "open" = "settled") => request<{ wagers: Wager[] }>(`/sim/bets${query({ status, limit: 100 })}`),
+  simBets: (status: "settled" | "open" = "settled") => request<{ wagers: Array<Wager> }>(`/sim/bets${query({ status, limit: 100 })}`),
   simAnalytics: () => request<SimAnalytics>("/sim/analytics"),
   bankrollHistory: () => request<BankrollHistory>("/bankroll/history"),
   /** Games of the Day. `preview` (dashboard) never spends Odds API credits; `refresh` rebuilds and loads props. */
@@ -102,7 +104,7 @@ export const api = {
   // NCAA Division I men's basketball.
   ncaaRankings: () => request<NcaaRankings>("/ncaa/rankings"),
   ncaaStats: (conference?: string) => request<NcaaStats>(`/ncaa/stats${query({ conference })}`),
-  ncaaConferences: (conference?: string) => request<{ conferences: ConferenceStanding[] }>(`/ncaa/conferences${query({ conference })}`),
+  ncaaConferences: (conference?: string) => request<{ conferences: Array<ConferenceStanding> }>(`/ncaa/conferences${query({ conference })}`),
   ncaaFutures: () => request<NcaaFutures>("/ncaa/futures"),
   summary: () => request<Summary>("/analytics/summary"),
   performance: () => request<Performance>("/analytics/performance"),
@@ -110,10 +112,10 @@ export const api = {
   saveBankroll: (data: Pick<Bankroll, "unit_size">) => request<{ bankroll: Bankroll }>("/bankroll", { method: "PUT", body: JSON.stringify(data) }),
   profile: () => request<{ user: User }>("/profile"),
   saveProfile: (username: string) => request<{ user: User }>("/profile", { method: "PUT", body: JSON.stringify({ username }) }),
-  sportsbooks: () => request<{ sportsbooks: { id: number; name: string; region: string; favorite: boolean }[] }>("/sportsbooks"),
+  sportsbooks: () => request<{ sportsbooks: Array<{ id: number; name: string; region: string; favorite: boolean }> }>("/sportsbooks"),
   favorite: (id: number, favorite: boolean) => request<{ favorite: boolean }>(`/sportsbooks/${id}/favorite`, { method: "PUT", body: JSON.stringify({ favorite }) }),
   marketScan: (sport = "basketball_nba", includeProps = false) => request<ResearchData>(`/odds/scan?sport=${encodeURIComponent(sport)}&includeProps=${includeProps}`),
-  marketSnapshots: () => request<{ movements: OddsMovement[] }>("/odds/snapshots"),
+  marketSnapshots: () => request<{ movements: Array<OddsMovement> }>("/odds/snapshots"),
   oddsModel: () => request<{ algorithm: string; status: string; sampleSize: number; minimumSampleSize: number; brierScore: number | null; message: string }>("/odds/model"),
   oddsRisk: () => request<{ bankroll: Bankroll; openStake: number; exposurePercent: number; portfolioRiskLimit: number; availableRiskBudget: number; unitCap: number }>("/odds/risk"),
   stats: (league: League, window: StatsWindow = "season") => request<LeagueStats>(`/stats/${league}?window=${window}`),
@@ -122,7 +124,7 @@ export const api = {
     request<PlayerProfile>(`/stats/player/${encodeURIComponent(id)}?league=${league}&window=${window}${refresh ? "&refresh=true" : ""}`),
   statsTeam: (league: League, id: string, refresh = false) =>
     request<TeamProfile>(`/stats/team/${encodeURIComponent(id)}?league=${league}${refresh ? "&refresh=true" : ""}`),
-  statsFavorites: () => request<{ favorites: FavoriteStat[] }>("/stats/favorites"),
+  statsFavorites: () => request<{ favorites: Array<FavoriteStat> }>("/stats/favorites"),
   setStatsFavorite: (favorite: FavoriteInput) => request<{ favorite: boolean }>("/stats/favorites", { method: "PUT", body: JSON.stringify(favorite) }),
   oddsBoard: (params: BoardQuery) => request<OddsBoard>(`/odds${query({ ...params, tzOffset: params.date ? tzOffset() : undefined })}`),
   oddsRefresh: (sport: OddsSport) => request<OddsBoard>(`/odds/refresh${query({ sport })}`, { method: "POST" }),
@@ -135,14 +137,14 @@ export const api = {
   oddsProps: (params: { sport: OddsSport; gameId?: string; market?: string; player?: string; team?: string; book?: string; date?: string; type?: "ou" | "yes" }) =>
     request<PropsData>(`/odds/player-props${query({ ...params, tzOffset: params.date ? tzOffset() : undefined })}`),
   oddsDiagnostics: () => request<OddsDiagnostics>("/odds/diagnostics"),
-  oddsSportsbooks: () => request<{ mode: string; sportsbooks: SportsbookRow[] }>("/odds/sportsbooks"),
-  oddsSearch: (q: string) => request<{ results: SearchResult[] }>(`/odds/search${query({ q })}`),
-  oddsAlerts: (params: { sport?: OddsSport; types?: AlertType[]; mine?: boolean; hours?: number }) =>
-    request<{ alerts: OddsAlert[]; rules: AlertRule[] }>(`/odds/alerts${query({ sport: params.sport, types: params.types?.join(","), mine: params.mine, hours: params.hours })}`),
+  oddsSportsbooks: () => request<{ mode: string; sportsbooks: Array<SportsbookRow> }>("/odds/sportsbooks"),
+  oddsSearch: (q: string) => request<{ results: Array<SearchResult> }>(`/odds/search${query({ q })}`),
+  oddsAlerts: (params: { sport?: OddsSport; types?: Array<AlertType>; mine?: boolean; hours?: number }) =>
+    request<{ alerts: Array<OddsAlert>; rules: Array<AlertRule> }>(`/odds/alerts${query({ sport: params.sport, types: params.types?.join(","), mine: params.mine, hours: params.hours })}`),
   createAlertRule: (rule: AlertRuleInput) => request<{ rule: AlertRule }>("/odds/alerts/rules", { method: "POST", body: JSON.stringify(rule) }),
   updateAlertRule: (id: number, active: boolean) => request<{ rule: AlertRule }>(`/odds/alerts/rules/${id}`, { method: "PATCH", body: JSON.stringify({ active }) }),
   deleteAlertRule: (id: number) => request<void>(`/odds/alerts/rules/${id}`, { method: "DELETE" }),
-  oddsFavorites: () => request<{ favorites: OddsFavorite[] }>("/odds/favorites"),
+  oddsFavorites: () => request<{ favorites: Array<OddsFavorite> }>("/odds/favorites"),
   setOddsFavorite: (favorite: OddsFavorite, enabled: boolean) => request<{ favorite: boolean }>("/odds/favorites", { method: "PUT", body: JSON.stringify({ ...favorite, favorite: enabled }) }),
   oddsClv: () => request<ClvData>("/odds/clv"),
   oddsStream: (sport: OddsSport, signal: AbortSignal) => stream(`/odds/stream${query({ sport })}`, signal),
@@ -154,27 +156,27 @@ export const api = {
   injuryPlayer: (league: League, id: string) => request<PlayerInjuryProfile>(`/injuries/player/${encodeURIComponent(id)}${query({ league })}`),
   injuryTeam: (league: League, id: string) => request<TeamInjuries>(`/injuries/team/${encodeURIComponent(id)}${query({ league })}`),
   socialMe: () => request<MyProfile>("/social/me"),
-  updateSocialMe: (changes: Partial<{ handle: string; bio: string; avatarUrl: string | null; favoriteSports: League[]; isPublic: boolean; onboardingDismissed: boolean }>) => request<MyProfile>("/social/me", { method: "PUT", body: JSON.stringify(changes) }),
+  updateSocialMe: (changes: Partial<{ handle: string; bio: string; avatarUrl: string | null; favoriteSports: Array<League>; isPublic: boolean; onboardingDismissed: boolean }>) => request<MyProfile>("/social/me", { method: "PUT", body: JSON.stringify(changes) }),
   achievements: () => request<Achievements>("/social/achievements"),
   publicProfile: (handle: string) => request<PublicProfile>(`/social/profiles/${encodeURIComponent(handle)}`),
-  searchProfiles: (q: string) => request<{ profiles: ProfileSummary[] }>(`/social/profiles/search${query({ q })}`),
-  followList: (handle: string, direction: "followers" | "following") => request<{ profiles: ProfileSummary[] }>(`/social/profiles/${encodeURIComponent(handle)}/${direction}`),
+  searchProfiles: (q: string) => request<{ profiles: Array<ProfileSummary> }>(`/social/profiles/search${query({ q })}`),
+  followList: (handle: string, direction: "followers" | "following") => request<{ profiles: Array<ProfileSummary> }>(`/social/profiles/${encodeURIComponent(handle)}/${direction}`),
   follow: (handle: string, following: boolean) => request<{ following: boolean }>(`/social/follows/${encodeURIComponent(handle)}`, { method: "PUT", body: JSON.stringify({ following }) }),
-  feed: (scope: "following" | "all", filter: FeedFilter, league?: League) => request<{ items: FeedItem[] }>(`/social/feed${query({ scope, filter, league })}`),
-  picks: (sort: string, scope: "following" | "all" = "all") => request<{ picks: PostView[] }>(`/social/picks${query({ sort, scope })}`),
+  feed: (scope: "following" | "all", filter: FeedFilter, league?: League) => request<{ items: Array<FeedItem> }>(`/social/feed${query({ scope, filter, league })}`),
+  picks: (sort: string, scope: "following" | "all" = "all") => request<{ picks: Array<PostView> }>(`/social/picks${query({ sort, scope })}`),
   sharedBets: () => request<{ shared: Record<string, number> }>("/social/picks/shared-bets"),
   sharePick: (betId: number, body: string, visibility: Visibility) => request<{ post: PostView }>("/social/picks", { method: "POST", body: JSON.stringify({ betId, body, visibility }) }),
   createPost: (body: string, visibility: Visibility) => request<{ post: PostView }>("/social/posts", { method: "POST", body: JSON.stringify({ body, visibility }) }),
   post: (id: number) => request<{ post: PostView }>(`/social/posts/${id}`),
   deletePost: (id: number) => request<void>(`/social/posts/${id}`, { method: "DELETE" }),
   react: (id: number, reaction: Reaction, enabled: boolean) => request<{ post: PostView }>(`/social/posts/${id}/reactions`, { method: "PUT", body: JSON.stringify({ reaction, enabled }) }),
-  comments: (id: number) => request<{ comments: CommentView[] }>(`/social/posts/${id}/comments`),
+  comments: (id: number) => request<{ comments: Array<CommentView> }>(`/social/posts/${id}/comments`),
   addComment: (id: number, body: string) => request<{ comment: CommentView }>(`/social/posts/${id}/comments`, { method: "POST", body: JSON.stringify({ body }) }),
   deleteComment: (id: number) => request<void>(`/social/comments/${id}`, { method: "DELETE" }),
   leaderboard: (metric: LeaderMetric, period: LeaderPeriod, scope: "global" | "following") => request<LeaderboardData>(`/social/leaderboards${query({ metric, period, scope })}`),
-  bookLeaderboard: (period: LeaderPeriod) => request<{ period: LeaderPeriod; books: BookRow[] }>(`/social/leaderboards/sportsbooks${query({ period })}`),
-  notifications: (limit = 30) => request<{ notifications: AppNotification[]; unread: number }>(`/notifications${query({ limit })}`),
-  markNotificationsRead: (ids: number[] | "all") => request<{ updated: number }>("/notifications/read", { method: "POST", body: JSON.stringify(ids === "all" ? { all: true } : { ids }) }),
+  bookLeaderboard: (period: LeaderPeriod) => request<{ period: LeaderPeriod; books: Array<BookRow> }>(`/social/leaderboards/sportsbooks${query({ period })}`),
+  notifications: (limit = 30) => request<{ notifications: Array<AppNotification>; unread: number }>(`/notifications${query({ limit })}`),
+  markNotificationsRead: (ids: Array<number> | "all") => request<{ updated: number }>("/notifications/read", { method: "POST", body: JSON.stringify(ids === "all" ? { all: true } : { ids }) }),
   notificationPreferences: () => request<{ preferences: Record<NotificationType, boolean> }>("/notifications/preferences"),
   setNotificationPreferences: (changes: Partial<Record<NotificationType, boolean>>) => request<{ preferences: Record<NotificationType, boolean> }>("/notifications/preferences", { method: "PUT", body: JSON.stringify(changes) }),
   realtimeStream: (topic: string | null, signal: AbortSignal) => stream(`/realtime/stream${query({ topic })}`, signal),
@@ -182,6 +184,6 @@ export const api = {
   sendChat: (league: League, id: string, body: string) => request<{ message: ChatMessage }>(`/live-games/${encodeURIComponent(id)}/chat`, { method: "POST", body: JSON.stringify({ league, body }) }),
   reactLive: (league: League, id: string, reaction: LiveReaction, playId?: string | null) => request<{ added: boolean }>(`/live-games/${encodeURIComponent(id)}/reactions`, { method: "POST", body: JSON.stringify({ league, reaction, playId: playId ?? null }) }),
   deleteChat: (messageId: number) => request<void>(`/live-games/chat/${messageId}`, { method: "DELETE" }),
-  myLiveBets: (league: League, id: string) => request<{ bets: LiveBet[] }>(`/live-games/${encodeURIComponent(id)}/my-bets${query({ league })}`),
+  myLiveBets: (league: League, id: string) => request<{ bets: Array<LiveBet> }>(`/live-games/${encodeURIComponent(id)}/my-bets${query({ league })}`),
   injuryImpact: (league: League, min?: number, limit?: number) => request<InjuryImpactList>(`/injuries/impact${query({ league, min, limit })}`),
 };

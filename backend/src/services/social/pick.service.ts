@@ -1,6 +1,7 @@
 import { pool } from "../../db/pool";
 import { NotFoundError } from "../stats.service";
 import { evaluateUser } from "./gamification.service";
+import { postVisibleTo } from "./postVisibility";
 import { addFeedEvent } from "./feed.service";
 import { notify } from "./notification.service";
 import { publishToUser } from "./realtime.service";
@@ -21,17 +22,17 @@ export function pickRecord(picks: Array<{ result: string; resultUnits: number | 
   return {
     picks: picks.length, settled: settled.length, wins, losses, pushes: settled.length - wins - losses, pending: picks.length - settled.length,
     units: Math.round(units * 100) / 100, risked: Math.round(risked * 100) / 100,
-    roi: risked > 0 ? Math.round((units / risked) * 10000) / 10000 : null,
-    winRate: wins + losses > 0 ? Math.round((wins / (wins + losses)) * 10000) / 10000 : null,
+    roi: risked > 0 ? Math.round((units / risked) * 10_000) / 10_000 : null,
+    winRate: wins + losses > 0 ? Math.round((wins / (wins + losses)) * 10_000) / 10_000 : null,
     verified: settled.filter((pick) => pick.locked && pick.autoGraded).length,
   };
 }
 
 /** Units won or lost for a settled pick at the odds it was shared at. */
 export function resultUnits(result: string, odds: number, units: number): number | null {
-  if (result === "win") return Math.round(units * (odds - 1) * 100) / 100;
-  if (result === "loss") return -units;
-  if (result === "push") return 0;
+  if (result === "win") { return Math.round(units * (odds - 1) * 100) / 100; }
+  if (result === "loss") { return -units; }
+  if (result === "push") { return 0; }
   return null;
 }
 
@@ -50,7 +51,7 @@ export interface PostView {
     tail: null | { sport: string; gameId: string; selectionId: string; book: string; bookName: string; american: number; label: string; event: string };
   };
   reactions: Record<Reaction, number>;
-  mine: Reaction[];
+  mine: Array<Reaction>;
   comments: number;
   isMine: boolean;
 }
@@ -60,7 +61,7 @@ interface PostRow {
   sport: string | null; league: string | null; event: string | null; event_id: string | null; market_key: string | null; bet_type: string | null; selection: string | null;
   line_value: string | null; odds: string | null; units: string | null; sportsbook: string | null; event_start: Date | null; locked: boolean; result: "pending" | "win" | "loss" | "push";
   result_units: string | null; auto_graded: boolean; settled_at: Date | null;
-  tail_leg: { sport: string; gameId: string; lineId: string; book: string; bookName: string; american: number; label: string; event: string } | null; reaction_counts: Record<string, number> | null; my_reactions: string[] | null; comment_count: string;
+  tail_leg: { sport: string; gameId: string; lineId: string; book: string; bookName: string; american: number; label: string; event: string } | null; reaction_counts: Record<string, number> | null; my_reactions: Array<string> | null; comment_count: string;
 }
 
 const num = (value: string | null) => (value === null ? null : Number(value));
@@ -78,7 +79,7 @@ function view(row: PostRow, viewerId: number): PostView {
       tail: tailLeg(row.tail_leg),
     } : null,
     reactions: Object.fromEntries(REACTIONS.map((reaction) => [reaction, Number(counts[reaction] ?? 0)])) as Record<Reaction, number>,
-    mine: (row.my_reactions ?? []) as Reaction[],
+    mine: (row.my_reactions ?? []) as Array<Reaction>,
     comments: Number(row.comment_count),
     isMine: row.user_id === viewerId,
   };
@@ -86,14 +87,10 @@ function view(row: PostRow, viewerId: number): PostView {
 
 /** Simulated legs store line_id as `<selectionId>|<book>`; the slip needs the selection ID back. */
 export function tailLeg(leg: PostRow["tail_leg"]): NonNullable<PostView["pick"]>["tail"] {
-  if (!leg?.lineId || !leg.lineId.endsWith(`|${leg.book}`)) return null;
+  if (!leg?.lineId || !leg.lineId.endsWith(`|${leg.book}`)) { return null; }
   const { lineId, ...rest } = leg;
   return { ...rest, selectionId: lineId.slice(0, -(leg.book.length + 1)) };
 }
-
-/** Visibility rule shared by every post query: public, mine, or followers-only from someone I follow. */
-const VISIBLE = `(p.visibility='public' OR p.user_id=$1 OR (p.visibility='followers' AND EXISTS(SELECT 1 FROM follows f WHERE f.follower_id=$1 AND f.following_id=p.user_id)))
-  AND (pr.is_public OR p.user_id=$1)`;
 
 const SELECT_POSTS = `
   SELECT p.*, pr.handle, u.username, pr.avatar_url, pr.xp,
@@ -111,12 +108,12 @@ const SELECT_POSTS = `
 
 export type PickSort = "recent" | "popular" | "tailed" | "props" | "winners" | "sharp";
 
-export async function listPosts(viewerId: number, options: { authorId?: number; scope?: "following" | "all"; kind?: "pick" | "post"; sort?: PickSort; limit?: number; before?: string; ids?: number[] }): Promise<PostView[]> {
-  const params: unknown[] = [viewerId];
-  const where = [VISIBLE];
+export async function listPosts(viewerId: number, options: { authorId?: number; scope?: "following" | "all"; kind?: "pick" | "post"; sort?: PickSort; limit?: number; before?: string; ids?: Array<number> }): Promise<Array<PostView>> {
+  const params: Array<unknown> = [viewerId];
+  const where = [postVisibleTo("$1")];
   if (options.authorId) { params.push(options.authorId); where.push(`p.user_id=$${params.length}`); }
   if (options.ids) { params.push(options.ids); where.push(`p.id = ANY($${params.length}::bigint[])`); }
-  if (options.scope === "following") where.push("(p.user_id=$1 OR EXISTS(SELECT 1 FROM follows f WHERE f.follower_id=$1 AND f.following_id=p.user_id))");
+  if (options.scope === "following") { where.push("(p.user_id=$1 OR EXISTS(SELECT 1 FROM follows f WHERE f.follower_id=$1 AND f.following_id=p.user_id))"); }
   if (options.kind) { params.push(options.kind); where.push(`p.kind=$${params.length}`); }
   if (options.before) { params.push(options.before); where.push(`p.created_at < $${params.length}`); }
   let order = "p.created_at DESC";
@@ -136,11 +133,11 @@ export async function listPosts(viewerId: number, options: { authorId?: number; 
 
 export async function getPost(viewerId: number, postId: number): Promise<PostView> {
   const [post] = await listPosts(viewerId, { ids: [postId], limit: 1 });
-  if (!post) throw new NotFoundError("Post not found");
+  if (!post) { throw new NotFoundError("Post not found"); }
   return post;
 }
 
-async function followersOf(userId: number): Promise<number[]> {
+async function followersOf(userId: number): Promise<Array<number>> {
   return (await pool.query<{ follower_id: number }>("SELECT follower_id FROM follows WHERE following_id=$1", [userId])).rows.map((row) => row.follower_id);
 }
 
@@ -160,25 +157,27 @@ export async function sharePick(userId: number, betId: number, input: { body: st
        (SELECT start_time FROM games g WHERE g.odds_game_id=b.event_id LIMIT 1) AS espn_start
      FROM bets b LEFT JOIN bankroll br ON br.user_id=b.user_id WHERE b.id=$1 AND b.user_id=$2`, [betId, userId]);
   const row = bet.rows[0];
-  if (!row) throw new NotFoundError("Bet not found");
+  if (!row) { throw new NotFoundError("Bet not found"); }
   // Only open bets can become picks, so records can't be padded by sharing wins after the fact.
-  if (row.result !== "pending") throw new AlreadySharedError("Only pending bets can be shared as picks.");
+  if (row.result !== "pending") { throw new AlreadySharedError("Only pending bets can be shared as picks."); }
   const existing = await pool.query<{ id: string }>("SELECT id FROM posts WHERE bet_id=$1", [betId]);
-  if (existing.rows[0]) throw new AlreadySharedError("This bet is already shared.");
+  if (existing.rows[0]) { throw new AlreadySharedError("This bet is already shared."); }
   const units = Math.max(0.1, Math.round((Number(row.stake) / Math.max(1, Number(row.unit_size ?? 25))) * 100) / 100);
   const start = row.commence_time ?? row.espn_start;
   const locked = Boolean(start && start.getTime() > Date.now() && row.result === "pending");
   const settledUnits = resultUnits(row.result, Number(row.odds), units);
-  const inserted = await pool.query<{ id: string }>(
+  const inserted = await pool.query<{ id: string; visibility: Visibility }>(
     `INSERT INTO posts(user_id, kind, body, visibility, bet_id, sport, league, event, event_id, market_key, bet_type, selection, line_value, odds, units, sportsbook, event_start, locked, result, result_units, auto_graded, settled_at)
-     VALUES($1,'pick',$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21) RETURNING id`,
+     SELECT $1,'pick',$2,CASE WHEN pr.is_public THEN $3 ELSE 'private' END,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21
+     FROM user_profiles pr WHERE pr.user_id=$1 RETURNING id, visibility`,
     [userId, input.body, input.visibility, betId, row.sport, row.league, row.event, row.event_id, row.market_key, row.bet_type, row.selection || row.team_player, row.line_value, row.odds, units,
       row.sportsbook, start, locked, row.result, settledUnits, false, row.result === "pending" ? null : new Date()],
   );
-  const postId = Number(inserted.rows[0]!.id);
-  if (input.visibility !== "private") {
-    const author = await authorName(userId);
-    const followers = await followersOf(userId);
+  const [post] = inserted.rows;
+  if (!post) { throw new NotFoundError("Profile not found"); }
+  const postId = Number(post.id);
+  if (post.visibility !== "private") {
+    const [author, followers] = await Promise.all([authorName(userId), followersOf(userId)]);
     await notify(followers.map((follower) => ({ userId: follower, type: "following_pick" as const, title: `${author.name} shared a pick`, body: `${row.selection || row.team_player || row.event} @ ${Number(row.odds).toFixed(2)} · ${units}u`, link: { page: "Community", postId }, dedupeKey: `pick:${postId}` })));
   }
   void evaluateUser(userId);
@@ -188,8 +187,14 @@ export async function sharePick(userId: number, betId: number, input: { body: st
 export class AlreadySharedError extends Error {}
 
 export async function createPost(userId: number, input: { body: string; visibility: Visibility }): Promise<PostView> {
-  const inserted = await pool.query<{ id: string }>("INSERT INTO posts(user_id, kind, body, visibility) VALUES($1,'post',$2,$3) RETURNING id", [userId, input.body, input.visibility]);
-  return getPost(userId, Number(inserted.rows[0]!.id));
+  const inserted = await pool.query<{ id: string }>(
+    `INSERT INTO posts(user_id, kind, body, visibility)
+     SELECT $1,'post',$2,CASE WHEN pr.is_public THEN $3 ELSE 'private' END
+     FROM user_profiles pr WHERE pr.user_id=$1 RETURNING id`, [userId, input.body, input.visibility],
+  );
+  const [post] = inserted.rows;
+  if (!post) { throw new NotFoundError("Profile not found"); }
+  return getPost(userId, Number(post.id));
 }
 
 export async function deletePost(userId: number, postId: number): Promise<boolean> {
@@ -204,7 +209,7 @@ export async function react(userId: number, postId: number, reaction: Reaction, 
     return getPost(userId, postId);
   }
   // Tail and fade are opposites; choosing one clears the other.
-  if (reaction === "tail" || reaction === "fade") await pool.query("DELETE FROM reactions WHERE post_id=$1 AND user_id=$2 AND reaction=$3", [postId, userId, reaction === "tail" ? "fade" : "tail"]);
+  if (reaction === "tail" || reaction === "fade") { await pool.query("DELETE FROM reactions WHERE post_id=$1 AND user_id=$2 AND reaction=$3", [postId, userId, reaction === "tail" ? "fade" : "tail"]); }
   const inserted = await pool.query("INSERT INTO reactions(post_id, user_id, reaction) VALUES($1,$2,$3) ON CONFLICT DO NOTHING", [postId, userId, reaction]);
   if (inserted.rowCount && post.author.userId !== userId) {
     const me = await authorName(userId);
@@ -219,7 +224,7 @@ export async function react(userId: number, postId: number, reaction: Reaction, 
 
 export interface CommentView { id: number; postId: number; author: { userId: number; handle: string; name: string; avatarUrl: string | null }; body: string; createdAt: string; isMine: boolean }
 
-export async function listComments(viewerId: number, postId: number): Promise<CommentView[]> {
+export async function listComments(viewerId: number, postId: number): Promise<Array<CommentView>> {
   await getPost(viewerId, postId);
   const rows = await pool.query<{ id: string; user_id: number; handle: string; username: string; avatar_url: string | null; body: string; created_at: Date }>(
     `SELECT c.id, c.user_id, p.handle, u.username, p.avatar_url, c.body, c.created_at FROM comments c JOIN user_profiles p ON p.user_id=c.user_id JOIN users u ON u.id=c.user_id
@@ -232,11 +237,11 @@ export async function addComment(userId: number, postId: number, body: string): 
   const inserted = await pool.query<{ id: string }>("INSERT INTO comments(post_id, user_id, body) VALUES($1,$2,$3) RETURNING id", [postId, userId, body]);
   if (post.author.userId !== userId) {
     const me = await authorName(userId);
-    await notify([{ userId: post.author.userId, type: "comment", title: `${me.name} commented on your ${post.kind}`, body: body.slice(0, 200), link: { page: "Community", postId }, dedupeKey: `comment:${inserted.rows[0]!.id}` }]);
+    await notify([{ userId: post.author.userId, type: "comment", title: `${me.name} commented on your ${post.kind}`, body: body.slice(0, 200), link: { page: "Community", postId }, dedupeKey: `comment:${inserted.rows[0].id}` }]);
     void evaluateUser(post.author.userId);
   }
   const comments = await listComments(userId, postId);
-  return comments.find((comment) => comment.id === Number(inserted.rows[0]!.id))!;
+  return comments.find((comment) => comment.id === Number(inserted.rows[0].id))!;
 }
 
 export async function deleteComment(userId: number, commentId: number): Promise<boolean> {
@@ -256,7 +261,7 @@ export async function onBetSettled(userId: number, betId: number, source: "manua
       "SELECT b.result, b.odds, b.stake, b.profit_loss, b.event, b.selection, b.team_player, b.market_key, b.bet_type, b.league, br.unit_size FROM bets b LEFT JOIN bankroll br ON br.user_id=b.user_id WHERE b.id=$1 AND b.user_id=$2",
       [betId, userId]);
     const row = bet.rows[0];
-    if (!row) return;
+    if (!row) { return; }
     const post = await pool.query<{ id: string; odds: string; units: string; result: string; visibility: Visibility }>("SELECT id, odds::text, units::text, result, visibility FROM posts WHERE bet_id=$1", [betId]);
     const pick = post.rows[0];
     const label = row.selection || row.team_player || row.event;

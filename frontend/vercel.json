@@ -1,3 +1,8 @@
 {
-  "rewrites": [{ "source": "/((?!assets/|favicon).*)", "destination": "/index.html" }]
+  "buildCommand": "npm run build && npm run build:docs",
+  "rewrites": [
+    { "source": "/docs", "destination": "/docs/index.html" },
+    { "source": "/docs/:page([a-z][a-z0-9-]*)", "destination": "/docs/:page.html" },
+    { "source": "/((?!assets/|favicon|docs(?:/|$)).*)", "destination": "/index.html" }
+  ]
 }

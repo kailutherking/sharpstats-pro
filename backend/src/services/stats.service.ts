@@ -1,16 +1,17 @@
 import { pool } from "../db/pool";
-import {
-  fetchAthleteBio, fetchAthletePool, fetchCareer, fetchGameLog, fetchMlbBullpenEra, fetchStandings, fetchTeamSchedule, fetchTeamStats,
-  LEAGUES, StatsProviderError, type League, type ProviderAthlete, type ProviderAthleteBio, type ProviderCareer, type ProviderGame, type ProviderGameLog,
-  type ProviderTeamGame, type ProviderTeamStats, type SeasonInfo,
-} from "../providers/espnStats";
-import { cached, type Cached } from "./statsCache";
-import { buildPropMetrics, buildSplits, generateInsights, generateTeamInsights, type Insight, type PropMetric, type SplitRow } from "./statsInsights";
-import { teamTrends, type TeamTrends } from "./ncaaTrends";
-import { LEAGUE_DEFINITIONS, primaryGroup, usageRate, type LeagueDefinition, type MetricDef, type PlayerGroupDef, type StatFormat, type TeamMetricDef } from "./statsMetrics";
+import { fetchAthleteBio, fetchAthletePool, fetchCareer, fetchGameLog, fetchMlbBullpenEra, fetchStandings, fetchTeamSchedule, fetchTeamStats, LEAGUES, StatsProviderError } from "../providers/espnStats";
+import type { League, ProviderAthlete, ProviderAthleteBio, ProviderCareer, ProviderGame, ProviderGameLog, ProviderTeamGame, ProviderTeamStats, SeasonInfo } from "../providers/espnStats";
+import { cached } from "./statsCache";
+import type { Cached } from "./statsCache";
+import { buildPropMetrics, buildSplits, generateInsights, generateTeamInsights } from "./statsInsights";
+import type { Insight, PropMetric, SplitRow } from "./statsInsights";
+import { teamTrends } from "./ncaaTrends";
+import type { TeamTrends } from "./ncaaTrends";
+import { LEAGUE_DEFINITIONS, primaryGroup, usageRate } from "./statsMetrics";
+import type { LeagueDefinition, MetricDef, PlayerGroupDef, StatFormat, TeamMetricDef } from "./statsMetrics";
 
 export type StatsWindow = "season" | "last10" | "last30";
-export const STATS_WINDOWS: StatsWindow[] = ["season", "last10", "last30"];
+export const STATS_WINDOWS: Array<StatsWindow> = ["season", "last10", "last30"];
 
 export const REFRESH_MINUTES = Math.max(1, Number(process.env.STATS_REFRESH_MINUTES ?? 15) || 15);
 const REFRESH_MS = REFRESH_MINUTES * 60 * 1000;
@@ -43,8 +44,8 @@ export interface PlayerRow {
   teamId: string;
   teamAbbr: string;
   teamName: string;
-  groups: string[];
-  tags: string[];
+  groups: Array<string>;
+  tags: Array<string>;
   values: Record<string, number | null>;
   /** Games in the selected window (form views only). */
   sample?: number;
@@ -64,7 +65,7 @@ export interface LeaderEntry {
 
 export interface LeaderBoard extends ColumnMeta {
   group: string;
-  leaders: LeaderEntry[];
+  leaders: Array<LeaderEntry>;
 }
 
 export interface TeamRow {
@@ -96,9 +97,9 @@ export interface TeamRow {
 
 interface LeagueBase {
   season: SeasonInfo;
-  players: PlayerRow[];
-  leaders: LeaderBoard[];
-  teams: TeamRow[];
+  players: Array<PlayerRow>;
+  leaders: Array<LeaderBoard>;
+  teams: Array<TeamRow>;
 }
 
 export interface LeagueStatsResponse {
@@ -112,20 +113,20 @@ export interface LeagueStatsResponse {
   nextRefreshAt: string;
   refreshMinutes: number;
   stale: boolean;
-  groups: Array<{ key: string; label: string; primary: string; columns: ColumnMeta[] }>;
-  leaders: LeaderBoard[];
-  players: PlayerRow[];
-  teams: TeamRow[];
-  teamColumns: ColumnMeta[];
+  groups: Array<{ key: string; label: string; primary: string; columns: Array<ColumnMeta> }>;
+  leaders: Array<LeaderBoard>;
+  players: Array<PlayerRow>;
+  teams: Array<TeamRow>;
+  teamColumns: Array<ColumnMeta>;
   offenseMetric: string;
   defenseMetric: string;
-  unavailableMetrics: string[];
+  unavailableMetrics: Array<string>;
   conferenceLabel: string;
   pointsLabel: string;
   filters: {
     teams: Array<{ id: string; abbr: string; name: string; conference: string; division: string }>;
-    positions: string[];
-    conferences: string[];
+    positions: Array<string>;
+    conferences: Array<string>;
     divisions: Array<{ name: string; conference: string }>;
   };
 }
@@ -136,13 +137,13 @@ const columnMeta = (metric: MetricDef | TeamMetricDef): ColumnMeta => ({
 
 const compare = (direction: "asc" | "desc") => (a: number, b: number) => direction === "asc" ? a - b : b - a;
 
-async function mapLimit<T, R>(items: T[], limit: number, worker: (item: T) => Promise<R>): Promise<R[]> {
-  const results: R[] = new Array(items.length);
+async function mapLimit<T, R>(items: Array<T>, limit: number, worker: (item: T) => Promise<R>): Promise<Array<R>> {
+  const results: Array<R> = new Array<R>(items.length);
   let next = 0;
   const run = async () => {
     while (next < items.length) {
       const current = next++;
-      results[current] = await worker(items[current]!);
+      results[current] = await worker(items[current]);
     }
   };
   await Promise.all(Array.from({ length: Math.min(limit, items.length) }, run));
@@ -151,10 +152,10 @@ async function mapLimit<T, R>(items: T[], limit: number, worker: (item: T) => Pr
 
 function toPlayerRow(definition: LeagueDefinition, athlete: ProviderAthlete): PlayerRow | null {
   const groups = definition.groups.filter((group) => group.includes(athlete));
-  if (!groups.length) return null;
+  if (!groups.length) { return null; }
   const values: Record<string, number | null> = {};
   for (const group of groups) {
-    for (const key of group.columns) values[key] = definition.metrics[key]!.season(athlete.stats);
+    for (const key of group.columns) { values[key] = definition.metrics[key].season(athlete.stats); }
   }
   return {
     id: athlete.id,
@@ -175,15 +176,17 @@ function toPlayerRow(definition: LeagueDefinition, athlete: ProviderAthlete): Pl
 }
 
 function leaderEntry(player: PlayerRow, value: number, rank: number, sample?: number): LeaderEntry {
-  return {
+  const entry: LeaderEntry = {
     rank, id: player.id, name: player.name, shortName: player.shortName, headshot: player.headshot,
-    teamAbbr: player.teamAbbr, position: player.position, value, ...(sample === undefined ? {} : { sample }),
+    teamAbbr: player.teamAbbr, position: player.position, value,
   };
+  if (sample !== undefined) { entry.sample = sample; }
+  return entry;
 }
 
-function seasonLeaders(definition: LeagueDefinition, athletes: ProviderAthlete[], players: Map<string, PlayerRow>): LeaderBoard[] {
+function seasonLeaders(definition: LeagueDefinition, athletes: Array<ProviderAthlete>, players: Map<string, PlayerRow>): Array<LeaderBoard> {
   return definition.leaders.map((leader) => {
-    const metric = definition.metrics[leader.metric]!;
+    const metric = definition.metrics[leader.metric];
     const group = definition.groups.find((item) => item.key === leader.group)!;
     const ranked = athletes
       .filter((athlete) => group.includes(athlete) && (!leader.qualify || leader.qualify(athlete)))
@@ -199,11 +202,11 @@ function seasonLeaders(definition: LeagueDefinition, athletes: ProviderAthlete[]
   });
 }
 
-function buildTeams(definition: LeagueDefinition, standings: Awaited<ReturnType<typeof fetchStandings>>, teamStats: Map<string, ProviderTeamStats>, bullpen: Map<string, number>): TeamRow[] {
+function buildTeams(definition: LeagueDefinition, standings: Awaited<ReturnType<typeof fetchStandings>>, teamStats: Map<string, ProviderTeamStats>, bullpen: Map<string, number>): Array<TeamRow> {
   const rows = standings.map((standing): TeamRow => {
     const s = standing.stats;
     const value = (key: string) => s[key]?.value ?? null;
-    const display = (key: string) => (s[key]?.display ?? "").split(",")[0]!.trim();
+    const display = (key: string) => (s[key]?.display ?? "").split(",")[0].trim();
     const wins = value("wins") ?? 0;
     const losses = value("losses") ?? 0;
     const ties = value("ties") ?? 0;
@@ -262,7 +265,7 @@ async function buildLeagueBase(league: League): Promise<LeagueBase> {
   ]);
   if (league === "ncaab") {
     // ESPN does not publish usage rate; derive it from the player's and team's per-game totals.
-    for (const athlete of athletes) athlete.stats["derived.usageRate"] = usageRate(athlete.stats, teamStats.get(athlete.teamId)?.own);
+    for (const athlete of athletes) { athlete.stats["derived.usageRate"] = usageRate(athlete.stats, teamStats.get(athlete.teamId)?.own); }
   }
   const rows = athletes.map((athlete) => toPlayerRow(definition, athlete)).filter((row): row is PlayerRow => row !== null);
   const byId = new Map(rows.map((row) => [row.id, row]));
@@ -278,9 +281,9 @@ function getBase(league: League, force = false): Promise<Cached<LeagueBase>> {
   return cached(`league:${league}`, REFRESH_MS, () => buildLeagueBase(league), { force, persist: true });
 }
 
-export function windowGames(games: ProviderGame[], window: StatsWindow, now = Date.now()): ProviderGame[] {
-  if (window === "last10") return games.slice(0, 10);
-  if (window === "last30") return games.filter((game) => Date.parse(game.date) >= now - 30 * 24 * 60 * 60 * 1000);
+export function windowGames(games: Array<ProviderGame>, window: StatsWindow, now = Date.now()): Array<ProviderGame> {
+  if (window === "last10") { return games.slice(0, 10); }
+  if (window === "last30") { return games.filter((game) => Date.parse(game.date) >= now - 30 * 24 * 60 * 60 * 1000); }
   return games;
 }
 
@@ -294,8 +297,8 @@ function getGameLog(league: League, athleteId: string, season: number, group: Pl
 }
 
 interface WindowData {
-  players: PlayerRow[];
-  leaders: LeaderBoard[];
+  players: Array<PlayerRow>;
+  leaders: Array<LeaderBoard>;
   candidates: number;
 }
 
@@ -304,14 +307,14 @@ async function buildWindow(league: League, base: LeagueBase, window: Exclude<Sta
   const wanted = new Map<string, Set<string>>();
   const want = (playerId: string, groupKey: string) => wanted.set(`${playerId}|${groupKey}`, new Set());
   for (const group of definition.groups) {
-    const primary = definition.metrics[group.primary]!;
+    const primary = definition.metrics[group.primary];
     base.players
       .filter((player) => player.groups.includes(group.key) && player.values[group.primary] !== null && player.values[group.primary] !== undefined)
       .sort((a, b) => compare(primary.direction)(a.values[group.primary]!, b.values[group.primary]!))
       .slice(0, WINDOW_GROUP_DEPTH)
       .forEach((player) => want(player.id, group.key));
   }
-  for (const board of base.leaders) board.leaders.slice(0, WINDOW_LEADER_DEPTH).forEach((entry) => want(entry.id, board.group));
+  for (const board of base.leaders) { board.leaders.slice(0, WINDOW_LEADER_DEPTH).forEach((entry) => want(entry.id, board.group)); }
 
   const byId = new Map(base.players.map((player) => [player.id, player]));
   const tasks = [...wanted.keys()].map((key) => { const [id, group] = key.split("|") as [string, string]; return { id, group }; });
@@ -326,23 +329,23 @@ async function buildWindow(league: League, base: LeagueBase, window: Exclude<Sta
   });
 
   const rows = new Map<string, PlayerRow>();
-  const samples = new Map<string, ProviderGame[]>();
+  const samples = new Map<string, Array<ProviderGame>>();
   for (const log of logs) {
     const player = byId.get(log.id);
-    if (!player || !log.games?.length) continue;
+    if (!player || !log.games?.length) { continue; }
     const group = definition.groups.find((item) => item.key === log.group)!;
     const row = rows.get(log.id) ?? { ...player, groups: [], values: {}, sample: log.games.length };
     row.groups.push(group.key);
-    for (const key of group.columns) row.values[key] = definition.metrics[key]!.window?.(log.games) ?? null;
+    for (const key of group.columns) { row.values[key] = definition.metrics[key].window?.(log.games) ?? null; }
     rows.set(log.id, row);
     samples.set(`${log.id}|${log.group}`, log.games);
   }
   const leaders = definition.leaders.map((leader): LeaderBoard => {
-    const metric = definition.metrics[leader.metric]!;
+    const metric = definition.metrics[leader.metric];
     const ranked = [...rows.values()]
       .filter((row) => row.groups.includes(leader.group))
       .map((row) => ({ row, games: samples.get(`${row.id}|${leader.group}`) ?? [], value: row.values[leader.metric] ?? null }))
-      .filter((item): item is { row: PlayerRow; games: ProviderGame[]; value: number } => item.value !== null && (!leader.windowQualify || leader.windowQualify(item.games)))
+      .filter((item): item is { row: PlayerRow; games: Array<ProviderGame>; value: number } => item.value !== null && (!leader.windowQualify || leader.windowQualify(item.games)))
       .sort((a, b) => compare(metric.direction)(a.value, b.value))
       .slice(0, 10);
     return { ...columnMeta(metric), group: leader.group, leaders: ranked.map((item, index) => leaderEntry(item.row, item.value, index + 1, item.games.length)) };
@@ -376,7 +379,7 @@ export async function getLeagueStats(league: League, window: StatsWindow = "seas
     nextRefreshAt: new Date(base.fetchedAt.getTime() + REFRESH_MS).toISOString(),
     refreshMinutes: REFRESH_MINUTES,
     stale: base.stale,
-    groups: definition.groups.map((group) => ({ key: group.key, label: group.label, primary: group.primary, columns: group.columns.map((key) => columnMeta(definition.metrics[key]!)) })),
+    groups: definition.groups.map((group) => ({ key: group.key, label: group.label, primary: group.primary, columns: group.columns.map((key) => columnMeta(definition.metrics[key])) })),
     leaders,
     players,
     teams: base.data.teams,
@@ -420,10 +423,10 @@ export interface PlayerProfileResponse {
   player: ProviderAthleteBio & { teamRecord: string | null; conference: string | null; division: string | null };
   group: { key: string; label: string; unit: "games" | "starts" | "appearances" };
   seasonStats: Array<ColumnMeta & { season: number | null; window: number | null }>;
-  gameLog: { columns: Array<{ key: string; label: string }>; games: GameLogRow[]; windowEventIds: string[] };
-  propMetrics: PropMetric[];
-  insights: Insight[];
-  splits: { homeAway: SplitRow[]; opponents: SplitRow[] };
+  gameLog: { columns: Array<{ key: string; label: string }>; games: Array<GameLogRow>; windowEventIds: Array<string> };
+  propMetrics: Array<PropMetric>;
+  insights: Array<Insight>;
+  splits: { homeAway: Array<SplitRow>; opponents: Array<SplitRow> };
   career: ProviderCareer | null;
 }
 
@@ -435,7 +438,7 @@ export async function getPlayerProfile(league: League, athleteId: string, window
   const row = base.data.players.find((player) => player.id === athleteId) ?? null;
   const bio = await cached(`bio:${league}:${athleteId}`, BIO_TTL_MS, () => fetchAthleteBio(league, athleteId), { force: options.force })
     .catch((error: unknown) => {
-      if (error instanceof StatsProviderError && error.status === 404) throw new NotFoundError("Player not found");
+      if (error instanceof StatsProviderError && error.status === 404) { throw new NotFoundError("Player not found"); }
       throw error;
     });
   const group = primaryGroup(definition, row
@@ -462,7 +465,7 @@ export async function getPlayerProfile(league: League, athleteId: string, window
     player: { ...bio.data, teamRecord: team?.record ?? null, conference: team?.conference ?? null, division: team?.division ?? null },
     group: { key: group.key, label: group.label, unit },
     seasonStats: group.columns.map((key) => {
-      const metric = definition.metrics[key]!;
+      const metric = definition.metrics[key];
       return {
         ...columnMeta(metric),
         season: row?.values[key] ?? metric.window?.(games) ?? null,
@@ -484,12 +487,12 @@ export interface TeamProfileResponse {
   stale: boolean;
   source: string;
   team: TeamRow;
-  teamColumns: ColumnMeta[];
+  teamColumns: Array<ColumnMeta>;
   pointsLabel: string;
-  unavailableMetrics: string[];
-  games: ProviderTeamGame[];
+  unavailableMetrics: Array<string>;
+  games: Array<ProviderTeamGame>;
   splits: Array<{ label: string; games: number; record: string; pointsFor: number | null; pointsAgainst: number | null }>;
-  insights: Insight[];
+  insights: Array<Insight>;
   /** NCAA only: ATS and over/under records, recent form and strength of schedule. */
   trends?: TeamTrends;
   topPlayers: Array<{ group: string; label: string; metric: ColumnMeta; players: Array<Pick<PlayerRow, "id" | "name" | "headshot" | "position"> & { value: number }> }>;
@@ -499,10 +502,10 @@ export async function getTeamProfile(league: League, teamId: string, options: { 
   const definition = LEAGUE_DEFINITIONS[league];
   const base = await getBase(league);
   const team = base.data.teams.find((item) => item.id === teamId);
-  if (!team) throw new NotFoundError("Team not found");
+  if (!team) { throw new NotFoundError("Team not found"); }
   const schedule = await cached(`schedule:${league}:${base.data.season.year}:${teamId}`, REFRESH_MS, () => fetchTeamSchedule(league, teamId, base.data.season.year), { force: options.force });
   const games = schedule.data;
-  const summarize = (label: string, subset: ProviderTeamGame[]) => {
+  const summarize = (label: string, subset: Array<ProviderTeamGame>) => {
     const wins = subset.filter((game) => game.result === "W").length;
     const ties = subset.filter((game) => game.result === "T").length;
     const losses = subset.length - wins - ties;
@@ -515,8 +518,7 @@ export async function getTeamProfile(league: League, teamId: string, options: { 
   const trends = league === "ncaab"
     ? await teamTrends(games, (id) => winPct.get(id) ?? null).catch(() => undefined)
     : undefined;
-  return {
-    ...(trends ? { trends } : {}),
+  const profile: TeamProfileResponse = {
     league,
     season: base.data.season,
     fetchedAt: base.fetchedAt.toISOString(),
@@ -536,7 +538,7 @@ export async function getTeamProfile(league: League, teamId: string, options: { 
     ],
     insights: generateTeamInsights(team.shortName || team.name, definition.pointsLabel, games, pf, pa),
     topPlayers: definition.groups.map((group) => {
-      const metric = definition.metrics[group.primary]!;
+      const metric = definition.metrics[group.primary];
       return {
         group: group.key,
         label: group.label,
@@ -549,6 +551,7 @@ export async function getTeamProfile(league: League, teamId: string, options: { 
       };
     }).filter((entry) => entry.players.length),
   };
+  return trends ? { trends, ...profile } : profile;
 }
 
 /* ------------------------------- Favorites ------------------------------- */
@@ -563,7 +566,7 @@ export interface FavoriteStat {
   created_at: string;
 }
 
-export async function listFavorites(userId: number): Promise<FavoriteStat[]> {
+export async function listFavorites(userId: number): Promise<Array<FavoriteStat>> {
   const result = await pool.query<FavoriteStat>(
     `SELECT league, entity_type, entity_id, name, team_abbr, image_url, created_at
      FROM favorite_stats WHERE user_id=$1 ORDER BY created_at DESC`,
@@ -596,10 +599,10 @@ export async function setFavorite(userId: number, favorite: Omit<FavoriteStat, "
  * from a warm cache. Leagues refresh one at a time to stay gentle on the providers.
  */
 export function startStatsRefreshScheduler(): () => void {
-  if (process.env.STATS_AUTO_REFRESH === "false") return () => undefined;
+  if (process.env.STATS_AUTO_REFRESH === "false") { return () => undefined; }
   let running = false;
   const refreshAll = async () => {
-    if (running) return;
+    if (running) { return; }
     running = true;
     for (const league of LEAGUES) {
       try {
@@ -637,12 +640,12 @@ export async function getLeagueDirectory(league: League): Promise<LeagueDirector
 }
 
 /** A player's current-season game log (newest first) for one stat group, e.g. MLB batting vs pitching. */
-export async function getPlayerGames(league: League, athleteId: string, groupKey?: string): Promise<ProviderGame[]> {
+export async function getPlayerGames(league: League, athleteId: string, groupKey?: string): Promise<Array<ProviderGame>> {
   const definition = LEAGUE_DEFINITIONS[league];
   const base = await getBase(league);
   const row = base.data.players.find((player) => player.id === athleteId);
   const group = definition.groups.find((item) => item.key === groupKey)
-    ?? (row ? primaryGroup(definition, { id: row.id, position: row.position, tags: row.tags, stats: {} }) : definition.groups[0]!);
+    ?? (row ? primaryGroup(definition, { id: row.id, position: row.position, tags: row.tags, stats: {} }) : definition.groups[0]);
   const log = await getGameLog(league, athleteId, base.data.season.year, group);
   return log.data.games;
 }

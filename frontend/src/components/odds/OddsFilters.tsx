@@ -26,21 +26,21 @@ const CATEGORY_LABELS: Record<MarketCategory | "all", string> = {
 function Toggle({ label, active, onChange }: { label: string; active: boolean; onChange: (value: boolean) => void }) {
   return (
     <button type="button" aria-pressed={active} onClick={() => onChange(!active)}
-      className={`rounded-lg border px-3 py-2 text-[11px] font-medium transition ${active ? "border-lime bg-lime/10 text-lime" : "border-line text-muted hover:text-white"}`}>
+      className={`rounded-lg border px-3 py-2 text-[11px] font-medium ${active ? "border-selection-edge bg-accent-subtle text-accent" : "border-line text-muted hover:text-foreground"}`}>
       {label}
     </button>
   );
 }
 
-export function OddsFilters({ value, onChange, markets, books, keyless }: { value: OddsFilterState; onChange: (value: OddsFilterState) => void; markets: MarketInfo[]; books: BookInfo[]; keyless: boolean }) {
+export function OddsFilters({ value, onChange, markets, books, keyless }: { value: OddsFilterState; onChange: (value: OddsFilterState) => void; markets: Array<MarketInfo>; books: Array<BookInfo>; keyless: boolean }) {
   const set = (patch: Partial<OddsFilterState>) => onChange({ ...value, ...patch });
   const categoryMarkets = markets.filter((market) => value.category === "all" || market.category === value.category);
   const activeCount = [value.market, value.book, value.date, value.evOnly, value.arbOnly, value.live, value.pregame, value.category !== "game"].filter(Boolean).length;
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
       <select aria-label="Market type" value={value.category} onChange={(event) => set({ category: event.target.value as OddsFilterState["category"], market: "" })} className={inputClass}>
         {(Object.keys(CATEGORY_LABELS) as Array<MarketCategory | "all">).map((key) => (
-          <option key={key} value={key} disabled={keyless && key !== "game" && key !== "all"}>{CATEGORY_LABELS[key]}{keyless && key !== "game" && key !== "all" ? " (API key)" : ""}</option>
+          <option key={key} value={key} disabled={keyless && key !== "game" && key !== "all"}>{CATEGORY_LABELS[key]}{keyless && key !== "game" && key !== "all" ? " (unavailable)" : ""}</option>
         ))}
       </select>
       <select aria-label="Market" value={value.market} onChange={(event) => set({ market: event.target.value })} className={inputClass}>
@@ -49,7 +49,7 @@ export function OddsFilters({ value, onChange, markets, books, keyless }: { valu
       </select>
       <select aria-label="Sportsbook" value={value.book} onChange={(event) => set({ book: event.target.value })} className={inputClass}>
         <option value="">All sportsbooks</option>
-        {books.filter((book) => !book.retired).map((book) => <option key={book.key} value={book.key} disabled={!book.prices}>{book.name}{book.prices ? "" : book.status === "requires_api_key" ? " (API key)" : " (no prices)"}</option>)}
+        {books.filter((book) => !book.retired).map((book) => <option key={book.key} value={book.key} disabled={!book.prices}>{book.name}{book.prices ? "" : book.status === "requires_api_key" ? " (unavailable)" : " (no prices)"}</option>)}
       </select>
       <input aria-label="Game date" type="date" value={value.date} onChange={(event) => set({ date: event.target.value })} className={`${inputClass} text-muted`} />
       <Toggle label="+EV only" active={value.evOnly} onChange={(evOnly) => set({ evOnly })} />
@@ -57,7 +57,7 @@ export function OddsFilters({ value, onChange, markets, books, keyless }: { valu
       {!keyless && <Toggle label="Props only" active={value.category === "prop"} onChange={(propsOnly) => set({ category: propsOnly ? "prop" : "game", market: "" })} />}
       <Toggle label="Live" active={value.live} onChange={(live) => set({ live })} />
       <Toggle label="Pregame" active={value.pregame} onChange={(pregame) => set({ pregame })} />
-      {activeCount > 0 && <button type="button" onClick={() => onChange(EMPTY_ODDS_FILTERS)} className="px-2 text-[11px] font-semibold text-lime">Reset</button>}
+      {activeCount > 0 && <button type="button" onClick={() => onChange(EMPTY_ODDS_FILTERS)} className="px-2 text-[11px] font-semibold text-accent">Reset</button>}
     </div>
   );
 }

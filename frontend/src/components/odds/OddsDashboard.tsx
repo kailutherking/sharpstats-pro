@@ -6,21 +6,21 @@ import { formatUpdated } from "../../lib/statsFormat";
 import { bookName } from "./OddsUi";
 
 function Metric({ icon, label, value, note, tone = "lime", onClick }: { icon: ReactNode; label: string; value: string; note: string; tone?: "lime" | "blue" | "amber" | "violet"; onClick?: () => void }) {
-  const color = tone === "lime" ? "text-lime bg-lime/10" : tone === "blue" ? "text-sky-300 bg-sky-400/10" : tone === "amber" ? "text-amber-300 bg-amber-400/10" : "text-violet-300 bg-violet-400/10";
+  const color = tone === "lime" ? "text-accent bg-accent-subtle" : tone === "blue" ? "text-info bg-info-subtle" : tone === "amber" ? "text-warning bg-warning-subtle" : "text-special bg-special-subtle";
   const Tag = onClick ? "button" : "div";
   return (
-    <Tag type={onClick ? "button" : undefined} onClick={onClick} className={`flex min-w-0 items-start gap-3 rounded-xl border border-line bg-panel p-4 text-left ${onClick ? "transition hover:border-[#34412a]" : ""}`}>
+    <Tag type={onClick ? "button" : undefined} onClick={onClick} className={`flex min-w-0 items-start gap-3 rounded-xl border border-line bg-panel p-4 text-start ${onClick ? "hover:border-accent-border" : ""}`}>
       <div className={`shrink-0 rounded-lg p-2 ${color}`}>{icon}</div>
       <div className="min-w-0">
         <p className="text-[10px] text-muted">{label}</p>
-        <p className="mt-1 truncate font-display text-lg font-bold text-white">{value}</p>
-        <p className="mt-0.5 truncate text-[10px] text-muted" title={note}>{note}</p>
+        <p className="mt-1 wrap-anywhere font-display text-lg font-bold tabular-nums text-foreground">{value}</p>
+        <p className="mt-0.5 wrap-anywhere text-[10px] text-muted">{note}</p>
       </div>
     </Tag>
   );
 }
 
-export function OddsDashboard({ metrics, books, onOpen }: { metrics: BoardMetrics; books: BookInfo[]; onOpen: (tab: "board" | "ev" | "arbitrage" | "movement" | "shop") => void }) {
+export function OddsDashboard({ metrics, books, onOpen }: { metrics: BoardMetrics; books: Array<BookInfo>; onOpen: (tab: "board" | "ev" | "arbitrage" | "movement" | "shop") => void }) {
   const best = metrics.bestAvailable;
   return (
     <div className="mb-4 grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-4">

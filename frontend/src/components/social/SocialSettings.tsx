@@ -1,13 +1,14 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../lib/api";
 import type { League } from "../../lib/statsTypes";
 import type { MyProfile, NotificationType } from "../../lib/socialTypes";
-import { inputClass } from "../stats/StatsUi";
+import { QueryError } from "../QueryError";
+import { inputClass, LoadingBlock } from "../stats/StatsUi";
 
 const NOTIFICATION_LABELS: Array<[NotificationType, string, string]> = [
-  ["prop_hit", "Player prop hits", "A tracked prop cashes, live or at the final"],
-  ["bet_result", "Bet results", "Your bets are graded"],
+  ["prop_hit", "Player prop hits", "A tracked prop wins during the game or at the final score"],
+  ["bet_result", "Bet results", "A bet settles"],
   ["injury", "Injury updates", "Players and teams you follow; injury alert rules"],
   ["line_move", "Line movement", "Matches for your line-move, steam and sharp rules"],
   ["odds_change", "Odds changes", "Best-price and CLV rule matches"],
@@ -20,58 +21,104 @@ const NOTIFICATION_LABELS: Array<[NotificationType, string, string]> = [
   ["streak", "Research streak", "Research streak milestones"],
   ["achievement", "Badges", "New badges and level-ups"],
 ];
-const SPORTS: League[] = ["nba", "nfl", "mlb", "nhl", "ncaab"];
+type ProfileDraft = Pick<MyProfile, "handle" | "bio" | "favoriteSports" | "isPublic">;
+const EMPTY_PROFILE: ProfileDraft = { handle: "", bio: "", favoriteSports: [], isPublic: true };
+const SPORTS: Array<League> = ["nba", "nfl", "mlb", "nhl", "ncaab"];
 
 /** Public profile (handle, bio, favorite sports, visibility) and notification switches. */
 export function SocialSettings() {
   const queryClient = useQueryClient();
   const me = useQuery({ queryKey: ["social-me"], queryFn: api.socialMe });
   const prefs = useQuery({ queryKey: ["notification-preferences"], queryFn: api.notificationPreferences });
-  const [form, setForm] = useState({ handle: "", bio: "", favoriteSports: [] as League[], isPublic: true });
+  const [draft, setDraft] = useState<ProfileDraft | null>(null);
+  const form = draft ?? (me.data ? {
+    handle: me.data.handle, bio: me.data.bio, favoriteSports: me.data.favoriteSports, isPublic: me.data.isPublic,
+  } : EMPTY_PROFILE);
   const [message, setMessage] = useState("");
-  useEffect(() => {
-    if (me.data) setForm({ handle: me.data.handle, bio: me.data.bio, favoriteSports: me.data.favoriteSports, isPublic: me.data.isPublic });
-  }, [me.data]);
+  const [profileError, setProfileError] = useState("");
+  const [handleError, setHandleError] = useState("");
+  const [notificationError, setNotificationError] = useState<{ type: NotificationType; message: string } | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [pendingNotification, setPendingNotification] = useState<NotificationType | null>(null);
   async function save() {
+    if (saving || !draft) { return; }
+    setMessage("");
+    setProfileError("");
+    setHandleError("");
+    const handle = form.handle.trim();
+    if (!/^[a-z0-9_]{3,30}$/.test(handle)) {
+      setHandleError("Use 3–30 lowercase letters, numbers or underscores.");
+      return;
+    }
+    setSaving(true);
     try {
-      const next = await api.updateSocialMe(form);
+      const next = await api.updateSocialMe({ ...form, handle });
+      await queryClient.cancelQueries({ queryKey: ["social-me"] });
       queryClient.setQueryData<MyProfile>(["social-me"], next);
+      setDraft((current) => current === draft ? null : current);
+      void queryClient.invalidateQueries({ queryKey: ["profile"] });
       setMessage("Profile saved.");
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Could not save");
+      if (error instanceof Error && error.message === "That handle is taken.") {
+        setHandleError("That handle is taken. Choose a different handle.");
+      } else {
+        setProfileError(error instanceof Error ? error.message : "Couldn’t save your profile. Try again.");
+      }
+    } finally {
+      setSaving(false);
     }
   }
   async function toggle(type: NotificationType, value: boolean) {
-    const result = await api.setNotificationPreferences({ [type]: value });
-    queryClient.setQueryData(["notification-preferences"], result);
+    if (pendingNotification) { return; }
+    setPendingNotification(type);
+    setNotificationError(null);
+    try {
+      const result = await api.setNotificationPreferences({ [type]: value });
+      queryClient.setQueryData(["notification-preferences"], result);
+    } catch {
+      setNotificationError({ type, message: "Couldn’t save this notification preference. Try again." });
+    } finally {
+      setPendingNotification(null);
+    }
   }
   return (
     <div className="mt-4 grid gap-4 lg:grid-cols-2">
       <div className="rounded-2xl border border-line bg-panel p-5">
         <h3 className="text-sm font-semibold">Community profile</h3>
         <p className="mt-1 text-xs text-muted">How you appear on picks, leaderboards and your public profile. Your bet history and dollar amounts are never shown.</p>
-        <label className="mt-4 block text-xs text-muted">Handle<div className="mt-2 flex items-center rounded-lg border border-line bg-[#0c1114] px-3"><span className="text-sm text-muted">@</span><input value={form.handle} onChange={(event) => setForm({ ...form, handle: event.target.value.toLowerCase() })} maxLength={30} className="w-full bg-transparent px-1 py-2.5 text-sm text-white outline-none" /></div></label>
-        <label className="mt-3 block text-xs text-muted">Bio<textarea value={form.bio} onChange={(event) => setForm({ ...form, bio: event.target.value })} maxLength={280} rows={2} className={`${inputClass} mt-2 w-full resize-none`} /></label>
+        {me.isLoading ? <LoadingBlock label="Loading community profile…" /> : me.isError && !me.data ? <QueryError message="Couldn’t load your community profile." onRetry={() => void me.refetch()} /> : <>
+        <label className="mt-4 block text-xs text-muted">Handle
+          <span className="mt-2 flex items-center rounded-lg border border-control bg-surface-sunken px-3 focus-within:border-focus"><span aria-hidden="true" className="text-sm text-muted">@</span><input value={form.handle} onChange={(event) => { setHandleError(""); setDraft({ ...form, handle: event.target.value.toLowerCase() }); }} aria-describedby={handleError ? "profile-handle-help profile-handle-error" : "profile-handle-help"} aria-invalid={Boolean(handleError)} maxLength={30} autoComplete="username" placeholder="court_reader" className="w-full bg-transparent px-1 py-2.5 text-sm text-foreground" /></span>
+        </label>
+        <p id="profile-handle-help" className="mt-1 text-xs text-muted">Use 3–30 lowercase letters, numbers or underscores.</p>
+        {handleError && <p id="profile-handle-error" role="alert" className="mt-1 text-xs text-danger">{handleError}</p>}
+        <label className="mt-3 block text-xs text-muted">Bio<textarea value={form.bio} onChange={(event) => setDraft({ ...form, bio: event.target.value })} maxLength={280} rows={2} className={`${inputClass} mt-2 w-full resize-none`} /></label>
         <p className="mt-3 text-xs text-muted">Favorite sports</p>
-        <div className="mt-2 flex gap-1.5">{SPORTS.map((sport) => {
+        <div className="mt-2 flex flex-wrap gap-1.5">{SPORTS.map((sport) => {
           const on = form.favoriteSports.includes(sport);
-          return <button key={sport} type="button" aria-pressed={on} onClick={() => setForm({ ...form, favoriteSports: on ? form.favoriteSports.filter((item) => item !== sport) : [...form.favoriteSports, sport] })} className={`min-h-[36px] rounded-lg border px-3 text-xs font-bold ${on ? "border-lime bg-lime/10 text-lime" : "border-line text-muted"}`}>{sport.toUpperCase()}</button>;
+          return <button key={sport} type="button" aria-pressed={on} onClick={() => setDraft({ ...form, favoriteSports: on ? form.favoriteSports.filter((item) => item !== sport) : [...form.favoriteSports, sport] })} className={`min-h-[36px] rounded-lg border px-3 text-xs font-bold ${on ? "border-selection-edge bg-accent-subtle text-accent" : "border-line text-muted"}`}>{sport.toUpperCase()}</button>;
         })}</div>
-        <label className="mt-4 flex items-center justify-between gap-3 text-xs"><span><span className="block text-white">Public profile</span><span className="text-muted">Off hides your profile and picks from everyone else and leaderboards.</span></span><input type="checkbox" checked={form.isPublic} onChange={(event) => setForm({ ...form, isPublic: event.target.checked })} className="h-4 w-4 accent-[#c5f467]" /></label>
-        <button type="button" onClick={() => void save()} className="mt-4 rounded-lg bg-lime px-4 py-2.5 text-xs font-bold text-[#11170c]">Save profile</button>
-        {message && <p className="mt-2 text-[11px] text-muted">{message}</p>}
+        <label className="mt-4 flex items-center justify-between gap-3 text-xs"><span><span className="block text-foreground">Show public profile</span><span className="text-muted">Lets others see your profile and eligible picks, including on leaderboards.</span></span><input type="checkbox" checked={form.isPublic} onChange={(event) => setDraft({ ...form, isPublic: event.target.checked })} className="h-4 w-4 shrink-0 accent-checked" /></label>
+        <button type="button" onClick={() => void save()} aria-busy={saving} aria-disabled={saving || !draft} className="mt-4 rounded-lg bg-accent-solid px-4 py-2.5 text-xs font-bold text-on-accent aria-disabled:opacity-60">{saving ? "Saving profile…" : "Save profile"}</button>
+        <div role="status">{message && <p className="mt-2 text-xs text-muted">{message}{draft && " You have unsaved changes."}</p>}</div>
+        {profileError && <p role="alert" className="mt-2 text-xs text-danger">{profileError}</p>}
+        </>}
       </div>
       <div className="rounded-2xl border border-line bg-panel p-5">
         <h3 className="text-sm font-semibold">Notifications</h3>
         <p className="mt-1 text-xs text-muted">Choose what reaches your notification center. Odds alerts follow your rules on the Odds screen.</p>
-        <div className="mt-4 divide-y divide-line">
+        {prefs.isLoading ? <LoadingBlock label="Loading notification preferences…" /> : prefs.isError && !prefs.data ? <QueryError message="Couldn’t load notification preferences." onRetry={() => void prefs.refetch()} /> : <div className="mt-4 divide-y divide-line">
           {NOTIFICATION_LABELS.map(([type, label, hint]) => (
-            <label key={type} className="flex min-h-[44px] items-center justify-between gap-3 py-2 text-xs">
-              <span><span className="block text-white">{label}</span>{hint && <span className="text-[11px] text-muted">{hint}</span>}</span>
-              <input type="checkbox" checked={prefs.data?.preferences[type] ?? true} onChange={(event) => void toggle(type, event.target.checked)} className="h-4 w-4 accent-[#c5f467]" />
-            </label>
+            <div key={type}>
+              <label className="flex min-h-[44px] items-center justify-between gap-3 py-2 text-xs">
+                <span><span className="block text-foreground">{label}</span>{hint && <span className="text-[11px] text-muted">{hint}</span>}</span>
+                <input type="checkbox" checked={prefs.data?.preferences[type] ?? true} disabled={pendingNotification !== null} onChange={(event) => void toggle(type, event.target.checked)} className="h-4 w-4 shrink-0 accent-checked" />
+              </label>
+              {pendingNotification === type && <p role="status" className="pb-2 text-xs text-muted">Saving preference…</p>}
+              {notificationError?.type === type && <p role="alert" className="pb-2 text-xs text-danger">{notificationError.message}</p>}
+            </div>
           ))}
-        </div>
+        </div>}
       </div>
     </div>
   );

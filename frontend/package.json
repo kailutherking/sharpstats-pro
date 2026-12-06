@@ -5,32 +5,36 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
-    "build": "tsc --noEmit && vite build",
-    "typecheck": "tsc --noEmit",
-    "test": "jest --runInBand"
+    "build": "npm run tsc:native -- --noEmit && vite build",
+    "typecheck": "npm run tsc:native -- --noEmit",
+    "test": "jest --runInBand",
+    "tsc:native": "node --input-type=module -e \"const cli = new URL('./bin/tsc', import.meta.resolve('typescript-native/package.json')); process.argv.splice(1, 0, cli.href); await import(cli);\" --",
+    "build:docs": "node scripts/build-docs.mjs"
   },
   "dependencies": {
-    "@tanstack/react-query": "^5.107.1",
-    "lucide-react": "^0.468.0",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1",
+    "@tanstack/react-query": "^5.108.4",
+    "lucide-react": "^0.469.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "recharts": "^2.15.0",
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/react": "^16.3.3",
     "@types/jest": "^29.5.14",
-    "@types/react": "^18.3.18",
-    "@types/react-dom": "^18.3.5",
-    "@vitejs/plugin-react": "^4.3.4",
-    "autoprefixer": "^10.4.20",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
     "jest": "^29.7.0",
-    "jest-environment-jsdom": "^29.7.0",
-    "postcss": "^8.4.49",
-    "tailwindcss": "^3.4.17",
+    "jest-environment-jsdom": "^30.5.2",
+    "markdown-it": "15.0.3",
+    "postcss": "^8.5.34",
+    "tailwindcss": "^4.3.5",
     "ts-jest": "^29.4.15",
-    "typescript": "^5.7.2",
-    "vite": "^6.0.7"
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "typescript-native": "npm:typescript@^7.0.2",
+    "vite": "^8.4.1"
   }
 }

@@ -1,5 +1,6 @@
 import { pool } from "../db/pool";
-import { bookByKey, type OddsSport } from "./oddsCatalog";
+import { bookByKey } from "./oddsCatalog";
+import type { OddsSport } from "./oddsCatalog";
 import type { ArbitrageOpportunity, Selection } from "./oddsAggregator.service";
 import type { MoveEvent } from "./lineMovement.service";
 import type { OddsGame } from "./oddsTypes";
@@ -64,12 +65,12 @@ function pct(value: number): string {
 export function buildAlerts(raw: {
   sport: OddsSport;
   games: Map<string, OddsGame>;
-  selections: Selection[];
-  moves: MoveEvent[];
-  openedArbitrage: ArbitrageOpportunity[];
+  selections: Array<Selection>;
+  moves: Array<MoveEvent>;
+  openedArbitrage: Array<ArbitrageOpportunity>;
   openedEv: Set<string>;
   now?: number;
-}): Draft[] {
+}): Array<Draft> {
   const pregame = (gameId: string) => raw.games.get(gameId)?.status !== "live";
   const input = {
     ...raw,
@@ -81,7 +82,7 @@ export function buildAlerts(raw: {
   const bucket = Math.floor(now / DEDUPE_BUCKET_MS);
   const state = previous.get(input.sport) ?? { steam: new Set<string>(), sharp: new Set<string>(), reverse: new Set<string>(), best: new Map<string, string>(), clv: new Set<string>() };
   const firstRun = !previous.has(input.sport);
-  const drafts: Draft[] = [];
+  const drafts: Array<Draft> = [];
   const bySide = new Map(input.selections.map((selection) => [selection.id, selection]));
   const base = (selection: Selection | undefined, gameId: string) => ({
     sport: input.sport,
@@ -92,14 +93,14 @@ export function buildAlerts(raw: {
   });
 
   // Line movement: group this snapshot's moves per side so a market-wide move is one alert.
-  const movesBySide = new Map<string, MoveEvent[]>();
-  for (const move of input.moves) movesBySide.set(move.sideId, [...(movesBySide.get(move.sideId) ?? []), move]);
+  const movesBySide = new Map<string, Array<MoveEvent>>();
+  for (const move of input.moves) { movesBySide.set(move.sideId, [...(movesBySide.get(move.sideId) ?? []), move]); }
   for (const [sideId, moves] of movesBySide) {
     const selection = bySide.get(sideId);
     const significant = moves.filter((move) => Math.abs(move.probabilityDelta) >= ALERT_THRESHOLDS.lineMoveProbability
       || (move.fromPoint !== null && move.toPoint !== null && Math.abs(move.toPoint - move.fromPoint) >= ALERT_THRESHOLDS.lineMovePoints));
-    if (!significant.length || !selection) continue;
-    const lead = significant[0]!;
+    if (!significant.length || !selection) { continue; }
+    const lead = significant[0];
     const detail = lead.fromPoint !== lead.toPoint && lead.fromPoint !== null && lead.toPoint !== null
       ? `${lead.fromPoint} → ${lead.toPoint}`
       : `${american(lead.fromAmerican)} → ${american(lead.toAmerican)}`;
@@ -124,30 +125,30 @@ export function buildAlerts(raw: {
   for (const selection of input.selections) {
     if (selection.signals.steam) {
       steam.add(selection.id);
-      if (!state.steam.has(selection.id)) drafts.push({
+      if (!state.steam.has(selection.id)) {drafts.push({
         ...base(selection, selection.gameId), type: "steam", book: null,
         title: `Steam move · ${selection.label}`,
         message: `Multiple sportsbooks moved toward ${selection.label} within minutes${selection.best ? ` — best now ${american(selection.best.american)} at ${bookName(selection.best.book)}` : ""}.`,
         severity: "high", value: selection.signals.moves, signature: `steam|${selection.id}|${bucket}`,
-      });
+      });}
     }
     if (selection.signals.sharp) {
       sharp.add(selection.id);
-      if (!state.sharp.has(selection.id)) drafts.push({
+      if (!state.sharp.has(selection.id)) {drafts.push({
         ...base(selection, selection.gameId), type: "sharp", book: null,
         title: `Sharp action · ${selection.label}`,
         message: "The sharp reference market moved on this side; recreational books may follow.",
         severity: "high", value: null, signature: `sharp|${selection.id}|${bucket}`,
-      });
+      });}
     }
     if (selection.signals.reverse) {
       reverse.add(selection.id);
-      if (!state.reverse.has(selection.id)) drafts.push({
+      if (!state.reverse.has(selection.id)) {drafts.push({
         ...base(selection, selection.gameId), type: "reverse_move", book: null,
         title: `Reverse line move · ${selection.label}`,
         message: "The line moved toward the side the public usually avoids (underdog or under), an estimated sign of sharp money.",
         severity: "notice", value: null, signature: `reverse_move|${selection.id}|${bucket}`,
-      });
+      });}
     }
     const bestPrice = selection.best;
     if (bestPrice && selection.ev !== null && selection.ev >= ALERT_THRESHOLDS.ev && input.openedEv.has(`${selection.id}|${bestPrice.book}|${bestPrice.american}`)) {
@@ -162,12 +163,12 @@ export function buildAlerts(raw: {
     if (bestPrice && selection.average) {
       const previousBest = state.best.get(selection.id);
       const edge = selection.average.implied - 1 / bestPrice.decimal;
-      if (previousBest && previousBest !== bestPrice.book && edge >= ALERT_THRESHOLDS.bestPriceEdge) drafts.push({
+      if (previousBest && previousBest !== bestPrice.book && edge >= ALERT_THRESHOLDS.bestPriceEdge) {drafts.push({
         ...base(selection, selection.gameId), type: "best_price", book: bestPrice.book,
         title: `Best price · ${selection.label}`,
         message: `${bookName(bestPrice.book)} now leads at ${american(bestPrice.american)} (market average ${selection.average.american === null ? "—" : american(selection.average.american)}).`,
         severity: "info", value: edge, signature: `best_price|${selection.id}|${bestPrice.book}|${bestPrice.american}`,
-      });
+      });}
     }
     // CLV opportunity: the market has moved toward this side but a book still hangs its opener.
     const movedToward = selection.books.filter((price) => price.priced && (price.probabilityMove ?? 0) >= ALERT_THRESHOLDS.clvMarketMove);
@@ -176,7 +177,7 @@ export function buildAlerts(raw: {
     if (movedToward.length >= 2 && stale.length) {
       clv.add(selection.id);
       if (!state.clv.has(selection.id)) {
-        const target = stale.sort((a, b) => b.decimal - a.decimal)[0]!;
+        const target = stale.sort((a, b) => b.decimal - a.decimal)[0];
         drafts.push({
           ...base(selection, selection.gameId), type: "clv", book: target.book,
           title: `CLV opportunity · ${selection.label}`,
@@ -206,8 +207,8 @@ export function buildAlerts(raw: {
   return firstRun ? drafts.filter((draft) => draft.type === "arbitrage" || draft.type === "positive_ev") : drafts;
 }
 
-export async function storeAlerts(drafts: Draft[]): Promise<OddsAlert[]> {
-  if (!drafts.length) return [];
+export async function storeAlerts(drafts: Array<Draft>): Promise<Array<OddsAlert>> {
+  if (!drafts.length) { return []; }
   const unique = [...new Map(drafts.map((draft) => [draft.signature, draft])).values()].slice(0, 200);
   try {
     const result = await pool.query<AlertRow>(
@@ -223,7 +224,7 @@ export async function storeAlerts(drafts: Draft[]): Promise<OddsAlert[]> {
       ],
     );
     const stored = result.rows.map(fromRow);
-    if (stored.length) void import("./social/alertFanout.service").then(({ onAlertsStored }) => onAlertsStored(stored));
+    if (stored.length) { void import("./social/alertFanout.service.js").then(({ onAlertsStored }) => onAlertsStored(stored)); }
     return stored;
   } catch (error) {
     console.warn("Odds alert write failed", error instanceof Error ? error.message : error);
@@ -269,20 +270,20 @@ function ruleFromRow(row: RuleRow): AlertRule {
 }
 
 export function ruleMatches(rule: AlertRule, alert: OddsAlert): boolean {
-  if (!rule.active || rule.type !== alert.type) return false;
-  if (rule.sport && rule.sport !== alert.sport) return false;
-  if (rule.market && rule.market !== alert.market) return false;
-  if (rule.book && alert.book && rule.book !== alert.book) return false;
-  if (rule.book && !alert.book && !alert.message.toLowerCase().includes((bookByKey(rule.book)?.name ?? rule.book).toLowerCase())) return false;
+  if (!rule.active || rule.type !== alert.type) { return false; }
+  if (rule.sport && rule.sport !== alert.sport) { return false; }
+  if (rule.market && rule.market !== alert.market) { return false; }
+  if (rule.book && alert.book && rule.book !== alert.book) { return false; }
+  if (rule.book && !alert.book && !alert.message.toLowerCase().includes((bookByKey(rule.book)?.name ?? rule.book).toLowerCase())) { return false; }
   if (rule.query) {
     const haystack = `${alert.title} ${alert.message} ${alert.game}`.toLowerCase();
-    if (!haystack.includes(rule.query.toLowerCase())) return false;
+    if (!haystack.includes(rule.query.toLowerCase())) { return false; }
   }
-  if (rule.minValue !== null && (alert.value === null || Math.abs(alert.value) < rule.minValue)) return false;
+  if (rule.minValue !== null && (alert.value === null || Math.abs(alert.value) < rule.minValue)) { return false; }
   return true;
 }
 
-export async function listRules(userId: number): Promise<AlertRule[]> {
+export async function listRules(userId: number): Promise<Array<AlertRule>> {
   const result = await pool.query<RuleRow>(
     `SELECT id, name, alert_type, sport, market_key, book_key, query, min_value::text, active, created_at
      FROM odds_alert_rules WHERE user_id=$1 ORDER BY created_at DESC`,
@@ -298,7 +299,7 @@ export async function createRule(userId: number, rule: Omit<AlertRule, "id" | "c
      RETURNING id, name, alert_type, sport, market_key, book_key, query, min_value::text, active, created_at`,
     [userId, rule.name, rule.type, rule.sport, rule.market, rule.book, rule.query, rule.minValue],
   );
-  return ruleFromRow(result.rows[0]!);
+  return ruleFromRow(result.rows[0]);
 }
 
 export async function updateRule(userId: number, id: number, active: boolean): Promise<AlertRule | null> {
@@ -315,7 +316,7 @@ export async function deleteRule(userId: number, id: number): Promise<boolean> {
   return (result.rowCount ?? 0) > 0;
 }
 
-export async function listAlerts(userId: number, filters: { sport?: OddsSport; types?: AlertType[]; hours: number; limit: number; mine?: boolean }): Promise<{ alerts: Array<OddsAlert & { matchedRules: number[] }>; rules: AlertRule[] }> {
+export async function listAlerts(userId: number, filters: { sport?: OddsSport; types?: Array<AlertType>; hours: number; limit: number; mine?: boolean }): Promise<{ alerts: Array<OddsAlert & { matchedRules: Array<number> }>; rules: Array<AlertRule> }> {
   const [result, rules] = await Promise.all([
     pool.query<AlertRow>(
       `SELECT id, alert_type, sport, game_id, game_label, market_key, side_id, book_key, title, message, severity, value::text, created_at

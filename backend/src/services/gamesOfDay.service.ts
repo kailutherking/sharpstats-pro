@@ -1,6 +1,7 @@
 import { fetchScoreboardForDate } from "../providers/espnLive";
 import type { League } from "../providers/espnStats";
-import { qualifies, rateBet, type BetCandidate, type BetRating, type CandidateKind } from "./betRankingEngine";
+import { qualifies, rateBet } from "./betRankingEngine";
+import type { BetCandidate, BetRating, CandidateKind } from "./betRankingEngine";
 import { getInjuryReport } from "./injury.service";
 import { teamNameMatches } from "./injuryImpact.service";
 import { teamRanks } from "./ncaa.service";
@@ -8,11 +9,13 @@ import { bookByKey, getBooks } from "./oddsCatalog";
 import type { Selection } from "./oddsAggregator.service";
 import { getBoard, getPlayerProps, oddsSnapshot, providerMode } from "./odds.service";
 import type { OddsGame } from "./oddsTypes";
-import { blendProbability, calibrated, calibrateToMarket, coverProbability, INJURY_PRICED_IN, LEAGUE_PARAMS, overProbability, parseRecord, projectGame, projectProp, type GameProjection, type MarketCalibration, type TeamInput } from "./projectionEngine";
-import { attachResearch, buildPropRows, type PropRow } from "./propResearch.service";
+import { blendProbability, calibrated, calibrateToMarket, coverProbability, INJURY_PRICED_IN, LEAGUE_PARAMS, overProbability, parseRecord, projectGame, projectProp } from "./projectionEngine";
+import type { GameProjection, MarketCalibration, TeamInput } from "./projectionEngine";
+import { attachResearch, buildPropRows } from "./propResearch.service";
 import { rewardDay } from "./rewards.service";
 import { cached } from "./statsCache";
-import { getLeagueStats, type TeamRow } from "./stats.service";
+import { getLeagueStats } from "./stats.service";
+import type { TeamRow } from "./stats.service";
 
 /**
  * Games of the Day: for each league, the most compelling game on the next slate and the best bets
@@ -21,7 +24,7 @@ import { getLeagueStats, type TeamRow } from "./stats.service";
  * model, line-movement signals and prop game logs. Nothing is shown when the data isn't there.
  */
 
-export const GOTD_LEAGUES: League[] = ["nba", "nfl", "mlb", "nhl", "ncaab"];
+export const GOTD_LEAGUES: Array<League> = ["nba", "nfl", "mlb", "nhl", "ncaab"];
 export const GOTD_REFRESH_MINUTES = 15;
 export const NO_PICKS_MESSAGE = "No qualifying Games of the Day available.";
 const LEAGUE_LABEL: Record<League, string> = { nba: "NBA", nfl: "NFL", mlb: "MLB", nhl: "NHL", ncaab: "NCAA Men's Basketball" };
@@ -29,7 +32,7 @@ const LEAGUE_LABEL: Record<League, string> = { nba: "NBA", nfl: "NFL", mlb: "MLB
 const MAX_DAYS_AHEAD = 4;
 
 /** What each league's model actually uses, and what the brief asked for that no integration provides. */
-const MODEL_INPUTS: Record<League, { used: string[]; unavailable: string[] }> = {
+const MODEL_INPUTS: Record<League, { used: Array<string>; unavailable: Array<string> }> = {
   nba: { used: ["Scoring margin", "Last 10 form", "Offensive, defensive and net rating", "Pace", "Home/away splits", "Rest (back-to-backs)", "Injury impact", "Line movement (steam, sharp book, reverse moves)", "No-vig market consensus"], unavailable: ["ATS record", "Public betting %", "Sharp money % (line-movement signals are used instead)"] },
   nfl: { used: ["Scoring margin", "Last 10 form", "Yards per play (offense and defense)", "Turnover differential", "Home/away splits", "Injury impact", "Line movement (steam, sharp book, reverse moves)", "No-vig market consensus"], unavailable: ["EPA", "DVOA", "Success rate", "Public vs sharp %"] },
   mlb: { used: ["Run differential", "Last 10 form", "Team ERA", "Bullpen ERA", "OPS", "Home/away splits", "Injury impact", "Line movement (steam, sharp book, reverse moves)", "No-vig market consensus"], unavailable: ["Probable pitching matchup", "FIP", "wRC+", "Weather"] },
@@ -55,14 +58,14 @@ export interface BetPick extends BetRating {
   modelProbability: number;
   marketProbability: number | null;
   edgePoints: number | null;
-  reasons: string[];
-  comparison: BookQuote[];
-  legs: SlipLegOut[];
+  reasons: Array<string>;
+  comparison: Array<BookQuote>;
+  legs: Array<SlipLegOut>;
 }
 
 export interface TeamSide {
   name: string; abbr: string | null; logo: string | null; record: string; last10: string; venueRecord: string;
-  ratingPerGame: number; injuryAdjustment: number; injuredPlayers: string[]; backToBack: boolean; rank: number | null;
+  ratingPerGame: number; injuryAdjustment: number; injuredPlayers: Array<string>; backToBack: boolean; rank: number | null;
   metrics: Array<{ label: string; value: string }>;
 }
 
@@ -76,7 +79,7 @@ export interface GameOfDay {
   modelTotal: number;
   homeWinProbability: number;
   recommended: BetPick | null;
-  reasons: string[];
+  reasons: Array<string>;
 }
 
 export interface LeagueGamesOfDay {
@@ -89,7 +92,7 @@ export interface LeagueGamesOfDay {
   gameOfDay: GameOfDay | null;
   bestBets: { overall: BetPick | null; underdog: BetPick | null; total: BetPick | null; prop: BetPick | null; sgp: BetPick | null };
   propNote: string | null;
-  inputs: { used: string[]; unavailable: string[] };
+  inputs: { used: Array<string>; unavailable: Array<string> };
   oddsSource: string | null;
   oddsUpdatedAt: string | null;
   updatedAt: string;
@@ -100,23 +103,23 @@ const round = (value: number, digits = 2) => Math.round(value * 10 ** digits) / 
 const fmtPoint = (point: number) => (point > 0 ? `+${point}` : point === 0 ? "PK" : String(point));
 const fmtAmerican = (american: number) => (american > 0 ? `+${american}` : String(american));
 const bookName = (key: string) => bookByKey(key)?.name ?? key;
-const nick = (name: string) => name.split(" ").slice(-1)[0] ?? name;
+const nick = (name: string) => name.split(" ").at(-1) ?? name;
 
 /* ---------- Team matching and inputs ---------- */
 
-export function findTeam(teams: TeamRow[], oddsName: string): TeamRow | undefined {
+export function findTeam(teams: Array<TeamRow>, oddsName: string): TeamRow | undefined {
   const lower = oddsName.toLowerCase().trim();
   return teams.find((team) => team.name.toLowerCase() === lower)
     ?? teams.find((team) => teamNameMatches(oddsName, team.shortName, team.name))
     ?? teams.find((team) => lower.startsWith(`${team.shortName.toLowerCase()} `) && team.shortName.length > 3);
 }
 
-interface TeamContext { injuries: Map<string, { adjustment: number; players: string[] }>; backToBack: Set<string>; ranks: Map<string, number> }
+interface TeamContext { injuries: Map<string, { adjustment: number; players: Array<string> }>; backToBack: Set<string>; ranks: Map<string, number> }
 
 function teamInput(team: TeamRow, venue: "home" | "away", context: TeamContext, league: League): TeamInput | null {
   const pf = team.values.pointsForPerGame;
   const pa = team.values.pointsAgainstPerGame;
-  if (pf === null || pf === undefined || pa === null || pa === undefined || team.gamesPlayed < 1) return null;
+  if (pf === null || pf === undefined || pa === null || pa === undefined || team.gamesPlayed < 1) { return null; }
   const venueRecord = parseRecord(venue === "home" ? team.home : team.away);
   const injury = context.injuries.get(team.id);
   // A team can't lose more than half a standard deviation of margin to injuries in this model.
@@ -143,9 +146,9 @@ const METRICS: Record<League, Array<{ key: string; label: string; format: "dec1"
 };
 
 function fmtMetric(value: number, format: string): string {
-  if (format === "pct1") return `${value.toFixed(1)}%`;
-  if (format === "rate3") return value.toFixed(3).replace(/^0/, "");
-  if (format === "signed") return `${value > 0 ? "+" : ""}${value.toFixed(1)}`;
+  if (format === "pct1") { return `${value.toFixed(1)}%`; }
+  if (format === "rate3") { return value.toFixed(3).replace(/^0/, ""); }
+  if (format === "signed") { return `${value > 0 ? "+" : ""}${value.toFixed(1)}`; }
   return value.toFixed(format === "dec2" ? 2 : 1);
 }
 
@@ -172,7 +175,7 @@ function movement(selection: Selection): { toward: boolean; against: boolean } {
   return { toward: selection.signals.steam || selection.signals.sharp || selection.signals.reverse, against: average < -0.015 };
 }
 
-function comparison(selection: Selection, probabilityAt: (point: number | null) => number | null): BookQuote[] {
+function comparison(selection: Selection, probabilityAt: (point: number | null) => number | null): Array<BookQuote> {
   return selection.books.filter((book) => book.priced)
     .map((book) => {
       const p = probabilityAt(book.point);
@@ -182,22 +185,22 @@ function comparison(selection: Selection, probabilityAt: (point: number | null) 
 }
 
 function slipLeg(league: League, selection: Selection, label: string, event: string): SlipLegOut | null {
-  if (!selection.best) return null;
+  if (!selection.best) { return null; }
   return { sport: league, gameId: selection.gameId, selectionId: selection.id, book: selection.best.book, bookName: bookName(selection.best.book), american: selection.best.american, label, event };
 }
 
 interface GameEval {
   game: OddsGame; home: TeamRow; away: TeamRow; homeInput: TeamInput; awayInput: TeamInput; projection: GameProjection;
-  candidates: Candidate[]; selections: Selection[];
+  candidates: Array<Candidate>; selections: Array<Selection>;
 }
 
-function evaluateGame(league: League, game: OddsGame, selections: Selection[], home: TeamRow, away: TeamRow, homeInput: TeamInput, awayInput: TeamInput, hasInjuryData: boolean, calibration: MarketCalibration): GameEval {
+function evaluateGame(league: League, game: OddsGame, selections: Array<Selection>, home: TeamRow, away: TeamRow, homeInput: TeamInput, awayInput: TeamInput, hasInjuryData: boolean, calibration: MarketCalibration): GameEval {
   const params = LEAGUE_PARAMS[league];
   const projection = calibrated(league, projectGame(league, homeInput, awayInput), calibration);
   const label = `${game.awayTeam} @ ${game.homeTeam}`;
   const gameRef = { id: game.id, label, start: game.commenceTime };
   const lines = selections.filter((s) => s.category === "game" && s.period === "game" && (s.type === "moneyline" || s.type === "spread" || s.type === "total") && s.best && s.fair);
-  const candidates: Candidate[] = [];
+  const candidates: Array<Candidate> = [];
   for (const selection of lines) {
     const isHome = selection.selection === game.homeTeam;
     const sideMargin = isHome ? projection.margin : -projection.margin;
@@ -220,14 +223,14 @@ function evaluateGame(league: League, game: OddsGame, selections: Selection[], h
       pickLabel = `${selection.selection} ML`;
       projectionText = `${modelLine} (${(p * 100).toFixed(0)}% to win)`;
     } else if (selection.type === "spread") {
-      if (point === null) continue;
+      if (point === null) { continue; }
       kind = "spread";
       probabilityAt = (pt) => (pt === null ? null : coverProbability(sideMargin, pt, params.marginSigma));
       edgePoints = round(sideMargin + point, 1); edgeScale = params.marginSigma;
       pickLabel = `${selection.selection} ${fmtPoint(point)}`;
       projectionText = modelLine;
     } else {
-      if (point === null) continue;
+      if (point === null) { continue; }
       kind = "total";
       const over = selection.selection.toLowerCase() === "over";
       probabilityAt = (pt) => (pt === null ? null : over ? overProbability(projection.total, pt, params.totalSigma) : 1 - overProbability(projection.total, pt, params.totalSigma));
@@ -265,82 +268,82 @@ function evaluateGame(league: League, game: OddsGame, selections: Selection[], h
 
 /* ---------- Reasons ---------- */
 
-function reasonsFor(league: League, evalGame: GameEval, pick: BetPick | null, context: TeamContext): string[] {
+function reasonsFor(league: League, evalGame: GameEval, pick: BetPick | null, context: TeamContext): Array<string> {
   const { game, home, away, projection, homeInput, awayInput } = evalGame;
   const params = LEAGUE_PARAMS[league];
-  const reasons: string[] = [];
+  const reasons: Array<string> = [];
   const sideIsHome = pick ? pick.label.startsWith(game.homeTeam) : projection.margin >= 0;
   const [side, other, sideInput, otherInput] = sideIsHome ? [home, away, homeInput, awayInput] : [away, home, awayInput, homeInput];
   const isTotal = pick?.kind === "total";
   if (!isTotal) {
     const formSide = parseRecord(side.last10); const formOther = parseRecord(other.last10);
     // Only cite form when it supports the pick.
-    if (formSide && (!formOther || formSide.wins / formSide.games >= formOther.wins / formOther.games)) reasons.push(`${side.shortName || side.name} ${side.last10} in their last 10${other.last10 ? ` (${other.shortName || other.name} ${other.last10})` : ""}`);
-    if (otherInput.backToBack && !sideInput.backToBack) reasons.push(`${other.shortName || other.name} on a back-to-back (played yesterday)`);
+    if (formSide && (!formOther || formSide.wins / formSide.games >= formOther.wins / formOther.games)) { reasons.push(`${side.shortName || side.name} ${side.last10} in their last 10${other.last10 ? ` (${other.shortName || other.name} ${other.last10})` : ""}`); }
+    if (otherInput.backToBack && !sideInput.backToBack) { reasons.push(`${other.shortName || other.name} on a back-to-back (played yesterday)`); }
     const gap = sideInput.injuryAdjustment - otherInput.injuryAdjustment;
     const injuredOther = context.injuries.get(other.id)?.players ?? [];
-    if (gap > params.marginSigma * 0.06 && injuredOther.length) reasons.push(`Injury advantage: ${other.shortName || other.name} without ${injuredOther.slice(0, 2).join(", ")} (${otherInput.injuryAdjustment.toFixed(1)} ${params.unit}/game)`);
+    if (gap > params.marginSigma * 0.06 && injuredOther.length) { reasons.push(`Injury advantage: ${other.shortName || other.name} without ${injuredOther.slice(0, 2).join(", ")} (${otherInput.injuryAdjustment.toFixed(1)} ${params.unit}/game)`); }
     const ranked = context.ranks.get(side.id);
     const otherRank = context.ranks.get(other.id);
-    if (league === "ncaab" && ranked && ranked <= 50) reasons.push(`${side.shortName || side.name} NET #${ranked}${otherRank ? ` vs #${otherRank}` : ""}`);
+    if (league === "ncaab" && ranked && ranked <= 50) { reasons.push(`${side.shortName || side.name} NET #${ranked}${otherRank ? ` vs #${otherRank}` : ""}`); }
     if (league === "nba" || league === "ncaab") {
       const a = side.values.netRating; const b = other.values.netRating;
-      if (a !== null && a !== undefined && b !== null && b !== undefined && a > b) reasons.push(`Net rating ${fmtMetric(a, "signed")} vs ${fmtMetric(b, "signed")}`);
+      if (a !== null && a !== undefined && b !== null && b !== undefined && a > b) { reasons.push(`Net rating ${fmtMetric(a, "signed")} vs ${fmtMetric(b, "signed")}`); }
     } else if (league === "nfl") {
       const a = side.values.yardsPerPlay; const b = other.values.yardsPerPlayAllowed;
-      if (a && b) reasons.push(`${side.shortName || side.name} gain ${a.toFixed(2)} yards/play; ${other.shortName || other.name} allow ${b.toFixed(2)}`);
+      if (a && b) { reasons.push(`${side.shortName || side.name} gain ${a.toFixed(2)} yards/play; ${other.shortName || other.name} allow ${b.toFixed(2)}`); }
     } else if (league === "mlb") {
       const a = side.values.bullpenEra; const b = other.values.bullpenEra;
-      if (a && b && a < b) reasons.push(`Bullpen ERA ${a.toFixed(2)} vs ${b.toFixed(2)}`);
+      if (a && b && a < b) { reasons.push(`Bullpen ERA ${a.toFixed(2)} vs ${b.toFixed(2)}`); }
     } else if (league === "nhl") {
       const pp = side.values.powerPlayPct; const pk = other.values.penaltyKillPct;
-      if (pp && pk) reasons.push(`Power play ${pp.toFixed(1)}% against a ${pk.toFixed(1)}% penalty kill`);
+      if (pp && pk) { reasons.push(`Power play ${pp.toFixed(1)}% against a ${pk.toFixed(1)}% penalty kill`); }
     }
   } else {
     const pace = home.values.pace; const paceAway = away.values.pace;
-    if ((league === "nba" || league === "ncaab") && pace && paceAway) reasons.push(`Pace ${pace.toFixed(1)} and ${paceAway.toFixed(1)} possessions`);
+    if ((league === "nba" || league === "ncaab") && pace && paceAway) { reasons.push(`Pace ${pace.toFixed(1)} and ${paceAway.toFixed(1)} possessions`); }
     reasons.push(`Scoring: ${home.shortName || home.name} ${homeInput.pointsFor.toFixed(1)} for / ${homeInput.pointsAgainst.toFixed(1)} against, ${away.shortName || away.name} ${awayInput.pointsFor.toFixed(1)} / ${awayInput.pointsAgainst.toFixed(1)}`);
   }
   if (pick) {
-    if (pick.kind === "spread" || pick.kind === "moneyline") reasons.push(`Model ${pick.projection.split(" (")[0]} vs market ${pick.kind === "spread" ? pick.label : `${pick.label} ${fmtAmerican(pick.american)}`}${pick.edgePoints !== null && pick.kind === "spread" ? ` (${pick.edgePoints > 0 ? "+" : ""}${pick.edgePoints} ${params.unit})` : ""}`);
-    if (pick.kind === "total") reasons.push(`Model total ${projection.total.toFixed(1)} vs ${pick.line} (${pick.edgePoints !== null && pick.edgePoints > 0 ? "+" : ""}${pick.edgePoints} ${params.unit})`);
+    if (pick.kind === "spread" || pick.kind === "moneyline") { reasons.push(`Model ${pick.projection.split(" (")[0]} vs market ${pick.kind === "spread" ? pick.label : `${pick.label} ${fmtAmerican(pick.american)}`}${pick.edgePoints !== null && pick.kind === "spread" ? ` (${pick.edgePoints > 0 ? "+" : ""}${pick.edgePoints} ${params.unit})` : ""}`); }
+    if (pick.kind === "total") { reasons.push(`Model total ${projection.total.toFixed(1)} vs ${pick.line} (${pick.edgePoints !== null && pick.edgePoints > 0 ? "+" : ""}${pick.edgePoints} ${params.unit})`); }
     const selection = evalGame.candidates.find((c) => c.pick.id === pick.id)?.selection;
-    if (selection?.signals.steam) reasons.push("Steam move toward this side across books");
-    else if (selection?.signals.sharp) reasons.push("Sharp-book line moved toward this side");
-    else if (selection?.signals.reverse) reasons.push("Reverse line movement toward this side (estimated)");
-    if (pick.ev > 0) reasons.push(`Positive line value: ${fmtAmerican(pick.american)} at ${pick.book.name} (${(pick.ev * 100).toFixed(1)}% EV)`);
+    if (selection?.signals.steam) { reasons.push("Steam move toward this side across books"); }
+    else if (selection?.signals.sharp) { reasons.push("Sharp-book line moved toward this side"); }
+    else if (selection?.signals.reverse) { reasons.push("Reverse line movement toward this side (estimated)"); }
+    if (pick.ev > 0) { reasons.push(`Positive line value: ${fmtAmerican(pick.american)} at ${pick.book.name} (${(pick.ev * 100).toFixed(1)}% EV)`); }
   }
   return reasons.slice(0, 6);
 }
 
 /* ---------- Props ---------- */
 
-async function bestProp(league: League, slateIds: Set<string>, games: Map<string, OddsGame>, selections: Selection[], attempt: { tried: boolean; error: string | null }): Promise<{ pick: BetPick | null; note: string | null }> {
+async function bestProp(league: League, slateIds: Set<string>, games: Map<string, OddsGame>, selections: Array<Selection>, attempt: { tried: boolean; error: string | null }): Promise<{ pick: BetPick | null; note: string | null }> {
   const propSelections = selections.filter((s) => s.category === "prop" && s.type === "prop_ou" && slateIds.has(s.gameId));
   if (!propSelections.length) {
-    if (providerMode() !== "the-odds-api") return { pick: null, note: "Player props need The Odds API (ODDS_API_KEY)." };
-    if (attempt.error) return { pick: null, note: `Player props couldn't be loaded (${attempt.error}). Try Refresh again in a few minutes.` };
-    if (attempt.tried) return { pick: null, note: "Sportsbooks haven't posted player props for this slate yet." };
+    if (providerMode() !== "the-odds-api") { return { pick: null, note: "Player props need The Odds API (ODDS_API_KEY)." }; }
+    if (attempt.error) { return { pick: null, note: `Player props couldn't be loaded (${attempt.error}). Try Refresh again in a few minutes.` }; }
+    if (attempt.tried) { return { pick: null, note: "Sportsbooks haven't posted player props for this slate yet." }; }
     return { pick: null, note: "No player prop prices loaded for this slate yet. Use Refresh to load props for the Game of the Day." };
   }
   const rows = buildPropRows(propSelections, games)
     .filter((row) => row.line !== null && row.over?.best && row.under?.best && row.over.fair && row.under.fair)
     .sort((a, b) => Math.max(b.over?.ev ?? -1, b.under?.ev ?? -1) - Math.max(a.over?.ev ?? -1, a.under?.ev ?? -1))
     .slice(0, 20);
-  if (!rows.length) return { pick: null, note: "No player prop with two-sided prices to compare yet." };
+  if (!rows.length) { return { pick: null, note: "No player prop with two-sided prices to compare yet." }; }
   await attachResearch(league, rows, games, 20).catch(() => undefined);
   let best: BetPick | null = null;
-  for (const row of rows as PropRow[]) {
-    if (!row.research || row.line === null) continue;
+  for (const row of rows) {
+    if (!row.research || row.line === null) { continue; }
     const proj = projectProp({ recent: row.research.recent, averageL10: row.research.averageL10, averageSeason: row.research.averageSeason, line: row.line });
-    if (!proj) continue;
+    if (!proj) { continue; }
     for (const [side, over] of [[row.over!, true], [row.under!, false]] as const) {
       const model = over ? proj.overProbability : 1 - proj.overProbability;
       const market = side.fair!.probability;
       const probability = blendProbability(model, market, 0.45, row.research.season.games);
       const edgePoints = round(over ? proj.projection - row.line : row.line - proj.projection, 1);
       const rating = rateBet({ kind: "prop", probability, modelProbability: model, marketProbability: market, decimal: side.best!.decimal, books: side.fair!.books, sampleGames: row.research.season.games, edgePoints, edgeScale: proj.sigma, movementToward: side.signals.steam || side.signals.sharp, movementAgainst: false, injuryData: false });
-      if (!qualifies(rating) || (best && rating.score <= best.score)) continue;
+      if (!qualifies(rating) || (best && rating.score <= best.score)) { continue; }
       const label = `${row.player} ${over ? "Over" : "Under"} ${row.line} ${row.marketLabel}`;
       const game = games.get(row.gameId);
       const r = row.research;
@@ -370,7 +373,7 @@ function sgpFor(league: League, evalGame: GameEval): BetPick | null {
   const positive = evalGame.candidates.filter((c) => c.pick.ev > 0).sort((a, b) => b.pick.score - a.pick.score);
   const side = positive.find((c) => c.pick.kind === "spread" || c.pick.kind === "moneyline");
   const total = positive.find((c) => c.pick.kind === "total");
-  if (!side || !total) return null;
+  if (!side || !total) { return null; }
   // Independent legs: the slip prices same game parlays this way too.
   const probability = side.pick.winProbability * total.pick.winProbability;
   const decimal = side.pick.decimal * total.pick.decimal;
@@ -380,7 +383,7 @@ function sgpFor(league: League, evalGame: GameEval): BetPick | null {
     decimal, books: Math.min(side.selection.fair?.books ?? 1, total.selection.fair?.books ?? 1), sampleGames: evalGame.projection.sampleGames,
     edgePoints: null, edgeScale: null, movementToward: false, movementAgainst: false, injuryData: true,
   });
-  if (!qualifies(rating)) return null;
+  if (!qualifies(rating)) { return null; }
   const american = decimal >= 2 ? Math.round((decimal - 1) * 100) : Math.round(-100 / (decimal - 1));
   return {
     ...rating, id: `sgp|${side.pick.id}|${total.pick.id}`, kind: "parlay", label: `${side.pick.label} + ${total.pick.label}`, market: "Same game parlay",
@@ -392,18 +395,18 @@ function sgpFor(league: League, evalGame: GameEval): BetPick | null {
   };
 }
 
-export function slateGames(games: OddsGame[], now = Date.now()): { date: string | null; games: OddsGame[] } {
+export function slateGames(games: Array<OddsGame>, now = Date.now()): { date: string | null; games: Array<OddsGame> } {
   const upcoming = games.filter((game) => game.status === "pregame" && Date.parse(game.commenceTime) > now && Date.parse(game.commenceTime) - now < MAX_DAYS_AHEAD * 86_400_000)
     .sort((a, b) => a.commenceTime.localeCompare(b.commenceTime));
-  if (!upcoming.length) return { date: null, games: [] };
+  if (!upcoming.length) { return { date: null, games: [] }; }
   // The first day (US Eastern) with a real slate: at least 3 games left, else whichever early day has most.
-  const byDay = new Map<string, OddsGame[]>();
+  const byDay = new Map<string, Array<OddsGame>>();
   for (const game of upcoming) {
     const day = rewardDay(new Date(game.commenceTime));
     byDay.set(day, [...(byDay.get(day) ?? []), game]);
   }
   const days = [...byDay.entries()];
-  const chosen = days.find(([, list]) => list.length >= 3) ?? days.slice(0, 2).sort((a, b) => b[1].length - a[1].length)[0]!;
+  const chosen = days.find(([, list]) => list.length >= 3) ?? days.slice(0, 2).sort((a, b) => b[1].length - a[1].length)[0];
   return { date: chosen[0], games: chosen[1] };
 }
 
@@ -422,48 +425,48 @@ async function buildLeague(league: League, options: { props: boolean; loadOdds: 
     snapshot = await oddsSnapshot(league);
   }
   const slate = slateGames(snapshot.games, now.getTime());
-  if (!slate.games.length) return { ...base, status: "no_games", message: NO_PICKS_MESSAGE, slateDate: null, gamesEvaluated: 0, oddsSource: snapshot.source, oddsUpdatedAt: snapshot.fetchedAt };
+  if (!slate.games.length) { return { ...base, status: "no_games", message: NO_PICKS_MESSAGE, slateDate: null, gamesEvaluated: 0, oddsSource: snapshot.source, oddsUpdatedAt: snapshot.fetchedAt }; }
 
-  const yesterday = rewardDay(new Date(Date.parse(`${slate.date}T12:00:00Z`) - 86_400_000)).replace(/-/g, "");
+  const yesterday = rewardDay(new Date(Date.parse(`${slate.date}T12:00:00Z`) - 86_400_000)).replaceAll('-', "");
   const [stats, injuries, played, ranks] = await Promise.all([
     getLeagueStats(league),
     getInjuryReport(league, {}).catch(() => null),
     league === "nfl" ? Promise.resolve([]) : cached(`gotd:yesterday:${league}:${yesterday}`, 60 * 60_000, () => fetchScoreboardForDate(league, yesterday)).then((r) => r.data).catch(() => []),
     league === "ncaab" ? teamRanks().catch(() => new Map()) : Promise.resolve(new Map()),
   ]);
-  const injuryMap = new Map<string, { adjustment: number; players: string[] }>();
+  const injuryMap = new Map<string, { adjustment: number; players: Array<string> }>();
   for (const row of injuries?.injuries ?? []) {
     const entry = injuryMap.get(row.teamId) ?? { adjustment: 0, players: [] };
     entry.adjustment += row.impact.expectedRatingChange;
-    if (row.impact.importance >= 40 && row.impact.statusWeight >= 0.5) entry.players.push(row.name);
+    if (row.impact.importance >= 40 && row.impact.statusWeight >= 0.5) { entry.players.push(row.name); }
     injuryMap.set(row.teamId, entry);
   }
   const rankMap = new Map<string, number>();
-  for (const [teamId, value] of ranks as Map<string, Record<string, number>>) { const rank = value.net ?? value.ap; if (rank) rankMap.set(teamId, rank); }
+  for (const [teamId, value] of ranks as Map<string, Record<string, number>>) { const rank = value.net ?? value.ap; if (rank) { rankMap.set(teamId, rank); } }
   const context: TeamContext = {
     injuries: injuryMap,
-    backToBack: new Set(played.filter((g) => g.status === "final" || g.status === "live").flatMap((g) => [g.home.id, g.away.id])),
+    backToBack: new Set(played.flatMap((game) => game.status === "final" || game.status === "live" ? [game.home.id, game.away.id] : [])),
     ranks: rankMap,
   };
 
   const matched = slate.games.flatMap((game) => {
     const home = findTeam(stats.teams, game.homeTeam);
     const away = findTeam(stats.teams, game.awayTeam);
-    if (!home || !away) return [];
+    if (!home || !away) { return []; }
     const homeInput = teamInput(home, "home", context, league);
     const awayInput = teamInput(away, "away", context, league);
-    if (!homeInput || !awayInput) return [];
+    if (!homeInput || !awayInput) { return []; }
     const selections = snapshot.selections.filter((s) => s.gameId === game.id);
     return [{ game, home, away, homeInput, awayInput, selections, raw: projectGame(league, homeInput, awayInput) }];
   });
   // Fit the model's scale to this slate's market so only relative disagreements count as edges.
-  const mainLine = (list: Selection[], type: "spread" | "total", side?: string) => list.find((s) => s.category === "game" && s.period === "game" && s.type === type && s.point !== null && (!side || s.selection === side))?.point ?? null;
+  const mainLine = (list: Array<Selection>, type: "spread" | "total", side?: string) => list.find((s) => s.category === "game" && s.period === "game" && s.type === type && s.point !== null && (!side || s.selection === side))?.point ?? null;
   const calibration = calibrateToMarket(league,
     matched.flatMap((m) => { const point = mainLine(m.selections, "spread", m.game.homeTeam); return point === null ? [] : [{ model: m.raw.margin, market: -point }]; }),
     matched.flatMap((m) => { const point = mainLine(m.selections, "total"); return point === null ? [] : [{ model: m.raw.total, market: point }]; }));
   const evals = matched.map((m) => evaluateGame(league, m.game, m.selections, m.home, m.away, m.homeInput, m.awayInput, Boolean(injuries), calibration));
   const common = { slateDate: slate.date, gamesEvaluated: evals.length, oddsSource: snapshot.source, oddsUpdatedAt: snapshot.fetchedAt };
-  if (!evals.length) return { ...base, ...common, status: "no_picks", message: NO_PICKS_MESSAGE };
+  if (!evals.length) { return { ...base, ...common, status: "no_picks", message: NO_PICKS_MESSAGE }; }
 
   const all = evals.flatMap((e) => e.candidates.map((c) => ({ e, c })));
   const top = (filter: (c: Candidate) => boolean) => all.filter(({ c }) => filter(c) && qualifies(c.pick)).sort((a, b) => b.c.pick.score - a.c.pick.score)[0] ?? null;
@@ -477,7 +480,7 @@ async function buildLeague(league: League, options: { props: boolean; loadOdds: 
     const quality = Math.max(-1, Math.min(1, (e.projection.home.rating + e.projection.away.rating) / params.marginSigma));
     return bestScore + closeness * 2 + quality;
   };
-  const featured = [...evals].sort((a, b) => gameScore(b) - gameScore(a))[0]!;
+  const featured = [...evals].sort((a, b) => gameScore(b) - gameScore(a))[0];
   const recommendedCandidate = featured.candidates.filter((c) => qualifies(c.pick)).sort((a, b) => b.pick.score - a.pick.score)[0] ?? null;
   const recommended = recommendedCandidate ? withReasons({ e: featured, c: recommendedCandidate }) : null;
   const spreadSel = featured.selections.find((s) => s.type === "spread" && s.category === "game" && s.period === "game" && s.point !== null && s.point < 0);
@@ -511,7 +514,7 @@ async function buildLeague(league: League, options: { props: boolean; loadOdds: 
       game: { id: featured.game.id, label: `${featured.game.awayTeam} @ ${featured.game.homeTeam}`, start: featured.game.commenceTime },
       home: teamSide(featured.home, featured.homeInput, "home", context, league, featured.projection),
       away: teamSide(featured.away, featured.awayInput, "away", context, league, featured.projection),
-      currentLine: spreadSel?.point !== null && spreadSel ? `${nick(spreadSel.selection)} ${fmtPoint(spreadSel.point!)}` : null,
+      currentLine: spreadSel?.point !== null && spreadSel ? `${nick(spreadSel.selection)} ${fmtPoint(spreadSel.point)}` : null,
       total: totalSel?.point ?? null,
       modelLine: `${nick(fav)} -${Math.abs(featured.projection.margin).toFixed(1)}`,
       modelTotal: featured.projection.total,
@@ -531,11 +534,11 @@ const building = new Map<League, Promise<LeagueGamesOfDay>>();
  */
 export async function gamesOfDayFor(league: League, options: { refresh?: boolean; preview?: boolean } = {}): Promise<LeagueGamesOfDay> {
   const hit = cache.get(league);
-  if (!options.refresh && hit && hit.expiresAt > Date.now()) return hit.data;
+  if (!options.refresh && hit && hit.expiresAt > Date.now()) { return hit.data; }
   // Previews (the dashboard widget) never spend Odds API credits: they reuse the last result, even an expired one.
-  if (options.preview && hit) return hit.data;
+  if (options.preview && hit) { return hit.data; }
   const pending = building.get(league);
-  if (pending && !options.refresh) return pending;
+  if (pending && !options.refresh) { return pending; }
   const task = (async () => {
     try {
       const data = await buildLeague(league, { props: Boolean(options.refresh), loadOdds: !options.preview });

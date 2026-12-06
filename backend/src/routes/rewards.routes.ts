@@ -1,5 +1,6 @@
 import { Router } from "express";
-import { requireProfile } from "../middleware/profile";
+import { asyncHandler } from "../middleware/asyncHandler";
+import { profileUser, requireProfile } from "../middleware/profile";
 import { rewardsSummary } from "../services/rewards.service";
 import type { ProfileRequest } from "../types";
 
@@ -8,14 +9,10 @@ import type { ProfileRequest } from "../types";
  * endpoints themselves; this only reports progress (and records the daily login).
  */
 const router = Router();
-router.use(requireProfile);
+router.use(asyncHandler(requireProfile));
 
-router.get("/", async (req: ProfileRequest, res, next) => {
-  try {
-    res.json(await rewardsSummary(req.user!.id));
-  } catch (error) {
-    next(error);
-  }
-});
+router.get("/", asyncHandler(async (req: ProfileRequest, res) => {
+  res.json(await rewardsSummary(profileUser(req).id));
+}));
 
 export default router;

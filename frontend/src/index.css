@@ -1,65 +1,143 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+@import "./components/Modal.css";
 
-:root { font-family: "DM Sans", sans-serif; color: #eef2ed; background: #0b0f12; font-synthesis: none; text-rendering: optimizeLegibility; }
-* { box-sizing: border-box; }
-body { margin: 0; min-width: 320px; min-height: 100vh; }
-button, input, select, textarea { font: inherit; }
-button { cursor: pointer; }
+@theme static {
+  --color-canvas: #0b0f12;
+  --color-panel: #11171b;
+  --color-surface-raised: #0e1316;
+  --color-surface-sunken: #0c1114;
+  --color-surface-inset: #0e1416;
+  --color-surface-muted: #1b2428;
+  --color-surface-hover: #242d31;
+  --color-overlay: #000;
+  --color-foreground: #eef2ed;
+  --color-secondary: #c9d2cf;
+  --color-muted: #a0aeb2;
+  --color-line: #29343a;
+  --color-control: #718087;
+  --color-graphic-outline: #718087;
+  --color-focus: #c5f467;
+  --color-checked: #c5f467;
+  --color-selection-edge: #c5f467;
+  --color-accent: #c5f467;
+  --color-accent-solid: #c5f467;
+  --color-accent-hover: #d4ff85;
+  --color-accent-subtle: #1a2118;
+  --color-accent-selected: #263326;
+  --color-accent-border: #536048;
+  --color-on-accent: #11170c;
+  --color-positive: #84e4a6;
+  --color-positive-subtle: #132a21;
+  --color-danger: #ff9cac;
+  --color-danger-subtle: #321a22;
+  --color-danger-border: #a35968;
+  --color-warning: #f9c961;
+  --color-warning-subtle: #2e2415;
+  --color-warning-border: #9c782b;
+  --color-info: #8ad6ff;
+  --color-info-subtle: #142732;
+  --color-info-border: #5283a0;
+  --color-caution: #ffb75d;
+  --color-caution-subtle: #302216;
+  --color-special: #c9b9ff;
+  --color-special-subtle: #26203a;
+  --color-live: #ffa1d6;
+  --color-live-subtle: #351c30;
+
+  --color-chart-reference: #718087;
+  --color-chart-primary: #c5f467;
+  --color-chart-2: #8ad6ff;
+  --color-chart-3: #f9c961;
+  --color-chart-4: #f09de0;
+  --color-chart-5: #ff9cac;
+  --color-chart-6: #73e2ad;
+  --color-chart-7: #93b6fb;
+  --color-chart-8: #ffc47a;
+  --color-chart-9: #c9b9ff;
+  --color-chart-10: #dba0f6;
+
+  --font-sans: Inter, ui-sans-serif, system-ui;
+}
+
+.light-mode,
+:root:has(.light-mode) {
+  color-scheme: light;
+  --color-canvas: #f3f5f2;
+  --color-panel: #fff;
+  --color-surface-raised: #fff;
+  --color-surface-sunken: #f4f7f3;
+  --color-surface-inset: #f4f7f3;
+  --color-surface-muted: #e7ece7;
+  --color-surface-hover: #dce5db;
+  --color-foreground: #17211b;
+  --color-secondary: #34413a;
+  --color-muted: #536359;
+  --color-line: #d5ded6;
+  --color-control: #7b897f;
+  --color-graphic-outline: #7b897f;
+  --color-focus: #366007;
+  --color-checked: #366007;
+  --color-selection-edge: #366007;
+  --color-accent: #366007;
+  --color-accent-subtle: #eef5e6;
+  --color-accent-selected: #e3eed6;
+  --color-accent-border: #829869;
+  --color-positive: #176140;
+  --color-positive-subtle: #e1f3e8;
+  --color-danger: #9c2442;
+  --color-danger-subtle: #f8e3ea;
+  --color-danger-border: #b46176;
+  --color-warning: #7b4e04;
+  --color-warning-subtle: #fff1d6;
+  --color-warning-border: #98722f;
+  --color-info: #1f5b79;
+  --color-info-subtle: #e4f2f8;
+  --color-info-border: #547e95;
+  --color-caution: #894509;
+  --color-caution-subtle: #faecde;
+  --color-special: #574498;
+  --color-special-subtle: #eee9fa;
+  --color-live: #8a305a;
+  --color-live-subtle: #f8e5f0;
+
+  --color-chart-reference: #7b897f;
+  --color-chart-primary: #366007;
+  --color-chart-2: #1f5b79;
+  --color-chart-3: #7b4e04;
+  --color-chart-4: #78446a;
+  --color-chart-5: #9c2442;
+  --color-chart-6: #176140;
+  --color-chart-7: #3a5593;
+  --color-chart-8: #7d4427;
+  --color-chart-9: #574498;
+  --color-chart-10: #744982;
+}
+
+/* Preserve Tailwind v3 defaults for borders and placeholders. */
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-line, currentcolor);
+  }
+
+  ::placeholder { color: var(--color-muted); opacity: 1; }
+
+  :root { font-family: "DM Sans", sans-serif; color-scheme: dark; color: var(--color-foreground); background: var(--color-canvas); text-rendering: optimizeLegibility; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-width: 320px; min-height: 100vh; }
+  button, input, select, textarea { font: inherit; }
+  button { cursor: pointer; }
+}
+
 .font-display { font-family: "Manrope", sans-serif; }
 .scrollbar-hide::-webkit-scrollbar { display: none; }
-.recharts-cartesian-grid-horizontal line, .recharts-cartesian-grid-vertical line { stroke: #20292e; }
+.recharts-cartesian-grid-horizontal line,
+.recharts-cartesian-grid-vertical line { stroke: var(--color-line); }
 
-.light-mode { color: #17211b; }
-.light-mode aside { background-color: #fff; border-color: #dce3dd; }
-.light-mode main > header { background-color: rgb(248 250 247 / 92%); border-color: #dce3dd; }
-.light-mode [class~="bg-panel"] { background-color: #fff; border-color: #dce3dd; }
-.light-mode [class~="bg-canvas"] { background-color: #f3f5f2; }
-.light-mode [class~="border-line"] { border-color: #dce3dd; }
-.light-mode [class~="text-white"] { color: #17211b; }
-.light-mode [class~="text-muted"] { color: #64716a; }
-.light-mode [class~="bg-[#0c1114]"],
-.light-mode [class~="bg-[#11171b]"],
-.light-mode [class~="bg-[#0e1416]"],
-.light-mode [class~="bg-[#131a1d]"] { background-color: #f4f7f3; }
-.light-mode [class~="bg-[#0e1316]"] { background-color: #fff; }
-.light-mode [class~="bg-[#20292e]"] { background-color: #e7ece7; }
-.light-mode [class~="text-[#d9e0dc]"] { color: #34413a; }
-/* Remaining dark surfaces, pills and secondary text used across feature pages. */
-.light-mode [class~="bg-[#1b2428]"],
-.light-mode [class~="bg-[#151d20]"],
-.light-mode [class~="bg-[#161e21]"],
-.light-mode [class~="bg-[#252e31]"] { background-color: #e7ece7; }
-.light-mode [class~="bg-[#27312a]"],
-.light-mode [class~="bg-[#202b24]"],
-.light-mode [class~="bg-[#31402c]"] { background-color: #e3eed6; }
-.light-mode [class~="bg-[#182017]"],
-.light-mode [class~="bg-[#171e16]"],
-.light-mode [class~="bg-[#1a2118]"],
-.light-mode [class~="bg-[#192017]"],
-.light-mode [class~="bg-[#222c1e]"],
-.light-mode [class~="bg-[#243020]"],
-.light-mode [class~="bg-[#18201a]"] { background-color: #eef5e6; }
-.light-mode [class~="border-[#34412a]"],
-.light-mode [class~="border-[#36412d]"],
-.light-mode [class~="border-[#35412a]"],
-.light-mode [class~="border-[#3b4a2c]"],
-.light-mode [class~="border-[#536048]"],
-.light-mode [class~="border-[#27312a]"] { border-color: #c9dbb4; }
-.light-mode [class~="text-[#c9d2cf]"],
-.light-mode [class~="text-[#a2abad]"],
-.light-mode [class~="text-[#a9b5b4]"],
-.light-mode [class~="text-[#9aa5aa]"],
-.light-mode [class~="text-[#a2ad9b]"],
-.light-mode [class~="text-[#d6e6c0]"] { color: #3f4c45; }
-.light-mode [class~="text-[#69757a]"],
-.light-mode [class~="text-[#738087]"],
-.light-mode [class~="text-[#657177]"],
-.light-mode [class~="text-[#5f6b70]"],
-.light-mode [class~="text-[#4d595e]"] { color: #6b7770; }
-/* Lime text is unreadable on white; darken it while keeping lime buttons (bg-lime) as they are. */
-.light-mode [class~="text-lime"],
-.light-mode [class~="text-[#c5f467]"] { color: #4d7c0f; }
-.light-mode select, .light-mode input, .light-mode textarea { color: #17211b; }
-.light-mode .recharts-cartesian-grid-horizontal line, .light-mode .recharts-cartesian-grid-vertical line { stroke: #dce3dd; }
+@layer utilities {
+  :is(input, select, textarea).border-line { border-color: var(--color-control); }
+  :is(input, select, textarea).border-line:focus { border-color: var(--color-focus); }
+}

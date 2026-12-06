@@ -1,4 +1,5 @@
 import { pool } from "../../db/pool";
+import { linkedPostVisibleTo } from "./postVisibility";
 import type { League } from "../../providers/espnStats";
 import { cached } from "../statsCache";
 import type { PostView } from "./pick.service";
@@ -28,14 +29,14 @@ const SITE_API = (process.env.ESPN_SITE_API_URL ?? "https://site.api.espn.com").
 const TRADE_WORDS = /\b(trade[sd]?|acquire[sd]?|deal|sign(s|ed|ing)?|waive[sd]?|release[sd]?|extension|claimed)\b/i;
 
 /** League headlines from ESPN (cached 10 minutes). Trade and signing stories are tagged "trade". */
-export async function leagueNews(league: League): Promise<NewsItem[]> {
+export async function leagueNews(league: League): Promise<Array<NewsItem>> {
   const result = await cached(`news:${league}`, 10 * 60_000, async () => {
     const response = await fetch(`${SITE_API}/apis/site/v2/sports/${PATHS[league]}/news?limit=25`, { headers: { Accept: "application/json", "User-Agent": "SharpStatsPro/1.6 (+news)" }, signal: AbortSignal.timeout(12_000) });
-    if (!response.ok) throw new Error(`News request failed (${response.status})`);
+    if (!response.ok) { throw new Error(`News request failed (${response.status})`); }
     const payload = await response.json() as { articles?: Array<Record<string, unknown>> };
     return (payload.articles ?? []).map((article): NewsItem | null => {
       const headline = typeof article.headline === "string" ? article.headline : null;
-      if (!headline) return null;
+      if (!headline) { return null; }
       const links = article.links as { web?: { href?: string } } | undefined;
       const images = article.images as Array<{ url?: string }> | undefined;
       const description = typeof article.description === "string" ? article.description : null;
@@ -57,28 +58,29 @@ export type FeedFilter = "all" | "picks" | "wins" | "news" | "injuries" | "marke
 export interface FeedEventView { id: number; type: string; league: string | null; title: string; body: string; ref: Record<string, unknown>; actor: { handle: string; name: string; avatarUrl: string | null } | null; createdAt: string }
 export type FeedItem = { kind: "post"; at: string; post: PostView } | { kind: "event"; at: string; event: FeedEventView } | { kind: "news"; at: string; news: NewsItem };
 
-const LEAGUES: League[] = ["nba", "nfl", "mlb", "nhl", "ncaab"];
+const LEAGUES: Array<League> = ["nba", "nfl", "mlb", "nhl", "ncaab"];
 
 /**
  * Home feed: picks and posts (people you follow, or everyone), big wins and badges, injury news
  * for players and teams you follow, sharp market moves and league headlines.
  */
-export async function getFeed(viewerId: number, options: { scope: "following" | "all"; filter: FeedFilter; league?: League; limit?: number }): Promise<FeedItem[]> {
-  const { listPosts } = await import("./pick.service");
+export async function getFeed(viewerId: number, options: { scope: "following" | "all"; filter: FeedFilter; league?: League; limit?: number }): Promise<Array<FeedItem>> {
+  const { listPosts } = await import("./pick.service.js");
   const limit = options.limit ?? 40;
   const want = (filter: FeedFilter) => options.filter === "all" || options.filter === filter;
-  const profile = await pool.query<{ favorite_sports: string[] }>("SELECT favorite_sports FROM user_profiles WHERE user_id=$1", [viewerId]);
-  const sports = (profile.rows[0]?.favorite_sports ?? []).filter((sport): sport is League => (LEAGUES as string[]).includes(sport));
+  const profile = await pool.query<{ favorite_sports: Array<string> }>("SELECT favorite_sports FROM user_profiles WHERE user_id=$1", [viewerId]);
+  const sports = (profile.rows[0]?.favorite_sports ?? []).filter((sport): sport is League => (LEAGUES as Array<string>).includes(sport));
   const leagues = options.league ? [options.league] : sports.length ? sports : LEAGUES;
 
   const [posts, events, news] = await Promise.all([
-    want("picks") ? listPosts(viewerId, { scope: options.scope, limit }) : Promise.resolve([] as PostView[]),
+    want("picks") ? listPosts(viewerId, { scope: options.scope, limit }) : Promise.resolve([] as Array<PostView>),
     pool.query<{ id: string; type: string; league: string | null; title: string; body: string; ref: Record<string, unknown>; created_at: Date; handle: string | null; username: string | null; avatar_url: string | null }>(
       `SELECT e.id, e.type, e.league, e.title, e.body, e.ref, e.created_at, p.handle, u.username, p.avatar_url
        FROM feed_events e LEFT JOIN user_profiles p ON p.user_id=e.actor_user_id LEFT JOIN users u ON u.id=e.actor_user_id
        WHERE e.created_at > NOW() - INTERVAL '7 days'
          AND (e.actor_user_id IS NULL OR (COALESCE(p.is_public, FALSE) OR e.actor_user_id=$1))
          AND e.type = ANY($2::text[])
+         AND (e.type <> 'big_win' OR ${linkedPostVisibleTo("$1", "e.ref", "e.actor_user_id")})
          AND (e.league IS NULL OR e.league = ANY($3::text[]))
          AND (
            e.type IN ('market')
@@ -89,9 +91,9 @@ export async function getFeed(viewerId: number, options: { scope: "following" | 
        ORDER BY e.created_at DESC LIMIT $5`,
       [viewerId, [...(want("wins") ? ["big_win", "achievement"] : []), ...(want("injuries") ? ["injury"] : []), ...(want("market") ? ["market"] : [])], leagues, options.scope, limit],
     ),
-    want("news") ? Promise.all(leagues.map(leagueNews)).then((lists) => lists.flat()) : Promise.resolve([] as NewsItem[]),
+    want("news") ? Promise.all(leagues.map(leagueNews)).then((lists) => lists.flat()) : Promise.resolve([] as Array<NewsItem>),
   ]);
-  const items: FeedItem[] = [
+  const items: Array<FeedItem> = [
     ...posts.map((post): FeedItem => ({ kind: "post", at: post.createdAt, post })),
     ...events.rows.map((row): FeedItem => ({
       kind: "event", at: row.created_at.toISOString(),

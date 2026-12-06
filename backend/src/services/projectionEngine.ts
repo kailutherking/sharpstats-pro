@@ -81,7 +81,7 @@ export function normalCdf(x: number): number {
 
 export function parseRecord(record: string | null | undefined): { wins: number; games: number } | null {
   const match = /^(\d+)-(\d+)(?:-(\d+))?/.exec(record ?? "");
-  if (!match) return null;
+  if (!match) { return null; }
   const wins = Number(match[1]);
   const games = wins + Number(match[2]) + Number(match[3] ?? 0);
   return games > 0 ? { wins, games } : null;
@@ -116,10 +116,10 @@ export function projectGame(league: League, home: TeamInput, away: TeamInput): G
 
 export interface MarketCalibration { scale: number; totalOffset: number; games: number }
 
-const median = (values: number[]) => {
+const median = (values: Array<number>) => {
   const sorted = [...values].sort((a, b) => a - b);
   const mid = Math.floor(sorted.length / 2);
-  return sorted.length % 2 ? sorted[mid]! : (sorted[mid - 1]! + sorted[mid]!) / 2;
+  return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
 };
 
 /**
@@ -166,7 +166,7 @@ export const MAX_LOGIT_GAP = 0.6;
  */
 export function blendProbability(model: number, market: number | null, weight: number, sampleGames: number): number {
   const m = clamp(model, 0.01, 0.99);
-  if (market === null) return m;
+  if (market === null) { return m; }
   const k = clamp(market, 0.01, 0.99);
   const w = weight * clamp(sampleGames / 10, 0.2, 1);
   return clamp(logistic(logit(k) + w * clamp(logit(m) - logit(k), -MAX_LOGIT_GAP, MAX_LOGIT_GAP)), 0.01, 0.99);
@@ -174,7 +174,7 @@ export function blendProbability(model: number, market: number | null, weight: n
 
 /** Model-vs-market disagreement in log-odds (0 = agree). */
 export function disagreement(model: number, market: number | null): number {
-  if (market === null) return 0;
+  if (market === null) { return 0; }
   return Math.abs(logit(clamp(model, 0.01, 0.99)) - logit(clamp(market, 0.01, 0.99)));
 }
 
@@ -184,7 +184,7 @@ export interface PropProjection { projection: number; sigma: number; overProbabi
  * Player prop projection from real game logs: last-5 average, last-10 average and season average
  * (whichever exist), with spread from the recent games.
  */
-export function projectProp(input: { recent: number[]; averageL10: number | null; averageSeason: number | null; line: number }): PropProjection | null {
+export function projectProp(input: { recent: Array<number>; averageL10: number | null; averageSeason: number | null; line: number }): PropProjection | null {
   const last5 = input.recent.slice(0, 5);
   const parts: Array<[number | null, number]> = [
     [last5.length >= 3 ? last5.reduce((a, b) => a + b, 0) / last5.length : null, 0.3],
@@ -192,7 +192,7 @@ export function projectProp(input: { recent: number[]; averageL10: number | null
     [input.averageSeason, 0.3],
   ];
   const usable = parts.filter((part): part is [number, number] => part[0] !== null && Number.isFinite(part[0]));
-  if (!usable.length) return null;
+  if (!usable.length) { return null; }
   const weight = usable.reduce((sum, [, w]) => sum + w, 0);
   const projection = usable.reduce((sum, [value, w]) => sum + value * w, 0) / weight;
   const sample = input.recent.slice(0, 10);

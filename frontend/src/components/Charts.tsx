@@ -10,22 +10,25 @@ export function PerformanceChart({ performance, period }: { performance: Perform
   const data = useMemo(() => {
     const values = period === "weekly" ? performance?.daily ?? [] : performance?.monthly ?? [];
     let running = 0;
-    return values.map((point) => {
-      running += Number(point.profit_loss);
-      return { label: "day" in point ? point.day : point.month, profit: Number(point.profit_loss), balance: running };
-    });
+    const points: Array<{ label: string; profit: number; balance: number }> = [];
+    for (const point of values) {
+      const profit = Number(point.profit_loss);
+      running += profit;
+      points.push({ label: "day" in point ? point.day : point.month, profit, balance: running });
+    }
+    return points;
   }, [performance, period]);
   return (
     <div className="h-[250px] w-full">
       {data.length ? (
         <ResponsiveContainer width="100%" height="100%">
-          <AreaChart data={data} margin={{ top: 10, right: 4, left: -18, bottom: 0 }}>
-            <defs><linearGradient id="profitFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#c5f467" stopOpacity={0.22} /><stop offset="100%" stopColor="#c5f467" stopOpacity={0} /></linearGradient></defs>
+          <AreaChart accessibilityLayer title="Cumulative profit and loss" desc="Use the left and right arrow keys to read each value." data={data} margin={{ top: 10, right: 4, left: -18, bottom: 0 }}>
+            <defs><linearGradient id="profitFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--color-chart-primary)" stopOpacity={0.22} /><stop offset="100%" stopColor="var(--color-chart-primary)" stopOpacity={0} /></linearGradient></defs>
             <CartesianGrid strokeDasharray="3 5" vertical={false} />
-            <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fill: "#849198", fontSize: 11 }} dy={10} />
-            <YAxis axisLine={false} tickLine={false} tick={{ fill: "#849198", fontSize: 11 }} tickFormatter={(value: number) => `${value < 0 ? "-" : ""}$${Math.abs(value)}`} />
-            <Tooltip contentStyle={{ background: "#11171b", border: "1px solid #29343a", borderRadius: 12, color: "#eef2ed" }} formatter={(value: number) => [`${value >= 0 ? "+" : "-"}${money(value)}`, "Net P/L"]} labelStyle={{ color: "#a9b5b4" }} />
-            <Area type="monotone" dataKey="balance" stroke="#c5f467" strokeWidth={2.5} fill="url(#profitFill)" activeDot={{ r: 4, fill: "#c5f467", stroke: "#11171b", strokeWidth: 2 }} />
+            <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fill: "var(--color-muted)", fontSize: 11 }} dy={10} />
+            <YAxis axisLine={false} tickLine={false} tick={{ fill: "var(--color-muted)", fontSize: 11 }} tickFormatter={(value: number) => `${value < 0 ? "-" : ""}$${Math.abs(value)}`} />
+            <Tooltip isAnimationActive={false} contentStyle={{ background: "var(--color-panel)", border: "1px solid var(--color-line)", borderRadius: 12, color: "var(--color-foreground)" }} formatter={(value: number) => [`${value >= 0 ? "+" : "-"}${money(value)}`, "Net P/L"]} labelStyle={{ color: "var(--color-secondary)" }} />
+            <Area isAnimationActive={false} type="monotone" dataKey="balance" stroke="var(--color-chart-primary)" strokeWidth={2.5} fill="url(#profitFill)" activeDot={{ r: 4, fill: "var(--color-chart-primary)", stroke: "var(--color-panel)", strokeWidth: 2 }} />
           </AreaChart>
         </ResponsiveContainer>
       ) : <div className="flex h-full items-center justify-center text-sm text-muted">Your profit chart appears after your first graded bet.</div>}
@@ -40,13 +43,13 @@ export function CurveChart({ points, name, empty, signed = false, id }: { points
     <div className="h-[230px] w-full">
       {points.length ? (
         <ResponsiveContainer width="100%" height="100%">
-          <AreaChart data={points} margin={{ top: 10, right: 4, left: -8, bottom: 0 }}>
-            <defs><linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#c5f467" stopOpacity={0.22} /><stop offset="100%" stopColor="#c5f467" stopOpacity={0} /></linearGradient></defs>
+          <AreaChart accessibilityLayer title={name} desc="Use the left and right arrow keys to read each value." data={points} margin={{ top: 10, right: 4, left: -8, bottom: 0 }}>
+            <defs><linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--color-chart-primary)" stopOpacity={0.22} /><stop offset="100%" stopColor="var(--color-chart-primary)" stopOpacity={0} /></linearGradient></defs>
             <CartesianGrid strokeDasharray="3 5" vertical={false} />
-            <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fill: "#849198", fontSize: 11 }} dy={10} minTickGap={24} />
-            <YAxis axisLine={false} tickLine={false} tick={{ fill: "#849198", fontSize: 11 }} tickFormatter={dollars} domain={signed ? ["auto", "auto"] : ["dataMin", "dataMax"]} />
-            <Tooltip contentStyle={{ background: "#11171b", border: "1px solid #29343a", borderRadius: 12, color: "#eef2ed" }} formatter={(value: number) => [dollars(value), name]} labelStyle={{ color: "#a9b5b4" }} />
-            <Area type="monotone" dataKey="value" stroke="#c5f467" strokeWidth={2.5} fill={`url(#${id})`} activeDot={{ r: 4, fill: "#c5f467", stroke: "#11171b", strokeWidth: 2 }} />
+            <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fill: "var(--color-muted)", fontSize: 11 }} dy={10} minTickGap={24} />
+            <YAxis axisLine={false} tickLine={false} tick={{ fill: "var(--color-muted)", fontSize: 11 }} tickFormatter={dollars} domain={signed ? ["auto", "auto"] : ["dataMin", "dataMax"]} />
+            <Tooltip isAnimationActive={false} contentStyle={{ background: "var(--color-panel)", border: "1px solid var(--color-line)", borderRadius: 12, color: "var(--color-foreground)" }} formatter={(value: number) => [dollars(value), name]} labelStyle={{ color: "var(--color-secondary)" }} />
+            <Area isAnimationActive={false} type="monotone" dataKey="value" stroke="var(--color-chart-primary)" strokeWidth={2.5} fill={`url(#${id})`} activeDot={{ r: 4, fill: "var(--color-chart-primary)", stroke: "var(--color-panel)", strokeWidth: 2 }} />
           </AreaChart>
         </ResponsiveContainer>
       ) : <div className="flex h-full items-center justify-center px-6 text-center text-sm text-muted">{empty}</div>}

@@ -26,8 +26,8 @@ describe("odds feed fallback", () => {
   const saved = { provider: process.env.ODDS_PROVIDER, key: process.env.ODDS_API_KEY };
   afterEach(() => {
     jest.restoreAllMocks();
-    if (saved.provider === undefined) delete process.env.ODDS_PROVIDER; else process.env.ODDS_PROVIDER = saved.provider;
-    if (saved.key === undefined) delete process.env.ODDS_API_KEY; else process.env.ODDS_API_KEY = saved.key;
+    if (saved.provider === undefined) {delete process.env.ODDS_PROVIDER;} else {process.env.ODDS_PROVIDER = saved.provider;}
+    if (saved.key === undefined) {delete process.env.ODDS_API_KEY;} else {process.env.ODDS_API_KEY = saved.key;}
   });
 
   it("serves ESPN DraftKings lines when The Odds API rejects the key, and reports it", async () => {
@@ -36,7 +36,7 @@ describe("odds feed fallback", () => {
     jest.spyOn(console, "warn").mockImplementation(() => undefined);
     jest.spyOn(global, "fetch").mockImplementation(async (input) => {
       const url = String(input);
-      if (url.includes("the-odds-api")) return new Response(JSON.stringify({ message: "Invalid API key" }), { status: 401 });
+      if (url.includes("the-odds-api")) {return new Response(JSON.stringify({ message: "Invalid API key" }), { status: 401 });}
       return new Response(JSON.stringify(espnScoreboard), { status: 200 });
     });
 

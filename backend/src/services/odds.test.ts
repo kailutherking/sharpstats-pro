@@ -1,7 +1,8 @@
 import {
   americanToDecimal, decimalToAmerican, evTier, expectedValue, kellyFraction, recommendedStake, removeVig, riskRating,
 } from "./evCalculator.service";
-import { aggregate, type SideSignals } from "./oddsAggregator.service";
+import { aggregate } from "./oddsAggregator.service";
+import type { SideSignals } from "./oddsAggregator.service";
 import { arbitrageStakes } from "./arbitrage.service";
 import { moveScore } from "./lineMovement.service";
 import { buildPropRows, hitWindow, normalizeName, PROP_STATS, researchFromGames } from "./propResearch.service";
@@ -22,7 +23,7 @@ function q(partial: Partial<RawQuote> & Pick<RawQuote, "market" | "book" | "sele
   };
 }
 
-function run(quotes: RawQuote[], sharpBook: string | null = null) {
+function run(quotes: Array<RawQuote>, sharpBook: string | null = null) {
   return aggregate({ games: new Map([["g1", game]]), quotes, lineStates: new Map(), signals: noSignals, sharpBook });
 }
 
@@ -37,7 +38,7 @@ describe("odds math", () => {
   it("removes the vig proportionally", () => {
     const fair = removeVig([americanToDecimal(-110), americanToDecimal(-110)])!;
     expect(fair[0]).toBeCloseTo(0.5, 6);
-    expect(fair[0]! + fair[1]!).toBeCloseTo(1, 9);
+    expect(fair[0] + fair[1]).toBeCloseTo(1, 9);
     expect(removeVig([1.9])).toBeNull();
   });
 
@@ -60,8 +61,8 @@ describe("odds math", () => {
       { selectionId: "a", label: "A", book: "x", american: 110, decimal: 2.1, stakeShare: (1 / 2.1) / (1 / 2.1 + 1 / 2.05), updatedAt: "" },
       { selectionId: "b", label: "B", book: "y", american: 105, decimal: 2.05, stakeShare: (1 / 2.05) / (1 / 2.1 + 1 / 2.05), updatedAt: "" },
     ] }, 100);
-    expect(stakes[0]!.stake + stakes[1]!.stake).toBeCloseTo(100, 1);
-    expect(Math.abs(stakes[0]!.payout - stakes[1]!.payout)).toBeLessThan(0.05);
+    expect(stakes[0].stake + stakes[1].stake).toBeCloseTo(100, 1);
+    expect(Math.abs(stakes[0].payout - stakes[1].payout)).toBeLessThan(0.05);
   });
 });
 
@@ -109,9 +110,9 @@ describe("market aggregation", () => {
       q({ market: "h2h", book: "fanduel", selection: "New York Knicks", american: 112 }),
     ]);
     expect(arbitrage).toHaveLength(1);
-    expect(arbitrage[0]!.profitPct).toBeGreaterThan(0.04);
-    expect(new Set(arbitrage[0]!.books)).toEqual(new Set(["draftkings", "fanduel"]));
-    expect(arbitrage[0]!.legs.reduce((sum, leg) => sum + leg.stakeShare, 0)).toBeCloseTo(1, 9);
+    expect(arbitrage[0].profitPct).toBeGreaterThan(0.04);
+    expect(new Set(arbitrage[0].books)).toEqual(new Set(["draftkings", "fanduel"]));
+    expect(arbitrage[0].legs.reduce((sum, leg) => sum + leg.stakeShare, 0)).toBeCloseTo(1, 9);
     expect(selections.every((selection) => selection.arbitrage !== null)).toBe(true);
   });
 
@@ -158,9 +159,9 @@ describe("line movement", () => {
 });
 
 describe("prop research", () => {
-  const log = (values: number[], homes: boolean[], opponents: string[]): ProviderGame[] => values.map((points, index) => ({
-    eventId: String(index), date: `2026-11-${String(20 - index).padStart(2, "0")}`, week: null, home: homes[index]!, opponentId: "",
-    opponentAbbr: opponents[index]!, opponentName: "", opponentLogo: null, result: "W", score: "", values: { points, totalRebounds: 5, assists: 7 }, display: {},
+  const log = (values: Array<number>, homes: Array<boolean>, opponents: Array<string>): Array<ProviderGame> => values.map((points, index) => ({
+    eventId: String(index), date: `2026-11-${String(20 - index).padStart(2, "0")}`, week: null, home: homes[index], opponentId: "",
+    opponentAbbr: opponents[index], opponentName: "", opponentLogo: null, result: "W", score: "", values: { points, totalRebounds: 5, assists: 7 }, display: {},
   }));
 
   it("normalizes player names across providers", () => {
@@ -171,7 +172,7 @@ describe("prop research", () => {
 
   it("computes hit rates by window, venue and opponent", () => {
     const games = log([30, 22, 28, 31, 19, 27, 26, 24, 33, 21, 29], [true, false, true, false, true, false, true, false, true, false, true], ["BOS", "MIA", "BOS", "NYK", "MIA", "BOS", "PHI", "NYK", "BOS", "MIA", "PHI"]);
-    const research = researchFromGames(games, PROP_STATS["nba.points"]!, 25.5, "BOS");
+    const research = researchFromGames(games, PROP_STATS["nba.points"], 25.5, "BOS");
     expect(research.l5).toEqual({ hits: 3, games: 5, rate: 0.6 });
     expect(research.l10.games).toBe(10);
     expect(research.season.hits).toBe(7);
@@ -182,11 +183,11 @@ describe("prop research", () => {
   });
 
   it("derives combined and milestone prop stats", () => {
-    expect(PROP_STATS["nba.pra"]!({ points: 20, totalRebounds: 8, assists: 6 })).toBe(34);
-    expect(PROP_STATS["nba.doubleDouble"]!({ points: 20, totalRebounds: 11, assists: 4, steals: 1, blocks: 0 })).toBe(1);
-    expect(PROP_STATS["mlb.totalBases"]!({ hits: 2, doubles: 1, triples: 0, homeRuns: 1 })).toBe(6);
-    expect(PROP_STATS["mlb.outs"]!({ innings: 5.333333 })).toBe(16);
-    expect(PROP_STATS["nfl.anytimeTd"]!({ rushingTouchdowns: 0, receivingTouchdowns: 1 })).toBe(1);
+    expect(PROP_STATS["nba.pra"]({ points: 20, totalRebounds: 8, assists: 6 })).toBe(34);
+    expect(PROP_STATS["nba.doubleDouble"]({ points: 20, totalRebounds: 11, assists: 4, steals: 1, blocks: 0 })).toBe(1);
+    expect(PROP_STATS["mlb.totalBases"]({ hits: 2, doubles: 1, triples: 0, homeRuns: 1 })).toBe(6);
+    expect(PROP_STATS["mlb.outs"]({ innings: 5.333333 })).toBe(16);
+    expect(PROP_STATS["nfl.anytimeTd"]({ rushingTouchdowns: 0, receivingTouchdowns: 1 })).toBe(1);
   });
 
   it("groups Over/Under selections into one prop row", () => {
@@ -199,7 +200,7 @@ describe("prop research", () => {
     const rows = buildPropRows(selections, new Map([["g1", game]]));
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({ player: "Jayson Tatum", line: 27.5, marketLabel: "Points", game: "New York Knicks @ Boston Celtics" });
-    expect(rows[0]!.over?.best?.book).toBe("fanduel");
-    expect(rows[0]!.under?.best?.book).toBe("draftkings");
+    expect(rows[0].over?.best?.book).toBe("fanduel");
+    expect(rows[0].under?.best?.book).toBe("draftkings");
   });
 });

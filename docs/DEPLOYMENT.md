@@ -1,23 +1,32 @@
 # Deployment guide
 
+See [Deployments](./LEARN.md#deployments) for the services and where configuration is read.
+
 ## Docker Compose
 
-1. Set provider keys in `.env`.
-2. Run `docker compose up --build -d`.
-3. Verify `/api/health`, then open the frontend: it should land on `/overview` with a $500 bankroll and no sign-in.
-4. Back up PostgreSQL and monitor container health/logs.
+Start with the [Docker quick start](../README.md#start-with-docker). Add provider keys or build settings from the [configuration reference](./CONFIGURATION.md) as needed. Compose supplies the database URL and frontend origin shown in [docker-compose.yml](../docker-compose.yml). To change these container settings, update the Compose service environment.
 
-For production, set `NODE_ENV=production`, terminate TLS at a trusted reverse proxy, set the public `CLIENT_ORIGIN` and browser-reachable `VITE_API_URL` before building the frontend image, and rotate keys. The API is public (no accounts): tune `API_RATE_LIMIT` for your traffic. If the frontend is on Vercel, `frontend/vercel.json` rewrites page paths such as `/stats` to `index.html`; set the Vercel project root to `frontend` or copy that rewrite to the root. Do not publish PostgreSQL to the public internet.
+To run the services in the background, add `-d` to the Compose command. Check [API health](./API.md#health), then open the dashboard with a fresh browser profile. Back up the PostgreSQL volume before changing the stack or removing volumes.
+
+For a public deployment, route the frontend and API through HTTPS and keep PostgreSQL on a private network. Set [`CLIENT_ORIGIN`](./CONFIGURATION.md#client_origin) to the public frontend origin, pass the public API base through [`VITE_API_URL`](./CONFIGURATION.md#vite_api_url) at image build time, and set [`TRUST_PROXY`](./CONFIGURATION.md#trust_proxy) to match the route to the API.
 
 ## Railway
 
-Railway assigns the port through `PORT`, and the API listens on it (4000 when unset), so don't set `PORT` yourself. Set the service health-check path to `/health`, which returns `{ "status": "ok", "service": "sharpstats-backend" }`. Railway sits in front of the API as one proxy hop, so the default `TRUST_PROXY=1` is correct; it makes rate limits apply per visitor and avoids express-rate-limit's `ERR_ERL_UNEXPECTED_X_FORWARDED_FOR` error. If another proxy is added in front (for example a Vercel rewrite that forwards `/api` to Railway), set `TRUST_PROXY=2`. Render and a single Nginx reverse proxy also use `1`. The API starts listening only after the schema and migrations are applied, so allow a startup timeout of at least a minute. Also set `DATABASE_URL` and `CLIENT_ORIGIN` (your frontend's public URL; separate several with commas).
+Configure [`DATABASE_URL`](./CONFIGURATION.md#database_url) and [`CLIENT_ORIGIN`](./CONFIGURATION.md#client_origin) on the backend service. Let Railway assign [`PORT`](./CONFIGURATION.md#port) and set the health-check path to [`/health`](./API.md#health). Allow time for the database initialization described in [Deployments](./LEARN.md#deployments) before the service passes its first health check. For a direct Railway API URL, use the default [`TRUST_PROXY`](./CONFIGURATION.md#trust_proxy) of one hop.
 
-**CORS and Vercel previews.** Vercel gives every deployment its own URL, such as `https://sharpstats-hk9030pe7-sharpstats.vercel.app`. The API allows this project's Vercel URLs by pattern (`https://sharpstats.vercel.app` and `https://sharpstats-*-sharpstats.vercel.app`), so previews work without changing `CLIENT_ORIGIN`. If the Vercel project or team slug differs, set `CORS_VERCEL_PROJECT` / `CORS_VERCEL_TEAM` on Railway. Set `CORS_VERCEL_PROJECT=off` to keep previews away from the production API. Add a custom domain by appending it to `CLIENT_ORIGIN`. Other origins get `403 Origin not allowed`. In Vercel, set `VITE_API_URL=https://<railway-host>/api` for both Production and Preview environments, then redeploy, because Vite embeds the value at build time.
+## Vercel
+
+The [production dashboard](https://sharpstats-pro.vercel.app/overview) uses Vercel. For a new Vercel project, set the root directory to `frontend` so Vercel reads the [SPA rewrites](../frontend/vercel.json). These rewrites let direct links such as `/overview` and `/stats` load the app.
+
+Set [`VITE_API_URL`](./CONFIGURATION.md#vite_api_url) in Vercel for Production and Preview to the public Railway API base. The current production base is `https://sharpstats-backend-production.up.railway.app/api`. Redeploy after changing the setting. For a custom frontend origin, add it to [`CLIENT_ORIGIN`](./CONFIGURATION.md#client_origin) on Railway. To allow matching project preview URLs, configure [`CORS_VERCEL_PROJECT`](./CONFIGURATION.md#cors_vercel_project) and [`CORS_VERCEL_TEAM`](./CONFIGURATION.md#cors_vercel_team) on Railway.
+
+### Documentation site
+
+Vercel serves [the documentation](https://sharpstats-pro.vercel.app/docs) as static HTML under `/docs`. The [Vercel build configuration](../frontend/vercel.json) generates it after the dashboard build on each production deployment from `main`. Publish changes by editing the Markdown files and pushing or merging them to `main`.
 
 **Odds feed.** Set these on the Railway API service (Variables tab), not in Vercel. The key is read server-side only:
 
-```
+```text
 ODDS_PROVIDER=theoddsapi
 ODDS_API_KEY=<your key from https://the-odds-api.com/account/>
 ```
@@ -26,11 +35,23 @@ Railway redeploys the service when variables change. Without a key, the API serv
 
 ## CI/CD
 
-- `ci.yml` runs on pushes to `main`, `develop`, `feature/**` and `fix/**`, and on pull requests: lint, Prisma generation, schema apply, tests, type checks, backend and frontend builds, `npm audit --audit-level=high`, and Docker image builds.
-- `deploy.yml` runs on `main`: it reruns CI, then publishes `ghcr.io/<owner>/<repo>-backend` and `-frontend` images tagged `latest` and `sha-<commit>`. Set the `VITE_API_URL` repository variable to the public API URL, and the `DEPLOY_WEBHOOK_URL` secret to have your host pull the new images. The job uses the `production` environment, so you can require approval in repository settings.
-- `release.yml` runs on `vX.Y.Z` tags: it checks the tag matches `package.json`, creates a GitHub release from that version's `CHANGELOG.md` section, and publishes versioned images.
-- `codeql.yml` runs security analysis on `main`/`develop` and weekly; Dependabot opens weekly dependency PRs against `develop`.
+- [CI](../.github/workflows/ci.yml) runs on pull requests targeting `main` or `develop` and on pushes to `develop`, `feature/**`, and `fix/**`. It installs on Node 22, generates Prisma, runs lint, applies and seeds the schema on PostgreSQL 16, runs tests and type checks, builds both workspaces, verifies the docs, and audits dependencies at the high threshold. The production-readiness job builds both Docker images and checks schema and secrets hygiene.
+- [Deploy](../.github/workflows/deploy.yml) runs on `main` pushes and manual dispatch. It calls the same CI workflow before publishing the backend and frontend images to GHCR with `latest` and `sha-<commit>` tags. The standalone CI push trigger is reserved for the development branches listed above.
+- The image build reads the repository variable [`VITE_API_URL`](./CONFIGURATION.md#vite_api_url). If the [`DEPLOY_WEBHOOK_URL`](./CONFIGURATION.md#deploy_webhook_url) secret is configured, Deploy posts to it after the image pushes.
+- [CodeQL](../.github/workflows/codeql.yml) runs on pushes and pull requests for `main` and `develop` and on a weekly schedule. [Dependabot](../.github/dependabot.yml) opens dependency PRs against `develop`.
+
+### Verify a production change
+
+1. Open the GitHub commit for the change. Confirm that Deploy and CodeQL passed for that SHA. Expand Deploy to confirm that CI and image publishing passed.
+2. Check the Vercel and Railway production deployment results for the same SHA. These are separate results from the GHCR publishing job.
+3. Open the [production dashboard](https://sharpstats-pro.vercel.app/overview) and the [Railway API health endpoint](https://sharpstats-backend-production.up.railway.app/api/health). In your browser's Network panel, confirm the dashboard sends its API requests to the Railway host and gets a successful response.
+
+If the direct health request passes while the dashboard fails, inspect the failing request's URL and origin. Compare the URL with [`VITE_API_URL`](./CONFIGURATION.md#vite_api_url) and the origin with the [allowlist](./CONFIGURATION.md#client_origin).
+
+### Releases
+
+Push a `vX.Y.Z` tag after the [release checklist](./DEVELOPMENT.md#feature-release-checklist). The [release workflow](../.github/workflows/release.yml) calls CI, checks the tag against the root package version, builds the GitHub release from that version's changelog section, and publishes versioned images.
 
 ## Operational limitations
 
-The starter does not include managed migrations, distributed odds ingestion, queue-based grading, email delivery, or multi-region failover. Move schema changes into reviewed Prisma migrations before a multi-instance deployment. Odds refresh is on-demand and provider quota-limited; it is not an exchange-speed feed. Manual review remains necessary for ambiguous settlements and all player props.
+Odds refresh follows provider quota and the [refresh settings](./CONFIGURATION.md#odds-scheduling), so deployed data can lag the sportsbook. Use the [simulated betting reference](./API.md#simulated-betting) for what to do when the grader cannot resolve a wager.

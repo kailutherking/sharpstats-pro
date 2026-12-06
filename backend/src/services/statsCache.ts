@@ -21,12 +21,16 @@ const memory = new Map<string, Entry>();
 const inflight = new Map<string, Promise<Entry>>();
 const MAX_MEMORY_ENTRIES = 600;
 
+function cacheLogDetails(key: string, error: unknown): string {
+  return JSON.stringify({ key, error: error instanceof Error ? error.message : String(error) });
+}
+
 function remember(key: string, entry: Entry) {
   memory.delete(key);
   memory.set(key, entry);
   while (memory.size > MAX_MEMORY_ENTRIES) {
     const oldest = memory.keys().next().value;
-    if (oldest === undefined) break;
+    if (oldest === undefined) { break; }
     memory.delete(oldest);
   }
 }
@@ -40,7 +44,7 @@ async function readPersisted(key: string): Promise<Entry | null> {
     const row = result.rows[0];
     return row ? { data: row.payload, fetchedAt: row.fetched_at.getTime(), expiresAt: row.expires_at.getTime() } : null;
   } catch (error) {
-    console.warn("Stats cache read failed", key, error instanceof Error ? error.message : error);
+    console.warn("Stats cache read failed", cacheLogDetails(key, error));
     return null;
   }
 }
@@ -53,7 +57,7 @@ async function writePersisted(key: string, entry: Entry): Promise<void> {
       [key, JSON.stringify(entry.data), new Date(entry.fetchedAt), new Date(entry.expiresAt)],
     );
   } catch (error) {
-    console.warn("Stats cache write failed", key, error instanceof Error ? error.message : error);
+    console.warn("Stats cache write failed", cacheLogDetails(key, error));
   }
 }
 
@@ -68,12 +72,12 @@ export async function cached<T>(key: string, ttlMs: number, fetcher: () => Promi
   const now = Date.now();
   if (!options.force) {
     const hit = memory.get(key);
-    if (hit && hit.expiresAt > now) return { data: hit.data as T, fetchedAt: new Date(hit.fetchedAt), stale: false };
+    if (hit && hit.expiresAt > now) { return { data: hit.data as T, fetchedAt: new Date(hit.fetchedAt), stale: false }; }
     if (options.persist && !hit) {
       const stored = await readPersisted(key);
       if (stored) {
         remember(key, stored);
-        if (stored.expiresAt > now) return { data: stored.data as T, fetchedAt: new Date(stored.fetchedAt), stale: false };
+        if (stored.expiresAt > now) { return { data: stored.data as T, fetchedAt: new Date(stored.fetchedAt), stale: false }; }
       }
     }
   }
@@ -84,7 +88,7 @@ export async function cached<T>(key: string, ttlMs: number, fetcher: () => Promi
       const fetchedAt = Date.now();
       const entry: Entry = { data, fetchedAt, expiresAt: fetchedAt + ttlMs };
       remember(key, entry);
-      if (options.persist) await writePersisted(key, entry);
+      if (options.persist) { await writePersisted(key, entry); }
       return entry;
     })().finally(() => inflight.delete(key));
     inflight.set(key, pending);
@@ -95,7 +99,7 @@ export async function cached<T>(key: string, ttlMs: number, fetcher: () => Promi
   } catch (error) {
     const fallback = memory.get(key) ?? (options.persist ? await readPersisted(key) : null);
     if (fallback) {
-      console.warn("Serving stale stats after provider failure", key, error instanceof Error ? error.message : error);
+      console.warn("Serving stale stats after provider failure", cacheLogDetails(key, error));
       return { data: fallback.data as T, fetchedAt: new Date(fallback.fetchedAt), stale: true };
     }
     throw error;
@@ -104,7 +108,7 @@ export async function cached<T>(key: string, ttlMs: number, fetcher: () => Promi
 
 /** Removes cached entries whose key starts with the prefix (memory only). */
 export function invalidate(prefix: string): void {
-  for (const key of [...memory.keys()]) if (key.startsWith(prefix)) memory.delete(key);
+  for (const key of memory.keys()) { if (key.startsWith(prefix)) { memory.delete(key); } }
 }
 
 export function clearStatsCache(): void {

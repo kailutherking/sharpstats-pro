@@ -4,6 +4,7 @@ import { X } from "lucide-react";
 import { api } from "../../lib/api";
 import type { ColumnMeta, LeagueStats, PlayerRow, StatFormat, StatsWindow, TeamRow } from "../../lib/statsTypes";
 import { formatStat } from "../../lib/statsFormat";
+import { ScrollTable } from "../ScrollTable";
 import { CompareBarChart, CompareTrendChart, SERIES_COLORS } from "./StatsCharts";
 import { Avatar, EmptyState, inputClass, Panel, Segmented, thClass } from "./StatsUi";
 
@@ -13,13 +14,13 @@ interface Row { key: string; label: string; short: string; format: StatFormat; d
 
 function best(row: Row): number | null {
   const values = row.values.filter((value): value is number => value !== null);
-  if (values.length < 2) return null;
+  if (values.length < 2) { return null; }
   return row.direction === "asc" ? Math.min(...values) : Math.max(...values);
 }
 
-function CompareTable({ entities, rows }: { entities: Array<{ id: string; name: string; image: string | null; sub: string }>; rows: Row[] }) {
+function CompareTable({ entities, rows }: { entities: Array<{ id: string; name: string; image: string | null; sub: string }>; rows: Array<Row> }) {
   return (
-    <div className="overflow-x-auto">
+    <ScrollTable label="Head-to-head statistics">
       <table className="w-full min-w-[560px] text-left">
         <thead>
           <tr className={thClass}>
@@ -27,8 +28,8 @@ function CompareTable({ entities, rows }: { entities: Array<{ id: string; name: 
             {entities.map((entity, index) => (
               <th key={entity.id} className="px-3 py-3 text-right">
                 <span className="inline-flex items-center justify-end gap-2">
-                  <span className="h-2 w-2 rounded-full" style={{ background: SERIES_COLORS[index % SERIES_COLORS.length] }} />
-                  <span className="max-w-[120px] truncate normal-case text-white">{entity.name}</span>
+                  <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full" style={{ background: SERIES_COLORS[index % SERIES_COLORS.length] }} />
+                  <span className="min-w-0 max-w-[120px] normal-case text-foreground wrap-anywhere">{entity.name}</span>
                 </span>
               </th>
             ))}
@@ -39,16 +40,16 @@ function CompareTable({ entities, rows }: { entities: Array<{ id: string; name: 
             const top = best(row);
             return (
               <tr key={row.key} className="border-t border-line text-xs">
-                <td className="px-5 py-2.5"><span className="font-medium text-white">{row.short}</span><span className="ml-2 text-[10px] text-muted">{row.label}</span></td>
+                <td className="px-5 py-2.5"><span className="font-medium text-foreground">{row.short}</span><span className="ml-2 text-[10px] text-muted">{row.label}</span></td>
                 {row.values.map((value, index) => (
-                  <td key={entities[index]!.id} className={`px-3 py-2.5 text-right tabular-nums ${top !== null && value === top ? "font-semibold text-lime" : "text-[#d9e0dc]"}`}>{formatStat(value, row.format)}</td>
+                  <td key={entities[index].id} className={`px-3 py-2.5 text-right tabular-nums ${top !== null && value === top ? "font-semibold text-accent" : "text-secondary"}`}>{formatStat(value, row.format)}</td>
                 ))}
               </tr>
             );
           })}
         </tbody>
       </table>
-    </div>
+    </ScrollTable>
   );
 }
 
@@ -56,14 +57,14 @@ function Chips({ entities, onRemove, onClear }: { entities: Array<{ id: string; 
   return (
     <div className="flex flex-wrap items-center gap-2">
       {entities.map((entity, index) => (
-        <span key={entity.id} className="flex items-center gap-2 rounded-xl border border-line bg-[#0e1416] py-1.5 pl-1.5 pr-2 text-xs">
+        <span key={entity.id} className="flex min-w-0 max-w-full items-center gap-2 rounded-xl border border-line bg-surface-inset py-1.5 ps-1.5 pe-2 text-xs">
           <Avatar src={entity.image} name={entity.name} size={24} square={entity.sub === "team"} />
-          <span className="h-2 w-2 rounded-full" style={{ background: SERIES_COLORS[index % SERIES_COLORS.length] }} />
-          <span className="text-white">{entity.name}</span>
-          <button type="button" onClick={() => onRemove(entity.id)} aria-label={`Remove ${entity.name}`} className="text-muted hover:text-white"><X size={13} /></button>
+          <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full" style={{ background: SERIES_COLORS[index % SERIES_COLORS.length] }} />
+          <span className="min-w-0 text-foreground wrap-anywhere">{entity.name}</span>
+          <button type="button" onClick={() => onRemove(entity.id)} aria-label={`Remove ${entity.name} from comparison`} className="grid size-6 shrink-0 place-items-center text-muted hover:text-foreground"><X size={13} /></button>
         </span>
       ))}
-      <button type="button" onClick={onClear} className="px-2 text-[11px] font-semibold text-lime">Clear</button>
+      <button type="button" onClick={onClear} className="min-h-6 px-2 text-[11px] font-semibold text-accent">Clear comparison</button>
     </div>
   );
 }
@@ -71,8 +72,8 @@ function Chips({ entities, onRemove, onClear }: { entities: Array<{ id: string; 
 export function ComparePanel({ data, window, playerIds, teamIds, onTogglePlayer, onToggleTeam, onClearPlayers, onClearTeams, onBrowse }: {
   data: LeagueStats;
   window: StatsWindow;
-  playerIds: string[];
-  teamIds: string[];
+  playerIds: Array<string>;
+  teamIds: Array<string>;
   onTogglePlayer: (id: string) => void;
   onToggleTeam: (id: string) => void;
   onClearPlayers: () => void;
@@ -103,12 +104,13 @@ export function ComparePanel({ data, window, playerIds, teamIds, onTogglePlayer,
   });
 
   if (mode === "players") {
-    const rows: Row[] = playerColumns.map((column) => ({ ...column, values: players.map((player) => player.values[column.key] ?? null) }));
+    const rows: Array<Row> = playerColumns.map((column) => ({ ...column, values: players.map((player) => player.values[column.key] ?? null) }));
     const chartColumn: ColumnMeta | undefined = playerColumns.find((column) => column.key === chartKey) ?? playerColumns.find((column) => column.key === data.groups.find((group) => players[0]?.groups.includes(group.key))?.primary) ?? playerColumns[0];
     const loaded = profiles.map((result) => result.data).filter((profile): profile is NonNullable<typeof profile> => Boolean(profile));
+    const failedProfiles = profiles.filter((result) => result.isError && !result.data);
     const sharedProps = loaded[0]?.propMetrics.filter((metric) => loaded.every((profile) => profile.propMetrics.some((other) => other.key === metric.key))) ?? [];
     const trendMetric = sharedProps.find((metric) => metric.key === trendKey) ?? sharedProps[0];
-    const series = trendMetric ? loaded.map((profile) => ({
+    const series = trendMetric && loaded.length === players.length ? loaded.map((profile) => ({
       name: profile.player.name,
       values: [...(profile.propMetrics.find((metric) => metric.key === trendMetric.key)?.values ?? [])].slice(0, 10).reverse(),
     })) : [];
@@ -120,7 +122,7 @@ export function ComparePanel({ data, window, playerIds, teamIds, onTogglePlayer,
           {players.length > 0 && <Chips entities={entities} onRemove={onTogglePlayer} onClear={onClearPlayers} />}
         </div>
         {players.length < 2 ? (
-          <Panel><EmptyState><span>Select at least two players (up to {MAX_COMPARE}) with the compare icon in the <button type="button" onClick={() => onBrowse("players")} className="font-semibold text-lime">Players</button> table or from a player profile.</span></EmptyState></Panel>
+          <Panel><EmptyState><span>Select at least two players (up to {MAX_COMPARE}) with the compare icon in the <button type="button" onClick={() => onBrowse("players")} className="font-semibold text-accent">Players</button> table or from a player profile.</span></EmptyState></Panel>
         ) : (
           <>
             {data.window !== "season" && <p className="text-[11px] text-muted">Values reflect the {data.window === "last10" ? "last 10 games" : "last 30 days"} where available.</p>}
@@ -134,12 +136,15 @@ export function ComparePanel({ data, window, playerIds, teamIds, onTogglePlayer,
                 ) : undefined}>
                   {chartColumn && <CompareBarChart data={players.map((player) => ({ name: player.shortName, value: player.values[chartColumn.key] ?? null }))} format={chartColumn.format} label={chartColumn.label} />}
                 </Panel>
-                <Panel title="Last 10 trend" subtitle="Game-by-game from each player's log" action={sharedProps.length ? (
+                <Panel title="Last 10 trend" subtitle="Game-by-game from each player's log" action={series.length ? (
                   <select aria-label="Trend stat" value={trendMetric?.key ?? ""} onChange={(event) => setTrendKey(event.target.value)} className={inputClass}>
                     {sharedProps.map((metric) => <option key={metric.key} value={metric.key}>{metric.label}</option>)}
                   </select>
                 ) : undefined}>
-                  {profiles.some((result) => result.isLoading) ? <EmptyState>Loading game logs…</EmptyState> : trendMetric ? <CompareTrendChart series={series} format={trendMetric.format} label={trendMetric.label} /> : <EmptyState>These players do not share a prop stat to chart.</EmptyState>}
+                  {failedProfiles.length ? <EmptyState><span>Could not load all game logs. <button type="button" onClick={() => { for (const result of failedProfiles) { void result.refetch(); } }} className="min-h-6 font-semibold text-accent">Retry</button></span></EmptyState>
+                    : profiles.some((result) => result.isLoading) ? <EmptyState><span role="status">Loading game logs…</span></EmptyState>
+                    : trendMetric && series.length ? <CompareTrendChart series={series} format={trendMetric.format} label={trendMetric.label} />
+                    : <EmptyState>These players do not share a prop stat to chart.</EmptyState>}
                 </Panel>
               </div>
             </div>
@@ -149,13 +154,13 @@ export function ComparePanel({ data, window, playerIds, teamIds, onTogglePlayer,
     );
   }
 
-  const teamColumns: Row[] = [
+  const teamColumns: Array<Row> = [
     { key: "winPct", label: "Win percentage", short: "WIN%", format: "rate3", direction: "desc", values: teams.map((team) => team.winPct) },
     ...data.teamColumns.map((column) => ({ ...column, values: teams.map((team) => team.values[column.key] ?? null) })),
     { key: "offRank", label: "Offensive ranking", short: "OFF RK", format: "int", direction: "asc", values: teams.map((team) => team.offRank) },
     { key: "defRank", label: "Defensive ranking", short: "DEF RK", format: "int", direction: "asc", values: teams.map((team) => team.defRank) },
   ];
-  const chartRow = teamColumns.find((row) => row.key === chartKey) ?? teamColumns[1] ?? teamColumns[0]!;
+  const chartRow = teamColumns.find((row) => row.key === chartKey) ?? teamColumns[1] ?? teamColumns[0];
   const entities = teams.map((team) => ({ id: team.id, name: team.name, image: team.logo, sub: "team" }));
   return (
     <div className="space-y-4">
@@ -164,7 +169,7 @@ export function ComparePanel({ data, window, playerIds, teamIds, onTogglePlayer,
         {teams.length > 0 && <Chips entities={entities} onRemove={onToggleTeam} onClear={onClearTeams} />}
       </div>
       {teams.length < 2 ? (
-        <Panel><EmptyState><span>Select at least two teams (up to {MAX_COMPARE}) with the compare icon in the <button type="button" onClick={() => onBrowse("teams")} className="font-semibold text-lime">Teams</button> table or from a team page.</span></EmptyState></Panel>
+        <Panel><EmptyState><span>Select at least two teams (up to {MAX_COMPARE}) with the compare icon in the <button type="button" onClick={() => onBrowse("teams")} className="font-semibold text-accent">Teams</button> table or from a team page.</span></EmptyState></Panel>
       ) : (
         <div className="grid gap-4 xl:grid-cols-2">
           <Panel title="Head to head" subtitle="Records, scoring and advanced metrics" flush>
@@ -178,8 +183,8 @@ export function ComparePanel({ data, window, playerIds, teamIds, onTogglePlayer,
             <CompareBarChart data={teams.map((team, index) => ({ name: team.abbr, value: chartRow.values[index] ?? null }))} format={chartRow.format} label={chartRow.label} />
             <dl className="mt-4 grid gap-2 sm:grid-cols-2">
               {teams.map((team) => (
-                <div key={team.id} className="rounded-xl border border-line bg-[#0e1416] p-3 text-xs">
-                  <dt className="font-semibold text-white">{team.name}</dt>
+                <div key={team.id} className="rounded-xl border border-line bg-surface-inset p-3 text-xs">
+                  <dt className="font-semibold text-foreground">{team.name}</dt>
                   <dd className="mt-1 text-muted">{team.record} · Home {team.home || "—"} · Away {team.away || "—"}{team.streak ? ` · ${team.streak}` : ""}</dd>
                 </div>
               ))}

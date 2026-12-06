@@ -14,7 +14,7 @@ export interface LiveSituation {
   down: number | null; distance: number | null; yardLine: number | null; downDistance: string | null; possessionText: string | null; isRedZone: boolean;
   balls: number | null; strikes: number | null; outs: number | null; onFirst: boolean; onSecond: boolean; onThird: boolean;
   pitcher: SituationPlayer | null; batter: SituationPlayer | null;
-  powerPlay: { teamId: string; strength: string; timeRemaining: string | null } | null; penalties: string[];
+  powerPlay: { teamId: string; strength: string; timeRemaining: string | null } | null; penalties: Array<string>;
 }
 
 export interface DkLine {
@@ -40,13 +40,13 @@ export interface LiveGame {
 }
 
 export interface LiveGamesResponse {
-  league: League; games: LiveGame[]; counts: { live: number; pregame: number; final: number }; fetchedAt: string; oddsUpdatedAt: string | null;
+  league: League; games: Array<LiveGame>; counts: { live: number; pregame: number; final: number }; fetchedAt: string; oddsUpdatedAt: string | null;
   refreshSeconds: number; source: string; stale: boolean;
 }
 
 export interface BoxPlayer { id: string; name: string; shortName: string; position: string; headshot: string | null; starter: boolean; active: boolean; didNotPlay: boolean; display: Record<string, string>; values: Record<string, number | null> }
-export interface BoxGroup { key: string; label: string; labels: string[]; keys: string[]; players: BoxPlayer[]; totals: string[] }
-export interface BoxTeam { teamId: string; groups: BoxGroup[] }
+export interface BoxGroup { key: string; label: string; labels: Array<string>; keys: Array<string>; players: Array<BoxPlayer>; totals: Array<string> }
+export interface BoxTeam { teamId: string; groups: Array<BoxGroup> }
 export interface TeamStatLine { key: string; label: string; home: string; away: string }
 export interface LeaderLine { category: string; label: string; teamId: string; playerId: string; name: string; headshot: string | null; value: string }
 export interface PlayText { id: string; text: string; clock: string | null; period: number | null; scoring: boolean; teamId: string | null; type: string | null }
@@ -55,17 +55,17 @@ export interface BookQuote {
   book: string; name: string; american: number; point: number | null; open: { american: number; point: number | null } | null;
   close: { american: number; point: number | null } | null; moveFromOpen: number | null; updatedAt: string | null;
 }
-export interface MarketSide { selectionId: string; label: string; selection: string; point: number | null; best: { book: string; american: number } | null; fairProbability: number | null; books: BookQuote[] }
-export interface MarketView { key: string; label: string; category: string; sides: MarketSide[] }
+export interface MarketSide { selectionId: string; label: string; selection: string; point: number | null; best: { book: string; american: number } | null; fairProbability: number | null; books: Array<BookQuote> }
+export interface MarketView { key: string; label: string; category: string; sides: Array<MarketSide> }
 export interface BookCoverage { key: string; name: string; kind: string; status: "priced" | "props_only" | "no_prices"; prices: number }
 
 export interface LiveOddsPanelData {
-  oddsGameId: string | null; source: "multi-book" | "espn" | null; updatedAt: string | null; markets: MarketView[]; periodMarkets: MarketView[];
-  props: number; coverage: BookCoverage[]; espn: { current: DkLine | null; open: DkLine | null }; closingCaptured: boolean;
+  oddsGameId: string | null; source: "multi-book" | "espn" | null; updatedAt: string | null; markets: Array<MarketView>; periodMarkets: Array<MarketView>;
+  props: number; coverage: Array<BookCoverage>; espn: { current: DkLine | null; open: DkLine | null }; closingCaptured: boolean;
 }
 
 export interface LiveGameDetail {
-  league: League; game: LiveGame; teamStats: TeamStatLine[]; box: BoxTeam[]; leaders: LeaderLine[]; plays: PlayText[];
+  league: League; game: LiveGame; teamStats: Array<TeamStatLine>; box: Array<BoxTeam>; leaders: Array<LeaderLine>; plays: Array<PlayText>;
   winProbability: Array<{ home: number }>; odds: LiveOddsPanelData; fetchedAt: string; refreshSeconds: number; source: string; stale: boolean;
 }
 
@@ -79,7 +79,7 @@ export interface LivePlayer {
   league: League; gameId: string;
   player: { id: string; name: string; position: string; headshot: string | null; teamId: string; teamAbbr: string; starter: boolean };
   game: { id: string; shortName: string; status: LiveStatus; statusLabel: string; clock: string | null; periodLabel: string | null };
-  progress: number; stats: Array<{ group: string; label: string; display: Record<string, string> }>; props: PlayerPropTrack[]; propsLoaded: boolean; fetchedAt: string;
+  progress: number; stats: Array<{ group: string; label: string; display: Record<string, string> }>; props: Array<PlayerPropTrack>; propsLoaded: boolean; fetchedAt: string;
 }
 
 export const inProgress = (status: LiveStatus) => status === "live" || status === "halftime" || status === "end_period" || status === "delayed";

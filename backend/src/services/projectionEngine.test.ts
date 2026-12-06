@@ -1,4 +1,5 @@
-import { blendProbability, calibrated, calibrateToMarket, coverProbability, disagreement, LEAGUE_PARAMS, normalCdf, overProbability, parseRecord, projectGame, projectProp, teamStrength, type TeamInput } from "./projectionEngine";
+import { blendProbability, calibrated, calibrateToMarket, coverProbability, disagreement, LEAGUE_PARAMS, normalCdf, overProbability, parseRecord, projectGame, projectProp, teamStrength } from "./projectionEngine";
+import type { TeamInput } from "./projectionEngine";
 
 const team = (over: Partial<TeamInput> = {}): TeamInput => ({
   name: "Team", pointsFor: 115, pointsAgainst: 110, gamesPlayed: 20, seasonWinPct: 0.6, last10: { wins: 6, games: 10 }, venueWinPct: 0.6, injuryAdjustment: 0, backToBack: false, ...over,

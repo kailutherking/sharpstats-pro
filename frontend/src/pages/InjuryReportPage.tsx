@@ -1,13 +1,16 @@
+import { useRefreshInterval } from "../lib/autoRefresh";
 import { useEffect, useMemo, useState } from "react";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, Clock3, RefreshCw } from "lucide-react";
 import { api } from "../lib/api";
+import { QueryError } from "../components/QueryError";
 import type { InjuryReport, InjuryRow, InjuryStatus } from "../lib/injuryTypes";
 import type { League } from "../lib/statsTypes";
 import { formatUpdated } from "../lib/statsFormat";
 import { LoadingBlock, Panel, StatTile } from "../components/stats/StatsUi";
 import { Notice } from "../components/odds/OddsUi";
-import { EMPTY_INJURY_FILTERS, InjuryFilters, type InjuryFilterState } from "../components/injuries/InjuryFilters";
+import { EMPTY_INJURY_FILTERS, InjuryFilters } from "../components/injuries/InjuryFilters";
+import type { InjuryFilterState } from "../components/injuries/InjuryFilters";
 import { InjuryTable } from "../components/injuries/InjuryTable";
 import { TeamHealthDashboard } from "../components/injuries/TeamHealthDashboard";
 import { InjuryImpactPanel, LineImpactCard } from "../components/injuries/InjuryImpactPanel";
@@ -26,7 +29,11 @@ function storedLeague(): League {
 
 function TeamFocus({ league, teamId }: { league: League; teamId: string }) {
   const team = useQuery({ queryKey: ["injury-team", league, teamId], queryFn: () => api.injuryTeam(league, teamId) });
-  if (!team.data) return null;
+  if (!team.data) {
+    return <Panel title="Team injury dashboard">
+      {team.isPending ? <LoadingBlock label="Loading team injury dashboard…" /> : <QueryError message="Couldn’t load the team injury dashboard." onRetry={() => void team.refetch()} />}
+    </Panel>;
+  }
   const { team: health, line } = team.data;
   return (
     <Panel title={`${health.teamName} injury dashboard`} subtitle={`Health score ${health.score}/100 · ${health.label}`}>
@@ -55,7 +62,7 @@ export function InjuryReportPage() {
   const report = useQuery({
     queryKey: key,
     queryFn: () => api.injuries({ league }),
-    refetchInterval: 5 * 60_000,
+    refetchInterval: useRefreshInterval(5 * 60_000),
     placeholderData: keepPreviousData,
   });
   const data: InjuryReport | undefined = report.data?.league === league ? report.data : undefined;
@@ -64,10 +71,10 @@ export function InjuryReportPage() {
     setFilters(EMPTY_INJURY_FILTERS);
     try { localStorage.setItem(LEAGUE_KEY, next); } catch { /* optional */ }
   };
-  useEffect(() => { if (!message) return; const timer = setTimeout(() => setMessage(""), 5000); return () => clearTimeout(timer); }, [message]);
+  useEffect(() => { if (!message) { return; } const timer = setTimeout(() => setMessage(""), 5000); return () => clearTimeout(timer); }, [message]);
 
   const rows = useMemo(() => {
-    if (!data) return [];
+    if (!data) { return []; }
     const q = filters.q.trim().toLowerCase();
     const window = { "24h": 86_400_000, "3d": 3 * 86_400_000, "7d": 7 * 86_400_000, all: Infinity }[filters.updated];
     return data.injuries.filter((row) => (!filters.team || row.teamId === filters.team)
@@ -90,23 +97,23 @@ export function InjuryReportPage() {
   }
 
 
-  const count = (statuses: InjuryStatus[]) => statuses.reduce((total, status) => total + (data?.counts[status] ?? 0), 0);
+  const count = (statuses: Array<InjuryStatus>) => statuses.reduce((total, status) => total + (data?.counts[status] ?? 0), 0);
   return (
     <section>
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="mb-2 text-[10px] font-bold tracking-[0.17em] text-lime">RESEARCH</p>
+          <p className="mb-2 text-[10px] font-bold tracking-[0.17em] text-accent">RESEARCH</p>
           <h2 className="font-display text-2xl font-extrabold">Injury report</h2>
           <p className="mt-1.5 text-sm text-muted">Live injury reports with betting impact, team health and odds movement.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <span className="flex items-center gap-1.5 rounded-xl border border-line px-3 py-2.5 text-[11px] text-muted"><Clock3 size={13} className="text-lime" />Last Updated: <span className="text-white">{formatUpdated(data?.fetchedAt)}</span></span>
-          <button type="button" onClick={() => void refresh()} disabled={refreshing} className="flex items-center gap-2 rounded-xl border border-line px-3 py-2.5 text-xs text-muted hover:text-white disabled:opacity-60"><RefreshCw size={14} className={refreshing ? "animate-spin text-lime" : ""} />Refresh</button>
+          <span className="flex items-center gap-1.5 rounded-xl border border-line px-3 py-2.5 text-[11px] text-muted"><Clock3 size={13} className="text-accent" />Last Updated: <span className="text-foreground">{formatUpdated(data?.fetchedAt)}</span></span>
+          <button type="button" onClick={() => { if (!refreshing) { void refresh(); } }} aria-disabled={refreshing} aria-busy={refreshing} className="flex items-center gap-2 rounded-xl border border-line px-3 py-2.5 text-xs text-muted hover:text-foreground disabled:opacity-60"><RefreshCw size={14} aria-hidden="true" className={refreshing ? "motion-safe:animate-spin text-accent" : ""} />{refreshing ? "Refreshing…" : "Refresh"}</button>
         </div>
       </div>
       <InjuryFilters league={league} onLeague={setLeague} value={filters} onChange={setFilters} teams={data?.filters.teams ?? []} positions={data?.filters.positions ?? []} statuses={data?.filters.statuses ?? []} counts={data?.counts ?? {}} />
       {message && <div className="mb-4"><Notice>{message}</Notice></div>}
-      {data?.stale && <div className="mb-4 flex items-center gap-2 rounded-xl border border-amber-900/50 bg-amber-950/20 px-4 py-3 text-xs text-amber-200"><AlertTriangle size={14} />The injury feed did not respond. Showing the report from {formatUpdated(data.fetchedAt)}.</div>}
+      {data?.stale && <div className="mb-4 flex items-center gap-2 rounded-xl border border-warning-border bg-warning-subtle px-4 py-3 text-xs text-warning"><AlertTriangle size={14} />The injury feed did not respond. Showing the report from {formatUpdated(data.fetchedAt)}.</div>}
       {report.isLoading && !data ? <LoadingBlock label="Loading injury reports…" /> : report.error && !data ? (
         <Notice tone="error">{report.error instanceof Error ? report.error.message : "Injury reports are unavailable."} <button type="button" onClick={() => void report.refetch()} className="ml-2 underline">Retry</button></Notice>
       ) : data ? (
@@ -127,7 +134,7 @@ export function InjuryReportPage() {
           <Panel title="Injury report" subtitle={`${rows.length} of ${data.total} listed players · sorted by projected impact · click a player for details`} flush>
             <InjuryTable rows={rows} onPlayer={setProfile} />
           </Panel>
-          <p className="text-[10px] text-[#69757a]">Source: {data.source}. Reports refresh every {data.refreshMinutes} minutes. Impact ratings are estimates from season statistics, not betting advice.</p>
+          <p className="text-[10px] text-muted">Source: {data.source}. Reports refresh every {data.refreshMinutes} minutes. Impact ratings are estimates from season statistics, not betting advice.</p>
         </div>
       ) : null}
       {profile && <PlayerInjuryProfile league={league} row={profile} onClose={() => setProfile(null)} />}

@@ -37,12 +37,12 @@ export interface RewardsSummary {
   lifetimeEarned: number;
   lifetimeRewards: number;
   researchActions: number;
-  activities: RewardActivity[];
-  objectives: Objective[];
+  activities: Array<RewardActivity>;
+  objectives: Array<Objective>;
   session: { done: number; total: number; complete: boolean; bonus: number; actionsToday: number };
   streak: { current: number; best: number; researchedToday: boolean; week: Array<{ date: string; researched: boolean }>; nextMilestone: number | null; nextBonus: number | null };
   progression: { xp: number; level: number; rank: string; current: number; next: number; nextRank: { name: string; level: number } | null };
-  history: RewardEntry[];
+  history: Array<RewardEntry>;
   bankroll: BankrollOverview;
 }
 

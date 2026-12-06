@@ -13,6 +13,6 @@ export function slipLegFor(sport: OddsSport, selection: Selection, price: BookPr
 
 /** The best-priced book for a selection, with its line. */
 export function bestPrice(selection: Selection): BookPrice | null {
-  if (!selection.best) return null;
+  if (!selection.best) { return null; }
   return selection.books.find((price) => price.book === selection.best!.book && price.priced) ?? null;
 }

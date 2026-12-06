@@ -44,6 +44,6 @@ export interface ProviderUsage {
 
 export interface ProviderBoard {
   source: OddsSource;
-  games: OddsGame[];
-  quotes: RawQuote[];
+  games: Array<OddsGame>;
+  quotes: Array<RawQuote>;
 }

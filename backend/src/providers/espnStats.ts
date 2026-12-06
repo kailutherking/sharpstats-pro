@@ -9,7 +9,7 @@
  */
 
 export type League = "nba" | "nfl" | "mlb" | "nhl" | "ncaab";
-export const LEAGUES: League[] = ["nba", "nfl", "mlb", "nhl", "ncaab"];
+export const LEAGUES: Array<League> = ["nba", "nfl", "mlb", "nhl", "ncaab"];
 /** ESPN group 50 is NCAA Division I; without it the college scoreboard only lists ranked teams. */
 export const NCAAB_SCOREBOARD_PARAMS = "groups=50&limit=400";
 
@@ -25,7 +25,7 @@ export const leaguePath = (league: League) => LEAGUE_PATHS[league];
 const SITE_API = (process.env.ESPN_SITE_API_URL ?? "https://site.api.espn.com").replace(/\/+$/, "");
 const WEB_API = (process.env.ESPN_WEB_API_URL ?? "https://site.web.api.espn.com").replace(/\/+$/, "");
 const MLB_STATS_API = (process.env.MLB_STATS_API_URL ?? "https://statsapi.mlb.com").replace(/\/+$/, "");
-const TIMEOUT_MS = Number(process.env.STATS_PROVIDER_TIMEOUT_MS ?? 20000);
+const TIMEOUT_MS = Number(process.env.STATS_PROVIDER_TIMEOUT_MS ?? 20_000);
 
 export class StatsProviderError extends Error {
   constructor(message: string, readonly status?: number) {
@@ -44,18 +44,18 @@ async function fetchJson<T>(url: string): Promise<T> {
   } catch (error) {
     throw new StatsProviderError(`Stats provider unreachable: ${error instanceof Error ? error.message : "network error"}`);
   }
-  if (!response.ok) throw new StatsProviderError(`Stats provider request failed (${response.status})`, response.status);
+  if (!response.ok) { throw new StatsProviderError(`Stats provider request failed (${response.status})`, response.status); }
   return response.json() as Promise<T>;
 }
 
 /** Parses provider stat strings such as "2,246", "-", ".312" and "23:40" (returned as minutes). */
 export function toNumber(value: unknown): number | null {
-  if (typeof value === "number") return Number.isFinite(value) ? value : null;
-  if (typeof value !== "string") return null;
-  const text = value.trim().replace(/,/g, "").replace(/%$/, "");
-  if (!text || text === "-" || text === "--") return null;
+  if (typeof value === "number") { return Number.isFinite(value) ? value : null; }
+  if (typeof value !== "string") { return null; }
+  const text = value.trim().replaceAll(',', "").replace(/%$/, "");
+  if (!text || text === "-" || text === "--") { return null; }
   const clock = /^(\d+):(\d{1,2})$/.exec(text);
-  if (clock) return Number(clock[1]) + Number(clock[2]) / 60;
+  if (clock) { return Number(clock[1]) + Number(clock[2]) / 60; }
   const parsed = Number(text.startsWith("+") ? text.slice(1) : text);
   return Number.isFinite(parsed) ? parsed : null;
 }
@@ -63,7 +63,7 @@ export function toNumber(value: unknown): number | null {
 /** Baseball innings use ".1" and ".2" for thirds of an inning. */
 export function inningsToDecimal(value: unknown): number | null {
   const parsed = toNumber(value);
-  if (parsed === null) return null;
+  if (parsed === null) { return null; }
   const whole = Math.trunc(parsed);
   const outs = Math.round((parsed - whole) * 10);
   return whole + Math.min(outs, 2) / 3;
@@ -90,14 +90,14 @@ export interface ProviderAthlete {
   teamLogo: string | null;
   /** Keyed `${category}.${statName}`, e.g. `offensive.avgPoints`. */
   stats: Record<string, number | null>;
-  tags: string[];
+  tags: Array<string>;
 }
 
 interface ByAthleteResponse {
   pagination?: { count: number };
   requestedSeason?: { year: number; displayName: string; type?: { name?: string } };
   currentSeason?: { year: number; displayName: string; type?: { name?: string } };
-  categories: Array<{ name: string; names: string[] }>;
+  categories: Array<{ name: string; names: Array<string> }>;
   athletes: Array<{
     athlete: {
       id: string; displayName: string; shortName?: string; age?: number;
@@ -120,7 +120,7 @@ export interface AthletePoolQuery {
 }
 
 /** The provider caps pages at 1000 rows. Several sort orders cover every position group. */
-export const ATHLETE_POOL_QUERIES: Record<League, AthletePoolQuery[]> = {
+export const ATHLETE_POOL_QUERIES: Record<League, Array<AthletePoolQuery>> = {
   nba: [
     { params: "isqualified=true&limit=1000", tag: "qualified" },
     { params: "isqualified=false&limit=1000" },
@@ -150,7 +150,7 @@ export const ATHLETE_POOL_QUERIES: Record<League, AthletePoolQuery[]> = {
   ],
 };
 
-export function normalizeAthletes(payload: ByAthleteResponse, tag?: string): ProviderAthlete[] {
+export function normalizeAthletes(payload: ByAthleteResponse, tag?: string): Array<ProviderAthlete> {
   const headers = new Map(payload.categories.map((category) => [category.name, category.names]));
   return payload.athletes.map(({ athlete, categories }) => {
     const stats: Record<string, number | null> = {};
@@ -158,9 +158,9 @@ export function normalizeAthletes(payload: ByAthleteResponse, tag?: string): Pro
       const names = headers.get(category.name) ?? [];
       (category.values ?? []).forEach((value, index) => {
         const name = names[index];
-        if (!name) return;
+        if (!name) { return; }
         const key = `${category.name}.${name}`;
-        if (!(key in stats)) stats[key] = typeof value === "number" && Number.isFinite(value) ? value : null;
+        if (!(key in stats)) { stats[key] = typeof value === "number" && Number.isFinite(value) ? value : null; }
       });
     }
     const team = athlete.teams?.[0];
@@ -197,10 +197,10 @@ async function fetchByAthletePage(league: League, params: string): Promise<ByAth
 async function fetchByAthlete(league: League, params: string, maxPages = 1): Promise<ByAthleteResponse> {
   const first = await fetchByAthletePage(league, params);
   const pages = Math.min(maxPages, first.pagination?.pages ?? 1);
-  if (pages <= 1) return first;
+  if (pages <= 1) { return first; }
   // Later pages are best-effort: a failed page narrows the pool instead of failing the league.
   const rest = await Promise.allSettled(Array.from({ length: pages - 1 }, (_, index) => fetchByAthletePage(league, `${params}&page=${index + 2}`)));
-  for (const page of rest) if (page.status === "fulfilled") first.athletes.push(...page.value.athletes);
+  for (const page of rest) { if (page.status === "fulfilled") { first.athletes.push(...page.value.athletes); } }
   return first;
 }
 
@@ -208,14 +208,14 @@ async function fetchByAthlete(league: League, params: string, maxPages = 1): Pro
  * Loads every player with regular-season statistics. If the league has rolled into a new
  * season that has no games yet, it falls back to the most recent completed season.
  */
-export async function fetchAthletePool(league: League): Promise<{ season: SeasonInfo; athletes: ProviderAthlete[] }> {
+export async function fetchAthletePool(league: League): Promise<{ season: SeasonInfo; athletes: Array<ProviderAthlete> }> {
   const queries = ATHLETE_POOL_QUERIES[league];
   let seasonParam = "";
-  let first = await fetchByAthlete(league, queries[0]!.params, queries[0]!.maxPages);
+  let first = await fetchByAthlete(league, queries[0].params, queries[0].maxPages);
   let season = seasonFrom(first);
   if (!first.athletes.length && season) {
     seasonParam = `&season=${season.year - 1}`;
-    first = await fetchByAthlete(league, `${queries[0]!.params}${seasonParam}`, queries[0]!.maxPages);
+    first = await fetchByAthlete(league, `${queries[0].params}${seasonParam}`, queries[0].maxPages);
     season = seasonFrom(first);
   } else if (season) {
     seasonParam = `&season=${season.year}`;
@@ -224,19 +224,23 @@ export async function fetchAthletePool(league: League): Promise<{ season: Season
   const rest = await Promise.allSettled(queries.slice(1).map((query) => fetchByAthlete(league, `${query.params}${seasonParam}`, query.maxPages)));
   const merged = new Map<string, ProviderAthlete>();
   const payloads = [first, ...rest.map((result, index) => {
-    if (result.status === "fulfilled") return result.value;
-    console.warn(`Stats pool query skipped for ${league}: ${queries[index + 1]!.params}`, result.reason instanceof Error ? result.reason.message : result.reason);
+    if (result.status === "fulfilled") { return result.value; }
+    console.warn("Stats pool query skipped", JSON.stringify({
+      league,
+      query: queries[index + 1].params,
+      error: result.reason instanceof Error ? result.reason.message : String(result.reason),
+    }));
     return null;
   })];
   payloads.forEach((payload, index) => {
-    if (!payload) return;
-    for (const athlete of normalizeAthletes(payload, queries[index]!.tag)) {
+    if (!payload) { return; }
+    for (const athlete of normalizeAthletes(payload, queries[index].tag)) {
       const existing = merged.get(athlete.id);
-      if (existing) existing.tags = [...new Set([...existing.tags, ...athlete.tags])];
-      else merged.set(athlete.id, athlete);
+      if (existing) { existing.tags = [...new Set([...existing.tags, ...athlete.tags])]; }
+      else { merged.set(athlete.id, athlete); }
     }
   });
-  if (!season) throw new StatsProviderError("Stats provider did not report a season");
+  if (!season) { throw new StatsProviderError("Stats provider did not report a season"); }
   return { season, athletes: [...merged.values()] };
 }
 
@@ -256,7 +260,7 @@ interface StandingsNode {
   name?: string;
   abbreviation?: string;
   isConference?: boolean;
-  children?: StandingsNode[];
+  children?: Array<StandingsNode>;
   standings?: {
     entries?: Array<{
       team: { id: string; displayName: string; shortDisplayName?: string; abbreviation: string; logos?: Array<{ href: string }> };
@@ -265,8 +269,8 @@ interface StandingsNode {
   };
 }
 
-export function normalizeStandings(root: StandingsNode): ProviderStanding[] {
-  const rows: ProviderStanding[] = [];
+export function normalizeStandings(root: StandingsNode): Array<ProviderStanding> {
+  const rows: Array<ProviderStanding> = [];
   const walk = (node: StandingsNode, conference: StandingsNode | null) => {
     // College conferences are leaves (no divisions); pro conferences contain division nodes.
     const nextConference = conference ?? (node !== root && (node.children?.length || node.isConference) ? node : null);
@@ -274,7 +278,7 @@ export function normalizeStandings(root: StandingsNode): ProviderStanding[] {
       const stats: ProviderStanding["stats"] = {};
       for (const stat of entry.stats) {
         const key = stat.type ?? stat.name;
-        if (!key || key in stats) continue;
+        if (!key || key in stats) { continue; }
         stats[key] = { value: typeof stat.value === "number" ? stat.value : null, display: stat.displayValue ?? "" };
       }
       rows.push({
@@ -289,13 +293,13 @@ export function normalizeStandings(root: StandingsNode): ProviderStanding[] {
         stats,
       });
     }
-    for (const child of node.children ?? []) walk(child, nextConference);
+    for (const child of node.children ?? []) { walk(child, nextConference); }
   };
   walk(root, null);
   return rows;
 }
 
-export async function fetchStandings(league: League, season: number): Promise<ProviderStanding[]> {
+export async function fetchStandings(league: League, season: number): Promise<Array<ProviderStanding>> {
   const root = await fetchJson<StandingsNode>(
     `${SITE_API}/apis/v2/sports/${LEAGUE_PATHS[league]}/standings?level=3&season=${season}&seasontype=2`,
   );
@@ -308,7 +312,7 @@ export interface ProviderTeamStats {
 }
 
 interface ByTeamResponse {
-  categories: Array<{ name: string; names?: string[] }>;
+  categories: Array<{ name: string; names?: Array<string> }>;
   teams: Array<{
     team: { id: string };
     categories: Array<{ name: string; displayName?: string; values?: Array<number | null> }>;
@@ -325,7 +329,7 @@ export function normalizeTeamStats(payload: ByTeamResponse): Map<string, Provide
       const names = headers.get(category.name) ?? [];
       (category.values ?? []).forEach((value, index) => {
         const key = `${category.name}.${names[index]}`;
-        if (names[index] && !(key in target)) target[key] = typeof value === "number" && Number.isFinite(value) ? value : null;
+        if (names[index] && !(key in target)) { target[key] = typeof value === "number" && Number.isFinite(value) ? value : null; }
       });
     }
     result.set(team.id, entry);
@@ -340,7 +344,7 @@ export async function fetchTeamStats(league: League, season: number): Promise<Ma
   for (let page = 2; page <= pages; page += 1) {
     // The provider reports more pages than it fills (teams without games have no row), so a page may come back without `teams`.
     const next = await fetchJson<Partial<ByTeamResponse>>(url(page)).catch(() => null);
-    if (next?.teams?.length) payload.teams.push(...next.teams);
+    if (next?.teams?.length) { payload.teams.push(...next.teams); }
   }
   return normalizeTeamStats(payload);
 }
@@ -353,7 +357,7 @@ export async function fetchMlbBullpenEra(season: number): Promise<Map<string, nu
   const result = new Map<string, number>();
   for (const split of payload.stats[0]?.splits ?? []) {
     const era = toNumber(split.stat.era);
-    if (era !== null) result.set(split.team.name.toLowerCase(), era);
+    if (era !== null) { result.set(split.team.name.toLowerCase(), era); }
   }
   return result;
 }
@@ -375,19 +379,19 @@ export interface ProviderGame {
 
 export interface ProviderGameLog {
   columns: Array<{ key: string; label: string }>;
-  games: ProviderGame[];
+  games: Array<ProviderGame>;
 }
 
 interface GameLogResponse {
-  names?: string[];
-  labels?: string[];
+  names?: Array<string>;
+  labels?: Array<string>;
   events?: Record<string, {
     id: string; gameDate: string; week?: number; atVs?: string; score?: string; gameResult?: string;
     homeTeamId?: string; awayTeamId?: string;
     team?: { id?: string };
     opponent?: { id?: string; abbreviation?: string; displayName?: string; logo?: string };
   }>;
-  seasonTypes?: Array<{ displayName: string; categories?: Array<{ displayName?: string; events?: Array<{ eventId: string; stats: string[] }> }> }>;
+  seasonTypes?: Array<{ displayName: string; categories?: Array<{ displayName?: string; events?: Array<{ eventId: string; stats: Array<string> }> }> }>;
 }
 
 /** Splits composite provider columns such as `fieldGoalsMade-fieldGoalsAttempted` ("17-33"). */
@@ -395,17 +399,17 @@ export function normalizeGameLog(payload: GameLogResponse): ProviderGameLog {
   const names = payload.names ?? [];
   const labels = payload.labels ?? [];
   const columns = names.map((name, index) => ({ key: name, label: labels[index] ?? name }));
-  const games: ProviderGame[] = [];
+  const games: Array<ProviderGame> = [];
   const seen = new Set<string>();
   for (const seasonType of payload.seasonTypes ?? []) {
     // Pro leagues label the season type ("2025-26 Regular Season"); college labels the category
     // instead ("2026-27 Season" → "Regular Season Stats").
     const regularType = /regular season/i.test(seasonType.displayName);
     for (const category of seasonType.categories ?? []) {
-      if (!regularType && !/regular season/i.test(category.displayName ?? "")) continue;
+      if (!regularType && !/regular season/i.test(category.displayName ?? "")) { continue; }
       for (const row of category.events ?? []) {
         const event = payload.events?.[row.eventId];
-        if (!event || seen.has(row.eventId)) continue;
+        if (!event || seen.has(row.eventId)) { continue; }
         seen.add(row.eventId);
         const values: Record<string, number | null> = {};
         const display: Record<string, string> = {};
@@ -511,23 +515,23 @@ export interface ProviderCareer {
 export async function fetchCareer(league: League, athleteId: string, category?: "batting" | "pitching"): Promise<ProviderCareer | null> {
   const payload = await fetchJson<{
     categories?: Array<{
-      name: string; displayName?: string; names?: string[]; labels?: string[];
-      statistics?: Array<{ teamId?: string; season?: { year: number; displayName: string }; stats: string[] }>;
+      name: string; displayName?: string; names?: Array<string>; labels?: Array<string>;
+      statistics?: Array<{ teamId?: string; season?: { year: number; displayName: string }; stats: Array<string> }>;
     }>;
   }>(`${WEB_API}/apis/common/v3/sports/${LEAGUE_PATHS[league]}/athletes/${encodeURIComponent(athleteId)}/stats${category ? `?category=${category}` : ""}`);
   const primary = (payload.categories ?? []).find((item) => !item.name.startsWith("postseason") && !item.name.startsWith("opponent") && item.names?.length && item.statistics?.length);
-  if (!primary) return null;
+  if (!primary) { return null; }
   const names = primary.names!;
   const bySeason = new Map<number, ProviderCareer["seasons"][number]>();
   for (const row of primary.statistics ?? []) {
-    if (!row.season) continue;
+    if (!row.season) { continue; }
     const values: Record<string, number | null> = {};
     names.forEach((name, index) => {
       const raw = row.stats[index] ?? "";
       const parts = name.split("-");
       const rawParts = raw.split("-");
-      if (parts.length > 1 && rawParts.length === parts.length) parts.forEach((part, partIndex) => { values[part] = toNumber(rawParts[partIndex]); });
-      else values[name] = name === "innings" ? inningsToDecimal(raw) : toNumber(raw);
+      if (parts.length > 1 && rawParts.length === parts.length) { parts.forEach((part, partIndex) => { values[part] = toNumber(rawParts[partIndex]); }); }
+      else { values[name] = name === "innings" ? inningsToDecimal(raw) : toNumber(raw); }
     });
     // Players traded mid-season appear once per team; keep the latest row per season.
     bySeason.set(row.season.year, { year: row.season.year, label: row.season.displayName, teamId: row.teamId ?? "", values });
@@ -551,7 +555,7 @@ export interface ProviderTeamGame {
   result: "W" | "L" | "T";
 }
 
-export async function fetchTeamSchedule(league: League, teamId: string, season: number): Promise<ProviderTeamGame[]> {
+export async function fetchTeamSchedule(league: League, teamId: string, season: number): Promise<Array<ProviderTeamGame>> {
   const payload = await fetchJson<{
     events?: Array<{
       id: string; date: string;
@@ -566,15 +570,15 @@ export async function fetchTeamSchedule(league: League, teamId: string, season: 
     }>;
   }>(`${SITE_API}/apis/site/v2/sports/${LEAGUE_PATHS[league]}/teams/${encodeURIComponent(teamId)}/schedule?season=${season}&seasontype=2`);
   const scoreOf = (score: unknown) => typeof score === "string" ? toNumber(score) : toNumber((score as { value?: number; displayValue?: string } | undefined)?.value ?? (score as { displayValue?: string } | undefined)?.displayValue);
-  const games: ProviderTeamGame[] = [];
+  const games: Array<ProviderTeamGame> = [];
   for (const event of payload.events ?? []) {
     const competition = event.competitions[0];
-    if (!competition?.status?.type?.completed) continue;
+    if (!competition?.status?.type?.completed) { continue; }
     const us = competition.competitors.find((item) => item.team.id === teamId);
     const them = competition.competitors.find((item) => item.team.id !== teamId);
     const pointsFor = scoreOf(us?.score);
     const pointsAgainst = scoreOf(them?.score);
-    if (!us || !them || pointsFor === null || pointsAgainst === null) continue;
+    if (!us || !them || pointsFor === null || pointsAgainst === null) { continue; }
     games.push({
       eventId: event.id,
       date: event.date,
