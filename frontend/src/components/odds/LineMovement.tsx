@@ -51,7 +51,7 @@ export function LineHistoryDrawer({ sport, selection, books, onClose }: { sport:
     const last = new Map<string, number>();
     const rows = times.map((at) => {
       for (const point of points.filter((item) => item.at === at)) {last.set(point.book, Math.round(impliedFromAmerican(point.american) * 1000) / 10);}
-      return { at, label: new Date(at).toLocaleString(undefined, { month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" }), ...Object.fromEntries([...last.entries()]) };
+      return { at, label: new Date(at).toLocaleString(undefined, { month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" }), ...Object.fromEntries(last) };
     });
     const now = new Date().toISOString();
     if (rows.length) {rows.push({ ...rows[rows.length - 1], at: now, label: "Now" });}

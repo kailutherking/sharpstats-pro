@@ -104,7 +104,7 @@ export async function cached<T>(key: string, ttlMs: number, fetcher: () => Promi
 
 /** Removes cached entries whose key starts with the prefix (memory only). */
 export function invalidate(prefix: string): void {
-  for (const key of [...memory.keys()]) {if (key.startsWith(prefix)) { memory.delete(key); }}
+  for (const key of memory.keys()) {if (key.startsWith(prefix)) { memory.delete(key); }}
 }
 
 export function clearStatsCache(): void {
