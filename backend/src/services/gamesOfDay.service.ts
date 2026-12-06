@@ -445,7 +445,7 @@ async function buildLeague(league: League, options: { props: boolean; loadOdds: 
   for (const [teamId, value] of ranks as Map<string, Record<string, number>>) { const rank = value.net ?? value.ap; if (rank) {rankMap.set(teamId, rank);} }
   const context: TeamContext = {
     injuries: injuryMap,
-    backToBack: new Set(played.filter((g) => g.status === "final" || g.status === "live").flatMap((g) => [g.home.id, g.away.id])),
+    backToBack: new Set(played.flatMap((game) => game.status === "final" || game.status === "live" ? [game.home.id, game.away.id] : [])),
     ranks: rankMap,
   };
 
