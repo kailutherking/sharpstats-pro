@@ -1,5 +1,28 @@
 # Release notes
 
+## SharpStats Pro 3.3.1
+
+**Version:** 3.3.1
+**Release date:** 2026-12-06
+
+### Features added
+- None.
+
+### Bug fixes
+- **Clear message when the odds provider blocks the server.** ESPN is refusing every request from the production API (HTTP 403). The odds status and Make A Bet now say so, instead of "No NBA lines right now".
+- **LA Clippers bets grade correctly.** "LA" and "Los Angeles" team names now match between the odds and score providers.
+- **Preview deployments reach the API.** Vercel previews now have `VITE_API_URL`.
+
+### Performance improvements
+- Vendor code (React, Recharts, TanStack Query) is in separate cached chunks. The app chunk is 211 kB instead of 874 kB.
+
+### Breaking changes
+- None.
+
+### Known issues
+- **Production has no live odds, live games, injuries or fresh stats until a data source is reachable.** ESPN blocks the Railway network (403). Set `ODDS_API_KEY` on the Railway API service to restore odds. Live games, injuries and stats come only from ESPN, so they stay unavailable (stats serve stale cache) until ESPN unblocks the server or another licensed provider is added.
+- Railway still has unused variables (`JWT_SECRET`, `JWT_EXPIRES_IN`, `DEMO_EMAIL`, `DEMO_PASSWORD`, `Database`). The app has no login, so nothing reads them.
+
 ## SharpStats Pro 3.3.0
 
 **Version:** 3.3.0

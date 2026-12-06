@@ -6,6 +6,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [3.3.1] - 2026-12-06
+
+### Fixed
+- Production audit: every ESPN request from the Railway API (odds, live games, injuries, stats) has returned HTTP 403 since at least 2026-12-02, while the same requests succeed from other networks. With `ODDS_API_KEY` unset, that left the keyless odds feed with no lines, which production reported as "No NBA lines right now". `/api/odds/status` now adds a note explaining the 403 and pointing to `ODDS_API_KEY`, and Make A Bet says the provider is refusing requests from our servers instead of promising the lines will return on their own.
+- Bet grading: "LA Clippers" and "Los Angeles Clippers" (and any leading "LA") now match, so wagers on games where the odds and score providers spell the team differently get graded.
+- Lint: the grading change failed `eslint(curly)`; fixed.
+
+### Changed
+- Frontend build splits React, Recharts and TanStack Query into their own long-lived chunks. The app chunk drops from 874 kB to 211 kB and the Vite size warning is gone; later deploys only invalidate the app chunk.
+
+### Infrastructure
+- Vercel: `VITE_API_URL` was set for Production only, so every preview deployment called `http://<preview-host>:4000/api` and failed. Added it for Preview (same public Railway host). The backend's CORS already allows this project's preview URLs.
+
 ## [3.3.0] - 2026-12-06
 
 ### Fixed
