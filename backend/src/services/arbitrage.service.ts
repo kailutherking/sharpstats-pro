@@ -64,7 +64,7 @@ export async function syncArbitrage(sport: OddsSport, opportunities: Array<Arbit
 }
 
 export function arbitrageAges(sport: OddsSport): Map<string, { firstSeen: string; peak: number }> {
-  return active.get(sport) ?? new Map();
+  return active.get(sport) ?? new Map<string, { firstSeen: string; peak: number }>();
 }
 
 export interface ClosedArbitrage {
