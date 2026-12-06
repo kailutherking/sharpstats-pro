@@ -1,5 +1,5 @@
-import { postVisibleTo } from "./postVisibility";
 import { pool } from "../../db/pool";
+import { linkedPostVisibleTo } from "./postVisibility";
 import type { League } from "../../providers/espnStats";
 import { cached } from "../statsCache";
 import type { PostView } from "./pick.service";
@@ -80,10 +80,7 @@ export async function getFeed(viewerId: number, options: { scope: "following" | 
        WHERE e.created_at > NOW() - INTERVAL '7 days'
          AND (e.actor_user_id IS NULL OR (COALESCE(p.is_public, FALSE) OR e.actor_user_id=$1))
          AND e.type = ANY($2::text[])
-         AND (e.type <> 'big_win' OR EXISTS (
-           SELECT 1 FROM posts p JOIN user_profiles pr ON pr.user_id = p.user_id
-           WHERE p.id = (e.ref->>'postId')::bigint AND p.user_id = e.actor_user_id AND ${postVisibleTo("$1")}
-         ))
+         AND (e.type <> 'big_win' OR ${linkedPostVisibleTo("$1", "e.ref", "e.actor_user_id")})
          AND (e.league IS NULL OR e.league = ANY($3::text[]))
          AND (
            e.type IN ('market')

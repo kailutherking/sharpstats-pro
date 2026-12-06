@@ -1,5 +1,5 @@
-import { postVisibleTo } from "./postVisibility";
 import { pool } from "../../db/pool";
+import { linkedPostVisibleTo } from "./postVisibility";
 import { publishToUser } from "./realtime.service";
 
 export const NOTIFICATION_TYPES = [
@@ -46,10 +46,7 @@ export async function notify(drafts: Array<NotificationDraft>): Promise<Array<No
       `INSERT INTO notifications(user_id, type, title, body, link, dedupe_key)
        SELECT incoming.* FROM unnest($1::int[], $2::text[], $3::text[], $4::text[], $5::jsonb[], $6::text[])
          AS incoming(user_id, type, title, body, link, dedupe_key)
-       WHERE incoming.type <> 'following_pick' OR EXISTS (
-         SELECT 1 FROM posts p JOIN user_profiles pr ON pr.user_id = p.user_id
-         WHERE p.id = (incoming.link->>'postId')::bigint AND ${postVisibleTo("incoming.user_id")}
-       )
+       WHERE incoming.type <> 'following_pick' OR ${linkedPostVisibleTo("incoming.user_id", "incoming.link")}
        ON CONFLICT (user_id, dedupe_key) WHERE dedupe_key IS NOT NULL DO NOTHING
        RETURNING id, user_id, type, title, body, link, read_at, created_at`,
       [allowed.map((d) => d.userId), allowed.map((d) => d.type), allowed.map((d) => d.title.slice(0, 200)), allowed.map((d) => (d.body ?? "").slice(0, 600)),
@@ -68,10 +65,7 @@ function fromRow(row: { id: string; type: NotificationType; title: string; body:
   return { id: Number(row.id), type: row.type, title: row.title, body: row.body, link: row.link ?? {}, readAt: row.read_at?.toISOString() ?? null, createdAt: row.created_at.toISOString() };
 }
 
-const VISIBLE_NOTIFICATIONS = `user_id=$1 AND (type <> 'following_pick' OR EXISTS (
-  SELECT 1 FROM posts p JOIN user_profiles pr ON pr.user_id = p.user_id
-  WHERE p.id = (n.link->>'postId')::bigint AND ${postVisibleTo("$1")}
-))`;
+const VISIBLE_NOTIFICATIONS = `n.user_id=$1 AND (n.type <> 'following_pick' OR ${linkedPostVisibleTo("$1", "n.link")})`;
 
 export async function listNotifications(userId: number, options: { limit: number; unreadOnly?: boolean }) {
   const [rows, unread] = await Promise.all([

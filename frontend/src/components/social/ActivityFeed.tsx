@@ -1,14 +1,15 @@
 import { useRefreshInterval } from "../../lib/autoRefresh";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import type { FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Activity, HeartPulse, Newspaper, Trophy, TrendingUp } from "lucide-react";
 import { api } from "../../lib/api";
-import type { FeedEventView, FeedFilter, FeedItem, NewsItem, PostView, Visibility } from "../../lib/socialTypes";
+import type { FeedEventView, FeedFilter, FeedItem, NewsItem, PostView } from "../../lib/socialTypes";
 import { EmptyState, inputClass, LoadingBlock, Segmented } from "../stats/StatsUi";
 import { QueryError } from "../QueryError";
 import { useNavStore } from "../../lib/navStore";
 import { PickCard } from "./PickCard";
+import { AudienceSelect, AudienceStatus, publishLabel, usePostComposer } from "./PostAudience";
 import { ago, UserChip } from "./socialUi";
 
 const FILTERS: Array<{ value: FeedFilter; label: string }> = [
@@ -60,47 +61,58 @@ export function FeedItemView({ item, onProfile, onTail }: { item: FeedItem; onPr
   return <NewsCard news={item.news} />;
 }
 
-/** Home feed: picks from people you follow (or everyone), big wins, injury news, line moves and headlines. */
-export function ActivityFeed({ compact = false, onProfile, onTail, onMore }: { compact?: boolean; onProfile?: (handle: string) => void; onTail?: (post: PostView) => void; onMore?: () => void }) {
+function NewPost() {
   const queryClient = useQueryClient();
   const go = useNavStore((state) => state.go);
-  const [scope, setScope] = useState<"following" | "all">("all");
-  const [filter, setFilter] = useState<FeedFilter>("all");
-  const composer = useRef<HTMLTextAreaElement>(null);
-  const [draft, setDraft] = useState("");
-  const [visibility, setVisibility] = useState<Visibility>("public");
-  const [error, setError] = useState("");
-  const [postingAudience, setPostingAudience] = useState<Visibility | null>(null);
-  const posting = postingAudience !== null;
   const [posted, setPosted] = useState("");
-  const profile = useQuery({ queryKey: ["social-me"], queryFn: api.socialMe, enabled: !compact });
+  const profile = useQuery({ queryKey: ["social-me"], queryFn: api.socialMe });
   const profilePublic = profile.data?.isPublic;
-  const privateOnly = profilePublic !== true;
-  const audience = postingAudience ?? (privateOnly ? "private" : visibility);
-  const feed = useQuery({ queryKey: ["feed", scope, filter], queryFn: () => api.feed(scope, filter), refetchInterval: useRefreshInterval(60_000) });
-  const items = feed.data?.items ?? [];
-  async function post(event: FormEvent) {
+  const composer = usePostComposer(profilePublic);
+  const { audience, busy, draft } = composer;
+  const hasText = draft.trim().length > 0;
+  function post(event: FormEvent) {
     event.preventDefault();
-    if (!draft.trim() || posting) { return; }
-    setError("");
-    setVisibility(audience);
-    setPostingAudience(audience);
-    setPosted("");
-    try {
-      const { post: result } = await api.createPost(draft.trim(), audience);
-      setDraft((current) => current === draft ? "" : current);
+    if (!hasText) { return; }
+    void composer.submit(async ({ body, audience }) => {
+      setPosted("");
+      const { post: result } = await api.createPost(body, audience);
+      composer.clearSubmittedDraft();
       setPosted(result.visibility === "private" ? "Post saved. Only you can see it." : "Post published.");
       await queryClient.invalidateQueries({ queryKey: ["feed"] });
-    } catch (error_) {
-      setError(error_ instanceof Error ? error_.message : "Couldn’t publish your post. Try again.");
-    } finally { setPostingAudience(null); }
+    }, "Couldn’t publish your post. Try again.");
   }
-  const unavailable = feed.isError && !feed.data;
-  const retry = <QueryError message="Couldn’t load community activity." onRetry={() => void feed.refetch()} />;
+
+  return <form onSubmit={post} className="rounded-2xl border border-line bg-panel p-3">
+    <label className="block text-xs font-semibold">New post
+      <textarea ref={composer.input} value={draft} onChange={(event) => composer.editDraft(event.target.value)}
+        maxLength={500} rows={2} className={`${inputClass} mt-2 w-full resize-none`} />
+    </label>
+    <p className="mt-1 text-xs text-muted">To share a pending bet as a pick, open <button type="button" onClick={() => go("Make A Bet")} className="font-semibold text-accent underline">Make A Bet</button>.</p>
+    <div className="mt-2 flex items-center justify-between gap-2">
+      <AudienceSelect kind="post" value={audience} onChange={composer.selectAudience} disabled={composer.audienceLocked} className={inputClass} />
+      <button type="submit" aria-busy={busy} aria-disabled={busy || !hasText} className="rounded-lg bg-accent-solid px-4 py-2 text-xs font-bold text-on-accent aria-disabled:opacity-50">{publishLabel("post", audience, busy)}</button>
+    </div>
+    <AudienceStatus kind="post" profilePublic={profilePublic} audience={audience} checking={profile.isFetching}
+      onRetry={() => { composer.input.current?.focus(); void profile.refetch(); }} />
+    <div role="status">{posted && <p className="mt-1 text-xs text-muted">{posted}</p>}</div>
+    {composer.error && <p role="alert" className="mt-1 text-xs text-danger">{composer.error}</p>}
+  </form>;
+}
+
+/** Home feed: picks from people you follow (or everyone), big wins, injury news, line moves and headlines. */
+export function ActivityFeed({ compact = false, onProfile, onTail, onMore }: { compact?: boolean; onProfile?: (handle: string) => void; onTail?: (post: PostView) => void; onMore?: () => void }) {
+  const [scope, setScope] = useState<"following" | "all">("all");
+  const [filter, setFilter] = useState<FeedFilter>("all");
+  const feed = useQuery({ queryKey: ["feed", scope, filter], queryFn: () => api.feed(scope, filter), refetchInterval: useRefreshInterval(60_000) });
+  const items = feed.data?.items ?? [];
+  const visibleItems = compact ? items.slice(0, 5) : items;
+  const activity = feed.isLoading ? <LoadingBlock label={compact ? "Loading activity…" : "Loading feed…"} />
+    : feed.isError && !feed.data ? <QueryError message="Couldn’t load community activity." onRetry={() => void feed.refetch()} />
+    : visibleItems.length ? visibleItems.map((item) => <FeedItemView key={`${item.kind}-${item.kind === "post" ? item.post.id : item.kind === "event" ? item.event.id : item.news.id}`} item={item} onProfile={onProfile} onTail={onTail} />) : null;
   if (compact) {
     return (
       <div className="space-y-2.5">
-        {feed.isLoading ? <LoadingBlock label="Loading activity…" /> : unavailable ? retry : items.length ? items.slice(0, 5).map((item) => <FeedItemView key={`${item.kind}-${item.kind === "post" ? item.post.id : item.kind === "event" ? item.event.id : item.news.id}`} item={item} onProfile={onProfile} onTail={onTail} />) : <EmptyState>No activity yet. Open the community feed to write a post.</EmptyState>}
+        {activity ?? <EmptyState>No activity yet. Open the community feed to write a post.</EmptyState>}
         {onMore && <button type="button" onClick={onMore} className="w-full rounded-lg border border-line py-2.5 text-xs font-semibold text-accent hover:bg-surface-hover">Open community feed</button>}
       </div>
     );
@@ -111,28 +123,8 @@ export function ActivityFeed({ compact = false, onProfile, onTail, onMore }: { c
         <Segmented label="Feed scope" value={scope} onChange={setScope} options={[{ value: "all", label: "Everyone" }, { value: "following", label: "Following" }]} />
         <div className="flex flex-wrap gap-1">{FILTERS.map((item) => <button key={item.value} type="button" onClick={() => setFilter(item.value)} aria-pressed={filter === item.value} className={`rounded-lg border px-2.5 py-1.5 text-xs ${filter === item.value ? "border-selection-edge bg-accent-subtle text-accent" : "border-line text-muted hover:text-foreground"}`}>{item.label}</button>)}</div>
       </div>
-      <form onSubmit={(event) => void post(event)} className="rounded-2xl border border-line bg-panel p-3">
-        <label className="block text-xs font-semibold">New post
-          <textarea ref={composer} value={draft} onChange={(event) => {
-            if (privateOnly) { setVisibility("private"); }
-            setDraft(event.target.value);
-          }} maxLength={500} rows={2} className={`${inputClass} mt-2 w-full resize-none`} />
-        </label>
-        <p className="mt-1 text-xs text-muted">To share a pending bet as a pick, open <button type="button" onClick={() => go("Make A Bet")} className="font-semibold text-accent underline">Make A Bet</button>.</p>
-        <div className="mt-2 flex items-center justify-between gap-2">
-          <select aria-label="Visibility" disabled={privateOnly || posting} value={audience} onChange={(event) => setVisibility(event.target.value as Visibility)} className={inputClass}><option value="public">Public</option><option value="followers">Followers</option><option value="private">Only me</option></select>
-          <button type="submit" aria-busy={posting} aria-disabled={posting || !draft.trim()} className="rounded-lg bg-accent-solid px-4 py-2 text-xs font-bold text-on-accent aria-disabled:opacity-50">{audience === "private" ? (posting ? "Saving…" : "Save privately") : posting ? "Posting…" : "Publish post"}</button>
-        </div>
-        <div role="status">
-          {profilePublic === false && audience === "private" && <p className="mt-2 text-xs text-muted">Your profile is private. Only you can see posts you publish.</p>}
-          {profilePublic === undefined && <p className="mt-2 text-xs text-muted">{profile.isFetching ? "Checking profile visibility. You can save this post for yourself." : "Couldn’t load profile visibility. You can save this post for yourself."}</p>}
-        </div>
-        {profilePublic === undefined && !profile.isFetching && <button type="button" onClick={() => { composer.current?.focus(); void profile.refetch(); }} className="mt-1 rounded-sm text-xs font-semibold text-accent underline">Retry profile check</button>}
-        <div role="status">{posted && <p className="mt-1 text-xs text-muted">{posted}</p>}</div>
-        {error && <p role="alert" className="mt-1 text-xs text-danger">{error}</p>}
-      </form>
-      {feed.isLoading ? <LoadingBlock label="Loading feed…" /> : unavailable ? retry : items.length ? items.map((item) => <FeedItemView key={`${item.kind}-${item.kind === "post" ? item.post.id : item.kind === "event" ? item.event.id : item.news.id}`} item={item} onProfile={onProfile} onTail={onTail} />)
-        : <div className="rounded-2xl border border-line bg-panel"><EmptyState>{filter !== "all"
+      <NewPost />
+      {activity ?? <div className="rounded-2xl border border-line bg-panel"><EmptyState>{filter !== "all"
           ? <span>No activity in {FILTERS.find((item) => item.value === filter)?.label}. <button type="button" onClick={() => setFilter("all")} className="font-semibold text-accent underline">Show all activity</button></span>
           : scope === "following" ? "Follow bettors, teams and players to fill this feed." : "No community activity yet. Write a post to start the conversation."}</EmptyState></div>}
     </div>
