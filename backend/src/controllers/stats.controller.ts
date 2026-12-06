@@ -8,8 +8,8 @@ import type { ProfileRequest } from "../types";
 import { getLeagueStats, getPlayerProfile, getTeamProfile, listFavorites, NotFoundError, setFavorite, STATS_WINDOWS } from '../services/stats.service';
 import type { StatsWindow } from '../services/stats.service';
 
-const leagueSchema = z.enum(LEAGUES as [League, ...Array<League>]);
-const windowSchema = z.enum(STATS_WINDOWS as [StatsWindow, ...Array<StatsWindow>]).default("season");
+const leagueSchema = z.enum(LEAGUES);
+const windowSchema = z.enum(STATS_WINDOWS).default("season");
 const idSchema = z.string().regex(/^\d{1,12}$/, "Invalid ID");
 const favoriteSchema = z.object({
   league: leagueSchema,

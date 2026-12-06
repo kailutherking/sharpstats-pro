@@ -7,7 +7,6 @@ import { StatsProviderError } from "../providers/espnStats";
 import { listLiveGames } from "../services/liveGame.service";
 import { getConferenceStandings, getFutures, getNcaaPlayers, getNcaaStats, getNcaaTeams, getRankings } from "../services/ncaa.service";
 import { STATS_WINDOWS } from '../services/stats.service';
-import type { StatsWindow } from '../services/stats.service';
 import type { ProfileRequest } from "../types";
 
 /** NCAA Division I men's basketball. Team and player profiles use /api/stats/{team,player}/:id?league=ncaab. */
@@ -15,7 +14,7 @@ const router = Router();
 router.use(asyncHandler(requireProfile));
 
 const text = (max: number) => z.string().trim().min(1).max(max).optional();
-const windowSchema = z.enum(STATS_WINDOWS as [StatsWindow, ...Array<StatsWindow>]).default("season");
+const windowSchema = z.enum(STATS_WINDOWS).default("season");
 const flag = z.enum(["true", "false"]).optional().transform((value) => value === "true");
 
 function fail(error: unknown, res: Response, next: NextFunction) {

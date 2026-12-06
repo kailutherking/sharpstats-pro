@@ -5,7 +5,6 @@ import rateLimit from "express-rate-limit";
 import { z } from "zod";
 import { profileUser, requireProfile } from "../middleware/profile";
 import { ODDS_SPORTS } from '../services/oddsCatalog';
-import type { OddsSport } from '../services/oddsCatalog';
 import {
   gradeOpenWagers, listOpenWagers, listWagerHistory, MAX_SLIP_WAGERS, placeSlip, quoteSlip, settleWagerManually, simAnalytics, SlipError, voidWager,
 } from "../services/simBetting.service";
@@ -21,7 +20,7 @@ const stake = z.coerce.number().finite().gt(0).max(1_000_000).optional();
 const legSchema = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("market"),
-    sport: z.enum(ODDS_SPORTS as [OddsSport, ...Array<OddsSport>]),
+    sport: z.enum(ODDS_SPORTS),
     gameId: z.string().trim().min(1).max(100),
     selectionId: z.string().trim().min(3).max(600),
     book: z.string().trim().regex(/^[a-z0-9_]{2,40}$/),
@@ -93,7 +92,7 @@ simRouter.get("/bets", asyncHandler(async (req: ProfileRequest, res, next) => {
   try {
     const query = z.object({
       status: z.enum(["open", "settled", "won", "lost", "push", "void"]).optional(),
-      sport: z.enum(ODDS_SPORTS as [OddsSport, ...Array<OddsSport>]).optional(),
+      sport: z.enum(ODDS_SPORTS).optional(),
       limit: z.coerce.number().int().min(1).max(500).default(100),
     }).parse(req.query);
     res.json(await listWagerHistory(profileUser(req).id, query));

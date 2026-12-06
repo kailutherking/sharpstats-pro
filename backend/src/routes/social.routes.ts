@@ -7,7 +7,6 @@ import { pool } from "../db/pool";
 import { profileUser, requireProfile } from "../middleware/profile";
 import type { ProfileRequest } from "../types";
 import { LEAGUES } from '../providers/espnStats';
-import type { League } from '../providers/espnStats';
 import { NotFoundError } from "../services/stats.service";
 import { follow, followList, getMe, getProfile, HandleTakenError, searchProfiles, updateProfile } from "../services/social/profile.service";
 import { addComment, AlreadySharedError, createPost, deleteComment, deletePost, getPost, listComments, listPosts, react, REACTIONS, sharePick } from "../services/social/pick.service";
@@ -45,7 +44,7 @@ router.put("/me", writeLimit, wrap(async (req, res) => {
     handle: handleSchema.optional(),
     bio: z.string().trim().max(280).optional(),
     avatarUrl: z.string().url().max(500).startsWith("https://").nullable().optional(),
-    favoriteSports: z.array(z.enum(LEAGUES as [League, ...Array<League>])).max(LEAGUES.length).optional(),
+    favoriteSports: z.array(z.enum(LEAGUES)).max(LEAGUES.length).optional(),
     isPublic: z.boolean().optional(),
     onboardingDismissed: z.boolean().optional(),
   }).parse(req.body);
@@ -71,7 +70,7 @@ router.get("/feed", wrap(async (req, res) => {
   const query = z.object({
     scope: z.enum(["following", "all"]).default("all"),
     filter: z.enum(["all", "picks", "wins", "news", "injuries", "market"]).default("all"),
-    league: z.enum(LEAGUES as [League, ...Array<League>]).optional(),
+    league: z.enum(LEAGUES).optional(),
   }).parse(req.query);
   res.json({ items: await getFeed(profileUser(req).id, query) });
 }));

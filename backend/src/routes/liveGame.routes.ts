@@ -5,7 +5,6 @@ import { profileUser, requireProfile } from "../middleware/profile";
 import { liveGame, liveGames, livePlayer } from "../controllers/liveGame.controller";
 import { z, ZodError } from "zod";
 import { LEAGUES } from '../providers/espnStats';
-import type { League } from '../providers/espnStats';
 import type { ProfileRequest } from "../types";
 import { deleteChat, EmptyMessageError, gameChat, LIVE_REACTIONS, postChat, reactLive } from "../services/social/liveChat.service";
 import { myLiveBets } from "../services/social/liveBetTracker.service";
@@ -26,7 +25,7 @@ const refreshLimit = rateLimit({
 router.get("/", refreshLimit, asyncHandler(liveGames));
 router.get("/player/:id", asyncHandler(livePlayer));
 
-const leagueSchema = z.enum(LEAGUES as [League, ...Array<League>]);
+const leagueSchema = z.enum(LEAGUES);
 const eventId = z.string().regex(/^\d{1,14}$/);
 const chatLimit = rateLimit({ windowMs: 60 * 1000, limit: 10, standardHeaders: true, legacyHeaders: false, keyGenerator: (req) => String((req as ProfileRequest).user?.id ?? req.ip), message: { error: "You're chatting fast. Wait a few seconds." } });
 const reactLimit = rateLimit({ windowMs: 60 * 1000, limit: 40, standardHeaders: true, legacyHeaders: false, keyGenerator: (req) => String((req as ProfileRequest).user?.id ?? req.ip), message: { error: "Too many reactions. Try again in a moment." } });

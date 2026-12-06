@@ -5,7 +5,6 @@ import { pool } from "../db/pool";
 import type { ProfileRequest } from "../types";
 import { OddsProviderError } from "../providers/theOddsApi";
 import { ODDS_SPORTS } from '../services/oddsCatalog';
-import type { OddsSport } from '../services/oddsCatalog';
 import { ALERT_TYPES, createRule, deleteRule, listAlerts, updateRule } from "../services/oddsAlerts.service";
 import { openStream } from "../services/oddsStream";
 import {
@@ -13,7 +12,7 @@ import {
   listOddsFavorites, markDemand, providerStatus, search, setOddsFavorite, sizing,
 } from "../services/odds.service";
 
-const sport = z.enum(ODDS_SPORTS as [OddsSport, ...Array<OddsSport>]).default("nba");
+const sport = z.enum(ODDS_SPORTS).default("nba");
 const flag = z.enum(["true", "false"]).optional().transform((value) => value === undefined ? undefined : value === "true");
 const key = z.string().regex(/^[a-z0-9_]{2,60}$/);
 const gameId = z.string().regex(/^[A-Za-z0-9_-]{3,100}$/);
@@ -36,7 +35,7 @@ const propsQuery = z.object({
 });
 const gameQuery = z.object({ sport, props: flag, refresh: flag });
 const alertsQuery = z.object({
-  sport: z.enum(ODDS_SPORTS as [OddsSport, ...Array<OddsSport>]).optional(),
+  sport: z.enum(ODDS_SPORTS).optional(),
   types: z.string().optional().transform((value) => value ? value.split(",").filter((item): item is typeof ALERT_TYPES[number] => (ALERT_TYPES as ReadonlyArray<string>).includes(item)) : undefined),
   hours: z.coerce.number().int().min(1).max(168).default(24),
   limit: z.coerce.number().int().min(1).max(200).default(100),
@@ -45,7 +44,7 @@ const alertsQuery = z.object({
 const ruleBody = z.object({
   name: z.string().trim().min(1).max(60),
   type: z.enum(ALERT_TYPES),
-  sport: z.enum(ODDS_SPORTS as [OddsSport, ...Array<OddsSport>]).nullable().default(null),
+  sport: z.enum(ODDS_SPORTS).nullable().default(null),
   market: key.nullable().default(null),
   book: key.nullable().default(null),
   query: z.string().trim().max(60).nullable().default(null).transform((value) => value || null),
@@ -55,7 +54,7 @@ const favoriteBody = z.object({
   kind: z.enum(["market", "prop", "game"]),
   itemKey: z.string().min(1).max(400),
   label: z.string().trim().min(1).max(160),
-  sport: z.enum(ODDS_SPORTS as [OddsSport, ...Array<OddsSport>]),
+  sport: z.enum(ODDS_SPORTS),
   favorite: z.boolean(),
 });
 
