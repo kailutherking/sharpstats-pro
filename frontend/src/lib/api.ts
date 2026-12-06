@@ -21,7 +21,8 @@ import type { BankrollHistory, BankrollOverview, ConferenceStanding, GradeResult
 import type { InjuryImpactList, InjuryQuery, InjuryReport, PlayerInjuryProfile, TeamInjuries } from "./injuryTypes";
 import type { Achievements, AppNotification, BookRow, ChatMessage, CommentView, FeedFilter, FeedItem, GameChat, LeaderboardData, LeaderMetric, LeaderPeriod, LiveBet, LiveReaction, MyProfile, NotificationType, PostView, ProfileSummary, PublicProfile, Reaction, Visibility } from "./socialTypes";
 
-const API_URL = resolveApiUrl(import.meta.env.VITE_API_URL, window.location.hostname);
+const configuredApiUrl: unknown = import.meta.env.VITE_API_URL;
+const API_URL = resolveApiUrl(typeof configuredApiUrl === "string" ? configuredApiUrl : undefined, window.location.hostname);
 
 console.log("API URL:", API_URL);
 

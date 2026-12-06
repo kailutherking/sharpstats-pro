@@ -308,7 +308,7 @@ export async function liveOddsPanel(league: League, game: ProviderLiveGame, pick
   const names = new Map(books.map((book) => [book.key, book.name]));
   const started = game.status !== "pregame";
   const lineSelections = selections.filter((selection) => selection.category !== "prop");
-  const closing = started && oddsGame ? await closingPrices(lineSelections.filter((selection) => selection.category === "game").map((selection) => selection.id), oddsGame.commenceTime) : new Map();
+  const closing = started && oddsGame ? await closingPrices(lineSelections.filter((selection) => selection.category === "game").map((selection) => selection.id), oddsGame.commenceTime) : new Map<string, { american: number; point: number | null }>();
   const counts = new Map<string, { lines: number; props: number }>();
   for (const selection of selections) {
     for (const price of selection.books.filter((item) => item.priced)) {
