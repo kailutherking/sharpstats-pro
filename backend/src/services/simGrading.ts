@@ -28,7 +28,7 @@ export interface FinalScore {
 
 export interface LegGrade { status: Exclude<LegStatus, "open">; value: number | null; note: string }
 
-export const normalizeName = (value: string) => value.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]/g, "");
+export const normalizeName = (value: string) => value.toLowerCase().normalize("NFD").replaceAll(/[̀-ͯ]/g, "").replaceAll(/[^a-z0-9]/g, "");
 /** Player names differ in suffixes between books and box scores ("Jr.", "III"). */
 export const normalizePlayer = (value: string) => normalizeName(value.replace(/\b(jr|sr|ii|iii|iv|v)\.?$/i, ""));
 
@@ -39,7 +39,7 @@ const TEAM_NOISE = new Set(["university", "univ", "the", "of"]);
  * while a leading "St." stays a saint ("St. John's", "Saint Mary's").
  */
 export function teamTokens(name: string): Array<string> {
-  const words = name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\(.*?\)/g, " ").replace(/&/g, " and ").replace(/['’.]/g, "")
+  const words = name.toLowerCase().normalize("NFD").replaceAll(/[\u0300-\u036f]/g, "").replaceAll(/\(.*?\)/g, " ").replaceAll('&', " and ").replaceAll(/['’.]/g, "")
     .split(/[^a-z0-9]+/).filter(Boolean);
   return words.map((word, index) => word === "saint" ? "st" : word === "st" && index > 0 ? "state" : word).filter((word) => !TEAM_NOISE.has(word));
 }

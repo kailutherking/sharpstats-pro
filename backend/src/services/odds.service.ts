@@ -42,7 +42,7 @@ export type ProviderSetting = "auto" | "theoddsapi" | "espn";
 
 /** ODDS_PROVIDER: "theoddsapi" (primary, needs ODDS_API_KEY), "espn" (keyless DraftKings only) or "auto". */
 export function providerSetting(raw = process.env.ODDS_PROVIDER): ProviderSetting {
-  const value = (raw ?? "").trim().toLowerCase().replace(/[\s_-]/g, "");
+  const value = (raw ?? "").trim().toLowerCase().replaceAll(/[\s_-]/g, "");
   if (value === "espn") {return "espn";}
   if (value === "theoddsapi" || value === "oddsapi") {return "theoddsapi";}
   return "auto";

@@ -237,7 +237,7 @@ function modal(values: Array<number | null>): number | null {
 }
 
 function fallbackDef(market: string): MarketDef {
-  return { key: market, label: market.replace(/_/g, " "), short: market.toUpperCase(), category: market.startsWith("player_") || market.startsWith("batter_") || market.startsWith("pitcher_") ? "prop" : "game", type: "prop_ou", period: "game" };
+  return { key: market, label: market.replaceAll('_', " "), short: market.toUpperCase(), category: market.startsWith("player_") || market.startsWith("batter_") || market.startsWith("pitcher_") ? "prop" : "game", type: "prop_ou", period: "game" };
 }
 
 /**

@@ -427,7 +427,7 @@ async function buildLeague(league: League, options: { props: boolean; loadOdds: 
   const slate = slateGames(snapshot.games, now.getTime());
   if (!slate.games.length) {return { ...base, status: "no_games", message: NO_PICKS_MESSAGE, slateDate: null, gamesEvaluated: 0, oddsSource: snapshot.source, oddsUpdatedAt: snapshot.fetchedAt };}
 
-  const yesterday = rewardDay(new Date(Date.parse(`${slate.date}T12:00:00Z`) - 86_400_000)).replace(/-/g, "");
+  const yesterday = rewardDay(new Date(Date.parse(`${slate.date}T12:00:00Z`) - 86_400_000)).replaceAll('-', "");
   const [stats, injuries, played, ranks] = await Promise.all([
     getLeagueStats(league),
     getInjuryReport(league, {}).catch(() => null),

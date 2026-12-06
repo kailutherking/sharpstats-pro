@@ -51,7 +51,7 @@ const CORE_BOOKS: Array<BookDef> = [
 function referenceBooks(): Array<BookDef> {
   const key = (process.env.ODDS_SHARP_BOOK ?? "pinnacle").trim().toLowerCase();
   if (!key) {return [];}
-  const name = key === "pinnacle" ? "Pinnacle" : key.replace(/(^|_)(\w)/g, (_m, _s, c: string) => c.toUpperCase());
+  const name = key === "pinnacle" ? "Pinnacle" : key.replaceAll(/(^|_)(\w)/g, (_m, _s, c: string) => c.toUpperCase());
   return [{ key, name, kind: "reference", oddsApiKey: key }];
 }
 
@@ -120,7 +120,7 @@ const gameMarkets = (period: MarketPeriod, suffix: string, labelPrefix: string, 
 
 const fullGame = (spreadLabel: string): Array<MarketDef> => [
   { key: "h2h", label: "Moneyline", short: "ML", category: "game", type: "moneyline", period: "game", featured: true },
-  { key: "spreads", label: spreadLabel, short: spreadLabel === "Spread" ? "SPR" : spreadLabel.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 3), category: "game", type: "spread", period: "game", featured: true },
+  { key: "spreads", label: spreadLabel, short: spreadLabel === "Spread" ? "SPR" : spreadLabel.toUpperCase().replaceAll(/[^A-Z]/g, "").slice(0, 3), category: "game", type: "spread", period: "game", featured: true },
   { key: "totals", label: "Total", short: "TOT", category: "game", type: "total", period: "game", featured: true },
 ];
 

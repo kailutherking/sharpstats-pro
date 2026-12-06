@@ -313,12 +313,12 @@ export function normalizeEvent(league: League, event: Json): ProviderLiveGame | 
 
 function easternDate(offsetDays = 0): string {
   const date = new Date(Date.now() + offsetDays * 86_400_000);
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).format(date).replace(/-/g, "");
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).format(date).replaceAll('-', "");
 }
 
 /** US Eastern calendar date (YYYYMMDD) of an instant: the key ESPN's scoreboard is organized by. */
 export function easternDateOf(instant: Date | string | number): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(instant)).replace(/-/g, "");
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(instant)).replaceAll('-', "");
 }
 
 /** Every game on one US Eastern date (YYYYMMDD), used to grade wagers after the fact. */
@@ -465,7 +465,7 @@ function parseTeamStats(raw: unknown, homeId: string): Array<TeamStatLine> {
         // MLB nests batting/pitching groups.
         for (const inner of nested.map(obj)) {map.set(`${str(stat.name)}.${str(inner.name)}`, str(inner.displayValue) ?? "");}
       } else {
-        map.set((str(stat.name) ?? "").replace(/-/g, "_"), str(stat.displayValue) ?? "");
+        map.set((str(stat.name) ?? "").replaceAll('-', "_"), str(stat.displayValue) ?? "");
       }
     }
     return map;

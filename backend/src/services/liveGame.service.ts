@@ -22,7 +22,7 @@ export const LIVE_SOURCE = "ESPN scoreboard and game feeds (NBA, NFL, MLB, NHL, 
 
 const implied = (american: number) => (american > 0 ? 100 / (american + 100) : -american / (-american + 100));
 
-const nickname = (name: string) => name.toLowerCase().replace(/[^a-z0-9 ]/g, "").trim().split(/\s+/).at(-1) ?? "";
+const nickname = (name: string) => name.toLowerCase().replaceAll(/[^a-z0-9 ]/g, "").trim().split(/\s+/).at(-1) ?? "";
 
 /** Finds the odds-board game for an ESPN game: same ID (ESPN odds mode) or same teams within 12 hours. */
 export function matchOddsGame(game: Pick<ProviderLiveGame, "id" | "startTime" | "home" | "away">, games: Array<OddsGame>): OddsGame | null {
@@ -564,7 +564,7 @@ export interface LivePlayerResponse {
   fetchedAt: string;
 }
 
-export const normalizeName = (name: string) => name.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\b(jr|sr|ii|iii|iv)\b\.?/g, "").replace(/[^a-z]/g, "");
+export const normalizeName = (name: string) => name.toLowerCase().normalize("NFD").replaceAll(/[̀-ͯ]/g, "").replaceAll(/\b(jr|sr|ii|iii|iv)\b\.?/g, "").replaceAll(/[^a-z]/g, "");
 
 export async function getLivePlayer(league: League, eventId: string, playerId: string, overrides: { stat?: string; line?: number } = {}): Promise<LivePlayerResponse> {
   const detail = await detailCached(league, eventId).catch(() => { throw new NotFoundError("Game not found"); });

@@ -105,11 +105,11 @@ export const PROP_STATS: Record<string, StatFn> = {
 
 export function normalizeName(name: string): string {
   return name
-    .normalize("NFD").replace(/[̀-ͯ]/g, "")
+    .normalize("NFD").replaceAll(/[̀-ͯ]/g, "")
     .toLowerCase()
-    .replace(/[.'’`-]/g, " ")
-    .replace(/\b(jr|sr|ii|iii|iv|v)\b/g, " ")
-    .replace(/\s+/g, " ")
+    .replaceAll(/[.'’`-]/g, " ")
+    .replaceAll(/\b(jr|sr|ii|iii|iv|v)\b/g, " ")
+    .replaceAll(/\s+/g, " ")
     .trim();
 }
 

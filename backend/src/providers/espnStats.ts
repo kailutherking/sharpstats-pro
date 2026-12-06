@@ -52,7 +52,7 @@ async function fetchJson<T>(url: string): Promise<T> {
 export function toNumber(value: unknown): number | null {
   if (typeof value === "number") {return Number.isFinite(value) ? value : null;}
   if (typeof value !== "string") {return null;}
-  const text = value.trim().replace(/,/g, "").replace(/%$/, "");
+  const text = value.trim().replaceAll(',', "").replace(/%$/, "");
   if (!text || text === "-" || text === "--") {return null;}
   const clock = /^(\d+):(\d{1,2})$/.exec(text);
   if (clock) {return Number(clock[1]) + Number(clock[2]) / 60;}

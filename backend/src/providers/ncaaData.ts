@@ -151,9 +151,9 @@ export const kenpomConfigured = () => Boolean(process.env.KENPOM_API_KEY?.trim()
 
 /** Reads a field regardless of the provider's key casing (TeamName, teamName, team_name). */
 function field(row: Json, ...names: Array<string>): unknown {
-  const index = new Map(Object.keys(row).map((key) => [key.toLowerCase().replace(/_/g, ""), key]));
+  const index = new Map(Object.keys(row).map((key) => [key.toLowerCase().replaceAll('_', ""), key]));
   for (const name of names) {
-    const key = index.get(name.toLowerCase().replace(/_/g, ""));
+    const key = index.get(name.toLowerCase().replaceAll('_', ""));
     if (key !== undefined && row[key] !== null && row[key] !== undefined && row[key] !== "") {return row[key];}
   }
   return undefined;
@@ -244,7 +244,7 @@ export function normalizeFutures(payload: unknown, names: { team: (id: string) =
         return { name, teamId, athleteId, american };
       }).filter((outcome): outcome is FutureOutcome => outcome !== null).sort((a, b) => a.american - b.american);
       if (outcomes.length < 2 || !provider) {continue;}
-      markets.push({ id: str(item.id), name: parsed.label, category: parsed.category, conference: parsed.conference, book: provider.toLowerCase().replace(/[^a-z]/g, ""), bookName: provider, outcomes });
+      markets.push({ id: str(item.id), name: parsed.label, category: parsed.category, conference: parsed.conference, book: provider.toLowerCase().replaceAll(/[^a-z]/g, ""), bookName: provider, outcomes });
     }
   }
   const order: Array<FutureCategory> = ["championship", "tournament", "conference", "award"];

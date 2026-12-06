@@ -37,7 +37,6 @@ export default defineConfig({
     "typescript/no-unsafe-type-assertion": "off",
     "typescript/use-unknown-in-catch-callback-variable": "off",
     "unicorn/consistent-function-scoping": "off",
-    "unicorn/prefer-string-replace-all": "off",
     // Preserve the existing TypeScript rules and unused-parameter convention.
     "typescript/no-namespace": "error",
     "typescript/no-this-alias": "error",
@@ -49,6 +48,11 @@ export default defineConfig({
     }],
   },
   overrides: [
+    {
+      files: ["frontend/**/*.{ts,tsx}"],
+      // The browser build targets ES2020, which does not include String.prototype.replaceAll.
+      rules: { "unicorn/prefer-string-replace-all": "off" },
+    },
     {
       files: ["backend/src/server.ts", "backend/src/db/migrate.cli.ts"],
       // These CommonJS entry points cannot use top-level await.

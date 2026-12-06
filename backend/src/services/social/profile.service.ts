@@ -7,7 +7,7 @@ import { pickRecord, listPosts } from './pick.service';
 import type { PickRecord, PostView } from './pick.service';
 
 export function slugify(name: string): string {
-  const base = name.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 20);
+  const base = name.toLowerCase().normalize("NFD").replaceAll(/[̀-ͯ]/g, "").replaceAll(/[^a-z0-9]+/g, "_").replaceAll(/^_+|_+$/g, "").slice(0, 20);
   return base.length >= 3 ? base : `bettor_${base}`.slice(0, 20);
 }
 
@@ -228,7 +228,7 @@ export async function followList(viewerId: number, handle: string, direction: "f
 }
 
 export async function searchProfiles(query: string): Promise<Array<ProfileSummary>> {
-  const q = `%${query.trim().toLowerCase().replace(/[%_]/g, "")}%`;
+  const q = `%${query.trim().toLowerCase().replaceAll(/[%_]/g, "")}%`;
   const rows = await pool.query<ProfileRow>(
     `SELECT p.user_id, p.handle, u.username, p.avatar_url, p.xp FROM user_profiles p JOIN users u ON u.id=p.user_id
      WHERE p.is_public AND (p.handle LIKE $1 OR lower(u.username) LIKE $1) ORDER BY p.xp DESC LIMIT 20`, [q]);
