@@ -6,6 +6,68 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [3.2.3] - 2026-12-05
+
+### Security
+- `cross-spawn` 7.0.6 → 7.1.2 (critical: GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f, command/argument injection on Windows). Transitive dev-tool dependency of eslint, jest (execa), concurrently and prisma (foreground-child). Lockfile-only patch update.
+- `ws` 8.22.1 → 8.23.1 (high: GHSA-37g9-w4hg-h9qr, memory exhaustion from unbounded automatic pong responses). Transitive dev dependency of the frontend tests (`jest-environment-jsdom` → `jsdom@20`, which accepts `ws@^8.11.0`). Added root `overrides.ws: "^8.23.1"` so a later lockfile regeneration can't drop back to a vulnerable version.
+- CI's `npm audit --audit-level=high` passes again (0 high, 0 critical). The 25 remaining moderate advisories come from `minimatch`/`glob` inside jest 29 and typescript-eslint; fixing them needs a jest major upgrade, so they're tracked separately.
+
+## [3.2.2] - 2026-12-05
+
+### Fixed
+- CORS: Vercel deployments got CORS errors because each deployment has its own URL (`https://sharpstats-<hash>-sharpstats.vercel.app`) and the API allowed only the fixed origins in `CLIENT_ORIGIN`. The API now allows this project's Vercel deployment and branch URLs (`https://sharpstats.vercel.app`, `https://sharpstats-*-sharpstats.vercel.app`), scoped by the new `CORS_VERCEL_PROJECT` / `CORS_VERCEL_TEAM` settings (`sharpstats` by default; `CORS_VERCEL_PROJECT=off` turns it off). Other `*.vercel.app` sites stay blocked.
+- CORS: disallowed browser origins now get `403 {"error":"Origin not allowed"}`. Previously the response came back without CORS headers.
+
+### Changed
+- CORS logic moved to `backend/src/middleware/cors.ts`. `CLIENT_ORIGIN` entries match regardless of case and trailing slash. `http://localhost`, `127.0.0.1` and `[::1]` are allowed on any port (previously only 5173/5175/5177). Preflight responses are cached for 10 minutes (`Access-Control-Max-Age: 600`).
+
+## [3.2.1] - 2026-11-29
+
+### Changed
+- Positioning: SharpStats is presented as a sports research and analytics platform. Every user-facing use of "practice" (practice funds, practice bets, practice-bet P/L, "PRACTICE BET" slip header) and "simulated"/"simulation" wording is removed from the app, API messages and current docs. Bets are simply "bets"; the Research Bankroll is "a virtual balance for tracking decisions". "No real money" stays where money moves (bet slip, footer, Help center).
+- Labels: "Practice-bet P/L" → "Betting P/L"; analytics section "Simulation" → "Bet performance"; slip header → "RESEARCH BANKROLL · NO REAL MONEY"; Your bets badge → "RESEARCH BANKROLL".
+- API: `GET /api/bankroll` returns the live overview as `overview` (was `simulation`). Graded bets' notes read "Graded · …" (was "Simulated wager · …"); the slip and settle errors no longer say "simulated".
+
+### Unchanged on purpose
+- The injury report's NFL "practice participation" (Full / Limited / Did not practice) is official team-practice data, not betting terminology, and stays.
+- Internal identifiers (`bets.source = 'simulated'`, `simulated_bets` tables, `/api/sim/*` paths) aren't shown to users and keep their names to avoid a data migration.
+
+## [3.2.0] - 2026-11-29
+
+### Added
+- **Research progression**: one system tying research to rewards. Daily research objectives (injury report, line movement, sportsbook price comparison on 3 games, 2 teams' trends, 3 live games, 2 player props) with a +$100 session bonus for all six.
+- New research actions with $25 credits: line movement analysis (`GET /odds/movement`, game-line price history), sportsbook price comparison (`GET /odds/game/:id`), team trend review (`GET /stats/team/:id`, team injuries).
+- **Research streak** (days with research, not app opens) with milestone credits at 3, 7, 14, 30, 60 and 100 days and research-streak notifications.
+- **Research XP**: research actions (2 XP), objectives (10), full sessions (25) and research days (5) count toward the shared level.
+- **Research badges**: First Session, Injury Analyst, Line Watcher, Price Shopper, Film Room, Prop Scout, Trend Spotter, Full Desk, Centurion, Iron Researcher (migration `008_research_progression.sql`).
+- Dashboard "Your research progress" (research level, streak with 7-day row, today's session, research log) and a rebuilt Research hub (objectives, research badges with progress, tools, credit schedule, research log).
+- `GET /api/rewards` returns `objectives`, `session`, `streak`, `progression` and `researchActions`.
+- `docs/GAMIFICATION.md`: audit, benchmarks, naming, credit, objective, streak, level and badge design.
+
+### Changed
+- Vocabulary: Simulated bankroll → **Research Bankroll** (practice funds), research rewards → **research credits**, daily missions → **daily research objectives**, reward history → **research log**, simulated wagers → **practice bets**, daily visit → daily check-in. Research log entries name the action ("Line movement analysis", "Team trend review").
+- Ranks: Rookie / Contender / Pro / Sharp / Legend → **Scout / Analyst / Strategist / Sharp / Master Analyst**.
+- The streak now counts research days. The "On a Roll" badge means 7 days of research. Existing streaks restarted (best streaks kept).
+- Credit toasts say what happened: "Research logged", "Objective complete", "Streak milestone".
+- Objectives replace "Check the Odds Screen" with line movement, price comparison and team trends; "Visit the Injury Report" is now "Review the injury report".
+
+### Removed
+- Streak and XP from simply opening the app.
+
+## [3.1.2] - 2026-11-27
+
+### Fixed
+- The frontend production image failed to build: Make A Bet used `Array.prototype.at()`, which isn't in the frontend's ES2020 TypeScript library. It type-checked inside the monorepo only because the root's `@types/node` declares it. Replaced with index access.
+
+## [3.1.1] - 2026-11-27
+
+### Security
+- Pinned `effect` to 3.22.5 (npm override) to fix a high-severity ReDoS advisory ([GHSA-7589-6fvf-x4pw](https://github.com/advisories/GHSA-7589-6fvf-x4pw)) that reaches the project through Prisma's CLI (`prisma` → `@prisma/config`, which pins `effect` 3.20.0). npm's suggested fix downgraded Prisma to 6; the override keeps Prisma 7.
+
+### Fixed
+- The 3.1.0 Release and Deploy workflows stopped at the CI dependency audit (`npm audit --audit-level=high`), so no release or images were published. The audit passes again.
+
 ## [3.1.0] - 2026-11-27
 
 ### Added

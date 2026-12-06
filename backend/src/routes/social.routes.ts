@@ -6,7 +6,7 @@ import { requireProfile } from "../middleware/profile";
 import type { ProfileRequest } from "../types";
 import { LEAGUES, type League } from "../providers/espnStats";
 import { NotFoundError } from "../services/stats.service";
-import { follow, followList, getMe, getProfile, HandleTakenError, recordVisit, searchProfiles, updateProfile } from "../services/social/profile.service";
+import { follow, followList, getMe, getProfile, HandleTakenError, searchProfiles, updateProfile } from "../services/social/profile.service";
 import { addComment, AlreadySharedError, createPost, deleteComment, deletePost, getPost, listComments, listPosts, react, REACTIONS, sharePick } from "../services/social/pick.service";
 import { getFeed } from "../services/social/feed.service";
 import { leaderboard, sportsbookLeaderboard } from "../services/social/leaderboard.service";
@@ -34,7 +34,6 @@ const wrap = (handler: (req: ProfileRequest, res: Response) => Promise<unknown>)
 };
 
 router.get("/me", wrap(async (req, res) => {
-  await recordVisit(req.user!.id);
   res.json(await getMe(req.user!.id));
 }));
 
