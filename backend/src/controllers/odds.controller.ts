@@ -1,3 +1,4 @@
+import { profileUser } from "../middleware/profile";
 import type { NextFunction, Response } from "express";
 import { z } from "zod";
 import { pool } from "../db/pool";
@@ -88,12 +89,12 @@ async function bankrollOf(userId: number): Promise<number> {
 
 export const oddsController = {
   board: handle(boardQuery, "query", async (input, req, res) => {
-    const [board, bankroll] = await Promise.all([getBoard(input.sport, input), bankrollOf(req.user!.id)]);
+    const [board, bankroll] = await Promise.all([getBoard(input.sport, input), bankrollOf(profileUser(req).id)]);
     res.json({ ...board, sizing: sizing(bankroll) });
   }),
 
   live: handle(z.object({ sport }), "query", async (input, req, res) => {
-    const [live, bankroll] = await Promise.all([getLive(input.sport), bankrollOf(req.user!.id)]);
+    const [live, bankroll] = await Promise.all([getLive(input.sport), bankrollOf(profileUser(req).id)]);
     res.json({ ...live, sizing: sizing(bankroll) });
   }),
 
@@ -103,7 +104,7 @@ export const oddsController = {
       res.status(400).json({ error: "Invalid game id" });
       return;
     }
-    const [game, bankroll] = await Promise.all([getGame(input.sport, id.data, { props: input.props, force: input.refresh }), bankrollOf(req.user!.id)]);
+    const [game, bankroll] = await Promise.all([getGame(input.sport, id.data, { props: input.props, force: input.refresh }), bankrollOf(profileUser(req).id)]);
     if (!game) {
       res.status(404).json({ error: "Game not found in the current odds feed" });
       return;
@@ -120,7 +121,7 @@ export const oddsController = {
   }),
 
   ev: handle(evQuery, "query", async (input, req, res) => {
-    const [ev, bankroll] = await Promise.all([getEv(input.sport, input), bankrollOf(req.user!.id)]);
+    const [ev, bankroll] = await Promise.all([getEv(input.sport, input), bankrollOf(profileUser(req).id)]);
     res.json({ ...ev, sizing: sizing(bankroll) });
   }),
 
@@ -133,7 +134,7 @@ export const oddsController = {
   }),
 
   sportsbooks: handle(z.object({}), "query", async (_input, req, res) => {
-    res.json(await getSportsbooks(req.user!.id));
+    res.json(await getSportsbooks(profileUser(req).id));
   }),
 
   status: handle(z.object({ sport }), "query", async (input, _req, res) => {
@@ -146,26 +147,26 @@ export const oddsController = {
 
   refresh: handle(z.object({ sport }), "query", async (input, req, res) => {
     await forceRefresh(input.sport);
-    const [board, bankroll] = await Promise.all([getBoard(input.sport, {}), bankrollOf(req.user!.id)]);
+    const [board, bankroll] = await Promise.all([getBoard(input.sport, {}), bankrollOf(profileUser(req).id)]);
     res.json({ ...board, sizing: sizing(bankroll) });
   }),
 
   stream: handle(z.object({ sport }), "query", async (input, req, res) => {
     markDemand(input.sport);
-    openStream(res, input.sport, req.user!.id, () => markDemand(input.sport));
+    openStream(res, input.sport, profileUser(req).id, () => markDemand(input.sport));
   }),
 
   alerts: handle(alertsQuery, "query", async (input, req, res) => {
-    res.json(await listAlerts(req.user!.id, input));
+    res.json(await listAlerts(profileUser(req).id, input));
   }),
 
   createRule: handle(ruleBody, "body", async (input, req, res) => {
-    const count = await pool.query<{ count: string }>("SELECT COUNT(*)::text AS count FROM odds_alert_rules WHERE user_id=$1", [req.user!.id]);
+    const count = await pool.query<{ count: string }>("SELECT COUNT(*)::text AS count FROM odds_alert_rules WHERE user_id=$1", [profileUser(req).id]);
     if (Number(count.rows[0]?.count ?? 0) >= 50) {
       res.status(400).json({ error: "You can keep up to 50 alert rules." });
       return;
     }
-    res.status(201).json({ rule: await createRule(req.user!.id, input) });
+    res.status(201).json({ rule: await createRule(profileUser(req).id, input) });
   }),
 
   updateRule: handle(z.object({ active: z.boolean() }), "body", async (input, req, res) => {
@@ -174,7 +175,7 @@ export const oddsController = {
       res.status(400).json({ error: "Invalid rule id" });
       return;
     }
-    const rule = await updateRule(req.user!.id, id, input.active);
+    const rule = await updateRule(profileUser(req).id, id, input.active);
     if (!rule) {
       res.status(404).json({ error: "Alert rule not found" });
       return;
@@ -188,7 +189,7 @@ export const oddsController = {
       res.status(400).json({ error: "Invalid rule id" });
       return;
     }
-    if (!await deleteRule(req.user!.id, id)) {
+    if (!await deleteRule(profileUser(req).id, id)) {
       res.status(404).json({ error: "Alert rule not found" });
       return;
     }
@@ -196,15 +197,15 @@ export const oddsController = {
   }),
 
   favorites: handle(z.object({}), "query", async (_input, req, res) => {
-    res.json({ favorites: await listOddsFavorites(req.user!.id) });
+    res.json({ favorites: await listOddsFavorites(profileUser(req).id) });
   }),
 
   setFavorite: handle(favoriteBody, "body", async (input, req, res) => {
     const { favorite, ...item } = input;
-    res.json({ favorite: await setOddsFavorite(req.user!.id, item, favorite) });
+    res.json({ favorite: await setOddsFavorite(profileUser(req).id, item, favorite) });
   }),
 
   clv: handle(z.object({}), "query", async (_input, req, res) => {
-    res.json(await getClv(req.user!.id));
+    res.json(await getClv(profileUser(req).id));
   }),
 };

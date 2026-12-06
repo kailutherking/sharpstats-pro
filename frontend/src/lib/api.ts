@@ -59,10 +59,10 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 
 
 /** Opens a streaming response (Server-Sent Events over fetch, so the device header can be sent). */
-async function stream(path: string, signal: AbortSignal): Promise<Response> {
+async function stream(path: string, signal: AbortSignal): Promise<ReadableStream<Uint8Array>> {
   const response = await fetch(`${API_URL}${path}`, { headers: profileHeaders({ Accept: "text/event-stream" }), signal });
   if (!response.ok || !response.body) {throw new Error(`Stream failed (${response.status})`);}
-  return response;
+  return response.body;
 }
 
 function query(params: Record<string, string | number | boolean | undefined | null>): string {

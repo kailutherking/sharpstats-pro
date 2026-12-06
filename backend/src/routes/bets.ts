@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { asyncHandler } from "../middleware/asyncHandler";
 import { pool } from "../db/pool";
-import { requireProfile } from "../middleware/profile";
+import { profileUser, requireProfile } from "../middleware/profile";
 import type { ProfileRequest } from "../types";
 
 /**
@@ -20,7 +20,7 @@ router.get("/", asyncHandler(async (req: ProfileRequest, res, next) => {
        FROM bets b WHERE b.user_id = $1 AND ($2::text IS NULL OR
        b.event ILIKE $2 OR b.sport ILIKE $2 OR b.sportsbook ILIKE $2 OR b.league ILIKE $2 OR b.team_player ILIKE $2)
        ORDER BY b.bet_date DESC LIMIT 500`,
-      [req.user!.id, search],
+      [profileUser(req).id, search],
     );
     res.json({ bets: result.rows });
   } catch (error) {

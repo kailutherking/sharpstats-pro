@@ -3,7 +3,7 @@ import { asyncHandler } from "../middleware/asyncHandler";
 import type { NextFunction, Response } from 'express';
 import rateLimit from "express-rate-limit";
 import { z } from "zod";
-import { requireProfile } from "../middleware/profile";
+import { profileUser, requireProfile } from "../middleware/profile";
 import { ODDS_SPORTS } from '../services/oddsCatalog';
 import type { OddsSport } from '../services/oddsCatalog';
 import {
@@ -54,12 +54,12 @@ betSlipRouter.use(asyncHandler(requireProfile));
 /** Review step: current prices, payout, EV and risk without placing anything. */
 betSlipRouter.post("/quote", asyncHandler(async (req: ProfileRequest, res, next) => {
   try {
-    res.json(await quoteSlip(req.user!.id, slipSchema.parse(req.body)));
+    res.json(await quoteSlip(profileUser(req).id, slipSchema.parse(req.body)));
   } catch (error) { fail(error, res, next); }
 }));
 betSlipRouter.post("/", placeLimit, asyncHandler(async (req: ProfileRequest, res, next) => {
   try {
-    res.status(201).json(await placeSlip(req.user!.id, slipSchema.parse(req.body)));
+    res.status(201).json(await placeSlip(profileUser(req).id, slipSchema.parse(req.body)));
   } catch (error) { fail(error, res, next); }
 }));
 
@@ -67,23 +67,23 @@ export const openBetsRouter = Router();
 openBetsRouter.use(asyncHandler(requireProfile));
 openBetsRouter.get("/", asyncHandler(async (req: ProfileRequest, res, next) => {
   try {
-    res.json(await listOpenWagers(req.user!.id));
+    res.json(await listOpenWagers(profileUser(req).id));
   } catch (error) { fail(error, res, next); }
 }));
 openBetsRouter.post("/grade", gradeLimit, asyncHandler(async (req: ProfileRequest, res, next) => {
   try {
-    res.json(await gradeOpenWagers(req.user!.id));
+    res.json(await gradeOpenWagers(profileUser(req).id));
   } catch (error) { fail(error, res, next); }
 }));
 openBetsRouter.post("/:id/void", asyncHandler(async (req: ProfileRequest, res, next) => {
   try {
-    res.json({ bankroll: await voidWager(req.user!.id, wagerId.parse(req.params.id)) });
+    res.json({ bankroll: await voidWager(profileUser(req).id, wagerId.parse(req.params.id)) });
   } catch (error) { fail(error, res, next); }
 }));
 openBetsRouter.post("/:id/settle", asyncHandler(async (req: ProfileRequest, res, next) => {
   try {
     const body = z.object({ result: z.enum(["won", "lost", "push"]) }).parse(req.body);
-    res.json({ bankroll: await settleWagerManually(req.user!.id, wagerId.parse(req.params.id), body.result) });
+    res.json({ bankroll: await settleWagerManually(profileUser(req).id, wagerId.parse(req.params.id), body.result) });
   } catch (error) { fail(error, res, next); }
 }));
 
@@ -96,11 +96,11 @@ simRouter.get("/bets", asyncHandler(async (req: ProfileRequest, res, next) => {
       sport: z.enum(ODDS_SPORTS as [OddsSport, ...Array<OddsSport>]).optional(),
       limit: z.coerce.number().int().min(1).max(500).default(100),
     }).parse(req.query);
-    res.json(await listWagerHistory(req.user!.id, query));
+    res.json(await listWagerHistory(profileUser(req).id, query));
   } catch (error) { fail(error, res, next); }
 }));
 simRouter.get("/analytics", asyncHandler(async (req: ProfileRequest, res, next) => {
   try {
-    res.json(await simAnalytics(req.user!.id));
+    res.json(await simAnalytics(profileUser(req).id));
   } catch (error) { fail(error, res, next); }
 }));

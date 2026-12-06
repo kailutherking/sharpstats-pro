@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import type { NextFunction, Request, Response } from "express";
 import { pool } from "../db/pool";
 import { STARTING_BANKROLL } from "../services/bets";
-import type { ProfileRequest } from "../types";
+import type { ProfileRequest, ProfileUser } from "../types";
 
 /**
  * Anonymous local profiles. SharpStats has no accounts: the browser generates a random device ID on
@@ -57,6 +57,12 @@ async function resolveProfile(hash: string, ip: string): Promise<{ id: number; u
   if (known.size >= KNOWN_LIMIT) {known.clear();}
   known.set(hash, profile);
   return profile;
+}
+
+/** Reads the profile installed by requireProfile before a protected handler runs. */
+export function profileUser(req: ProfileRequest): ProfileUser {
+  if (!req.user) { throw new Error("Profile middleware did not attach a user"); }
+  return req.user;
 }
 
 /** Attaches the anonymous profile for this browser as `req.user` (created on first use). */

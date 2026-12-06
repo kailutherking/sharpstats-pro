@@ -29,8 +29,8 @@ export function useOddsStream(sport: OddsSport, handlers: { onUpdate: (update: S
     const connect = async () => {
       setState(attempt ? "reconnecting" : "connecting");
       try {
-        const response = await api.oddsStream(sport, controller.signal);
-        const reader = response.body!.getReader();
+        const body = await api.oddsStream(sport, controller.signal);
+        const reader = body.getReader();
         const decoder = new TextDecoder();
         let buffer = "";
         attempt = 0;

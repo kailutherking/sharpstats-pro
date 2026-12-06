@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { asyncHandler } from "../middleware/asyncHandler";
-import { requireProfile } from "../middleware/profile";
+import { profileUser, requireProfile } from "../middleware/profile";
 import type { ProfileRequest } from "../types";
 import { openRealtime, TOPIC_PATTERN } from "../services/social/realtime.service";
 
@@ -14,7 +14,7 @@ router.get("/stream", (req: ProfileRequest, res) => {
     res.status(400).json({ error: "Invalid topic" });
     return;
   }
-  openRealtime(res, req.user!.id, topic);
+  openRealtime(res, profileUser(req).id, topic);
 });
 
 export default router;

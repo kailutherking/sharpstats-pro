@@ -15,7 +15,6 @@ export default defineConfig({
     reportUnusedDisableDirectives: "error",
   },
   rules: {
-    "typescript/no-non-null-assertion": "off",
     "typescript/no-unsafe-type-assertion": "off",
     // Preserve the existing TypeScript rules and unused-parameter convention.
     "typescript/no-namespace": "error",
@@ -28,6 +27,46 @@ export default defineConfig({
     }],
   },
   overrides: [
+    {
+      // Existing lookup and query invariants need individual guards before this rule can be enforced in these files.
+      files: [
+        "backend/src/middleware/cors.ts",
+        "backend/src/middleware/profile.ts",
+        "backend/src/providers/espnLive.ts",
+        "backend/src/providers/espnStats.ts",
+        "backend/src/services/arbitrage.service.ts",
+        "backend/src/services/betRankingEngine.ts",
+        "backend/src/services/gamesOfDay.service.ts",
+        "backend/src/services/injury.service.ts",
+        "backend/src/services/lineMovement.service.ts",
+        "backend/src/services/liveGame.service.ts",
+        "backend/src/services/ncaa.service.ts",
+        "backend/src/services/odds.service.ts",
+        "backend/src/services/oddsAggregator.service.ts",
+        "backend/src/services/oddsAlerts.service.ts",
+        "backend/src/services/rewards.service.ts",
+        "backend/src/services/simBetting.service.ts",
+        "backend/src/services/social/gamification.service.ts",
+        "backend/src/services/social/notification.service.ts",
+        "backend/src/services/social/pick.service.ts",
+        "backend/src/services/social/profile.service.ts",
+        "backend/src/services/stats.service.ts",
+        "backend/src/services/statsInsights.ts",
+        "backend/src/services/statsMetrics.ts",
+        "frontend/src/components/MarketLab.tsx",
+        "frontend/src/components/gotd/GameOfDayCard.tsx",
+        "frontend/src/components/odds/MarketBoard.tsx",
+        "frontend/src/components/odds/PropResearch.tsx",
+        "frontend/src/components/odds/Scanners.tsx",
+        "frontend/src/components/social/Leaderboards.tsx",
+        "frontend/src/components/social/NotificationCenter.tsx",
+        "frontend/src/components/stats/TeamProfileView.tsx",
+        "frontend/src/lib/slipLegs.ts",
+        "frontend/src/main.tsx",
+        "frontend/src/pages/CommunityPage.tsx",
+      ],
+      rules: { "typescript/no-non-null-assertion": "off" },
+    },
     {
       // Keep these small helpers beside the data transformation, fixture, or UI code that owns them.
       files: [

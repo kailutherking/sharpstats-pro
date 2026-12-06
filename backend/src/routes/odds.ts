@@ -2,7 +2,7 @@ import { Router } from "express";
 import { asyncHandler } from "../middleware/asyncHandler";
 import { rewardOn } from "../services/rewards.service";
 import rateLimit from "express-rate-limit";
-import { requireProfile } from "../middleware/profile";
+import { profileUser, requireProfile } from "../middleware/profile";
 import { getOddsApiLines } from '../providers/oddsApi';
 import type { NormalizedOdds } from '../providers/oddsApi';
 import { pool } from "../db/pool";
@@ -19,7 +19,7 @@ router.get("/sportsbooks", asyncHandler(async (req: ProfileRequest, res, next) =
       `SELECT s.id, s.name, s.region, (f.user_id IS NOT NULL) AS favorite
        FROM sportsbooks s LEFT JOIN favorite_sportsbooks f
        ON s.id=f.sportsbook_id AND f.user_id=$1 ORDER BY s.name`,
-      [req.user!.id],
+      [profileUser(req).id],
     );
     res.json({ sportsbooks: result.rows });
   } catch (error) {
@@ -43,13 +43,13 @@ router.get("/odds/scan", rateLimit({
         event_id, market, point::text, outcome, sportsbook, decimal_odds::text
        FROM odds_snapshots WHERE user_id=$1 AND observed_at > NOW() - INTERVAL '24 hours'
        ORDER BY event_id, market, point, outcome, sportsbook, observed_at DESC`,
-      [req.user!.id],
+      [profileUser(req).id],
     );
     const history = new Map(snapshots.rows.map((item) => [
       `${item.event_id}|${item.market}|${item.point ?? ""}|${item.outcome}|${item.sportsbook}`,
       Number(item.decimal_odds),
     ]));
-    const calibration = await trainOddsCalibration(req.user!.id);
+    const calibration = await trainOddsCalibration(profileUser(req).id);
     const markets = new Map<string, Array<NormalizedOdds>>();
     for (const line of rawLines) {
       const propPlayer = line.market.startsWith("player_")
@@ -137,7 +137,7 @@ router.get("/odds/scan", rateLimit({
         const values: Array<unknown> = [];
         const tuples = batch.map((line, index) => {
           const base = index * 10;
-          values.push(req.user!.id, line.eventId, line.sport, line.event, line.commenceTime, line.market,
+          values.push(profileUser(req).id, line.eventId, line.sport, line.event, line.commenceTime, line.market,
             line.point ?? null, line.outcome, line.sportsbook, line.decimalOdds);
           return `(${Array.from({ length: 10 }, (_, column) => `$${base + column + 1}`).join(",")})`;
         });
@@ -148,7 +148,7 @@ router.get("/odds/scan", rateLimit({
         );
       }
     }
-    await pool.query("DELETE FROM odds_snapshots WHERE user_id=$1 AND observed_at < NOW() - INTERVAL '30 days'", [req.user!.id]);
+    await pool.query("DELETE FROM odds_snapshots WHERE user_id=$1 AND observed_at < NOW() - INTERVAL '30 days'", [profileUser(req).id]);
     res.json({
       source: rawLines.length ? "The Odds API" : process.env.ODDS_API_KEY ? "provider_empty" : "not_configured",
       sport,
@@ -182,7 +182,7 @@ router.get("/odds/snapshots", asyncHandler(async (req: ProfileRequest, res, next
        GROUP BY event_id, sport, event, market, point, outcome, sportsbook
        HAVING COUNT(*) > 1
        ORDER BY MAX(observed_at) DESC LIMIT 300`,
-      [req.user!.id],
+      [profileUser(req).id],
     );
     res.json({ movements: result.rows });
   } catch (error) {
@@ -192,7 +192,7 @@ router.get("/odds/snapshots", asyncHandler(async (req: ProfileRequest, res, next
 
 router.get("/odds/model", asyncHandler(async (req: ProfileRequest, res, next) => {
   try {
-    const calibration = await trainOddsCalibration(req.user!.id);
+    const calibration = await trainOddsCalibration(profileUser(req).id);
     res.json({
       algorithm: calibration.algorithm,
       status: calibration.status,
@@ -211,8 +211,8 @@ router.get("/odds/model", asyncHandler(async (req: ProfileRequest, res, next) =>
 router.get("/odds/risk", asyncHandler(async (req: ProfileRequest, res, next) => {
   try {
     const [bankrollResult, exposureResult] = await Promise.all([
-      pool.query<{ starting_bankroll: string; current_bankroll: string; unit_size: string }>("SELECT starting_bankroll,current_bankroll,unit_size FROM bankroll WHERE user_id=$1", [req.user!.id]),
-      pool.query<{ open_stake: string }>("SELECT COALESCE(SUM(stake),0) AS open_stake FROM bets WHERE user_id=$1 AND result='pending'", [req.user!.id]),
+      pool.query<{ starting_bankroll: string; current_bankroll: string; unit_size: string }>("SELECT starting_bankroll,current_bankroll,unit_size FROM bankroll WHERE user_id=$1", [profileUser(req).id]),
+      pool.query<{ open_stake: string }>("SELECT COALESCE(SUM(stake),0) AS open_stake FROM bets WHERE user_id=$1 AND result='pending'", [profileUser(req).id]),
     ]);
     const bankroll = bankrollResult.rows[0] ?? { starting_bankroll: 1000, current_bankroll: 1000, unit_size: 25 };
     const current = Number(bankroll.current_bankroll);
@@ -246,9 +246,9 @@ router.put("/sportsbooks/:id/favorite", asyncHandler(async (req: ProfileRequest,
     const body: unknown = req.body;
     const favorite = typeof body === "object" && body !== null && "favorite" in body && body.favorite === true;
     if (favorite) {
-      await pool.query("INSERT INTO favorite_sportsbooks(user_id,sportsbook_id) VALUES($1,$2) ON CONFLICT DO NOTHING", [req.user!.id, id]);
+      await pool.query("INSERT INTO favorite_sportsbooks(user_id,sportsbook_id) VALUES($1,$2) ON CONFLICT DO NOTHING", [profileUser(req).id, id]);
     } else {
-      await pool.query("DELETE FROM favorite_sportsbooks WHERE user_id=$1 AND sportsbook_id=$2", [req.user!.id, id]);
+      await pool.query("DELETE FROM favorite_sportsbooks WHERE user_id=$1 AND sportsbook_id=$2", [profileUser(req).id, id]);
     }
     res.json({ favorite });
   } catch (error) {

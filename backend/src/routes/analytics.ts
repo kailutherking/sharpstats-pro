@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { asyncHandler } from "../middleware/asyncHandler";
 import { pool } from "../db/pool";
-import { requireProfile } from "../middleware/profile";
+import { profileUser, requireProfile } from "../middleware/profile";
 import { bestGroup, currentStreak, longestWinStreak } from '../services/analyticsMetrics';
 import type { GroupRow, SettledResult } from '../services/analyticsMetrics';
 import { bankrollOverview } from "../services/simBetting.service";
@@ -30,9 +30,9 @@ router.get("/summary", asyncHandler(async (req: ProfileRequest, res, next) => {
         COALESCE(AVG((odds / closing_odds - 1) * 100) FILTER (WHERE closing_odds IS NOT NULL),0) AS clv_pct,
         COALESCE(SUM(stake) FILTER (WHERE result = 'pending'),0) AS risk_exposure
        FROM counted_bets WHERE user_id = $1`,
-      [req.user!.id],
+      [profileUser(req).id],
     );
-    const userId = req.user!.id;
+    const userId = profileUser(req).id;
     // Ensures the bankroll row exists (new accounts start at $500) before reading it.
     const overview = await bankrollOverview(userId);
     const [bankroll, settled, extremes, groups, rewards] = await Promise.all([
@@ -83,40 +83,40 @@ router.get("/performance", asyncHandler(async (req: ProfileRequest, res, next) =
       `SELECT sport AS name, COUNT(*) FILTER (WHERE result IN ('win','loss')) AS decisions,
         COUNT(*) FILTER (WHERE result='win') AS wins, SUM(profit_loss) AS profit_loss
        FROM counted_bets WHERE user_id=$1 AND result != 'pending' GROUP BY sport ORDER BY SUM(profit_loss) DESC`,
-      [req.user!.id],
+      [profileUser(req).id],
     );
     const byBook = await pool.query(
       `SELECT sportsbook AS name, COUNT(*) FILTER (WHERE result IN ('win','loss')) AS decisions,
         COUNT(*) FILTER (WHERE result='win') AS wins, SUM(profit_loss) AS profit_loss
        FROM counted_bets WHERE user_id=$1 AND result != 'pending' GROUP BY sportsbook ORDER BY SUM(profit_loss) DESC`,
-      [req.user!.id],
+      [profileUser(req).id],
     );
     const monthly = await pool.query(
       `SELECT TO_CHAR(date_trunc('month', bet_date), 'Mon') AS month,
         SUM(profit_loss) AS profit_loss
        FROM counted_bets WHERE user_id=$1 AND result != 'pending' AND bet_date >= NOW() - INTERVAL '6 months'
        GROUP BY date_trunc('month', bet_date) ORDER BY date_trunc('month', bet_date)`,
-      [req.user!.id],
+      [profileUser(req).id],
     );
     const daily = await pool.query(
       `SELECT TO_CHAR(date_trunc('day', bet_date), 'Mon DD') AS day,
         SUM(profit_loss) AS profit_loss FROM counted_bets WHERE user_id=$1 AND result != 'pending'
         AND bet_date >= NOW() - INTERVAL '14 days'
         GROUP BY date_trunc('day', bet_date) ORDER BY date_trunc('day', bet_date)`,
-      [req.user!.id],
+      [profileUser(req).id],
     );
     const byType = await pool.query(
       `SELECT bet_type AS name, COUNT(*) FILTER (WHERE result IN ('win','loss')) AS decisions,
         COUNT(*) FILTER (WHERE result='win') AS wins, SUM(profit_loss) AS profit_loss
        FROM counted_bets WHERE user_id=$1 AND result != 'pending' GROUP BY bet_type ORDER BY SUM(profit_loss) DESC`,
-      [req.user!.id],
+      [profileUser(req).id],
     );
     const byLeague = await pool.query(
       `SELECT league AS name, COUNT(*) FILTER (WHERE result IN ('win','loss')) AS decisions,
         COUNT(*) FILTER (WHERE result='win') AS wins, SUM(profit_loss) AS profit_loss
        FROM counted_bets WHERE user_id=$1 AND result != 'pending' AND league <> ''
        GROUP BY league ORDER BY SUM(profit_loss) DESC`,
-      [req.user!.id],
+      [profileUser(req).id],
     );
     res.json({ bySport: bySport.rows, byBook: byBook.rows, monthly: monthly.rows, daily: daily.rows, byType: byType.rows, byLeague: byLeague.rows });
   } catch (error) {
