@@ -112,5 +112,5 @@ export function StatTile({ label, value, sub, highlight = false }: { label: stri
   );
 }
 
-export const inputClass = "rounded-lg border border-line bg-[#0c1114] px-3 py-2 text-xs text-white outline-none focus:border-lime";
+export const inputClass = "rounded-lg border border-line bg-[#0c1114] px-3 py-2 text-xs text-white outline-hidden focus:border-lime";
 export const thClass = "text-[9px] font-semibold tracking-wider text-[#738087]";

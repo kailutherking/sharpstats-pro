@@ -79,7 +79,7 @@ export function AlertsPanel({ alerts, rules, sport, markets, books, mine, onMine
           <ul className="max-h-[640px] space-y-2 overflow-y-auto pr-1">
             {visible.map((alert) => (
               <li key={alert.id}>
-                <button type="button" onClick={() => onOpen(alert)} className={`w-full rounded-xl border bg-[#0e1416] px-3.5 py-3 text-left hover:bg-white/[0.02] ${SEVERITY[alert.severity]}`}>
+                <button type="button" onClick={() => onOpen(alert)} className={`w-full rounded-xl border bg-[#0e1416] px-3.5 py-3 text-left hover:bg-white/2 ${SEVERITY[alert.severity]}`}>
                   <span className="flex items-center justify-between gap-3">
                     <span className="flex min-w-0 items-center gap-2">
                       <span className="shrink-0 rounded-md bg-[#1b2428] px-1.5 py-0.5 text-[9px] font-bold uppercase text-[#c9d2cf]">{ALERT_LABELS[alert.type]}</span>
@@ -114,7 +114,7 @@ export function AlertsPanel({ alerts, rules, sport, markets, books, mine, onMine
               <input aria-label="Threshold" value={draft.minValue} onChange={(event) => setDraft({ ...draft, minValue: event.target.value })} placeholder={VALUE_HINT[draft.type] ?? "Min value (optional)"} inputMode="decimal" className={inputClass} />
             </div>
             <input aria-label="Team, player or keyword" value={draft.query} onChange={(event) => setDraft({ ...draft, query: event.target.value })} placeholder="Team, player or keyword (optional)" maxLength={60} className={inputClass} />
-            <label className="flex items-center gap-2 text-[11px] text-muted"><input type="checkbox" checked={draft.allSports} onChange={(event) => setDraft({ ...draft, allSports: event.target.checked })} className="accent-[#c5f467]" />All sports (otherwise {sport.toUpperCase()} only)</label>
+            <label className="flex items-center gap-2 text-[11px] text-muted"><input type="checkbox" checked={draft.allSports} onChange={(event) => setDraft({ ...draft, allSports: event.target.checked })} className="accent-lime" />All sports (otherwise {sport.toUpperCase()} only)</label>
             {error && <p className="text-[11px] text-rose-300">{error}</p>}
             <button type="submit" className="rounded-lg bg-lime px-4 py-2 text-xs font-bold text-[#11170c]">Create alert</button>
           </form>

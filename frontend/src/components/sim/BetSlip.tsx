@@ -113,12 +113,12 @@ export function BetSlip() {
                 </div>
                 {priced?.changed && <p className="mt-2 text-[10px] text-amber-300">Price moved to {american(priced.american)}.</p>}
                 {effectiveMode === "single" && <div className="mt-3 flex items-center gap-2">
-                  <label className="flex flex-1 items-center gap-2 rounded-lg border border-line bg-[#0c1114] px-3 py-2 text-xs text-muted">Stake $<input inputMode="decimal" value={leg.stake} onChange={(event) => setStake(leg.key, event.target.value)} placeholder="0.00" aria-label={`Stake for ${leg.label}`} className="w-full bg-transparent text-right text-sm text-white outline-none" /></label>
+                  <label className="flex flex-1 items-center gap-2 rounded-lg border border-line bg-[#0c1114] px-3 py-2 text-xs text-muted">Stake $<input inputMode="decimal" value={leg.stake} onChange={(event) => setStake(leg.key, event.target.value)} placeholder="0.00" aria-label={`Stake for ${leg.label}`} className="w-full bg-transparent text-right text-sm text-white outline-hidden" /></label>
                   <div className="w-[104px] text-right text-[10px] text-muted">To win<p className="text-sm font-semibold text-white">{wager && wager.stake > 0 ? usd(wager.profit) : "—"}</p></div>
                 </div>}
               </li>;
             })}</ul>
-            {effectiveMode === "parlay" && <label className="mt-3 flex items-center gap-2 rounded-lg border border-line bg-[#0c1114] px-3 py-2.5 text-xs text-muted">Parlay stake $<input inputMode="decimal" value={parlayStake} onChange={(event) => setParlayStake(event.target.value)} placeholder="0.00" aria-label="Parlay stake" className="w-full bg-transparent text-right text-sm text-white outline-none" /></label>}
+            {effectiveMode === "parlay" && <label className="mt-3 flex items-center gap-2 rounded-lg border border-line bg-[#0c1114] px-3 py-2.5 text-xs text-muted">Parlay stake $<input inputMode="decimal" value={parlayStake} onChange={(event) => setParlayStake(event.target.value)} placeholder="0.00" aria-label="Parlay stake" className="w-full bg-transparent text-right text-sm text-white outline-hidden" /></label>}
             {quote && <div className="mt-4 space-y-2 rounded-xl border border-line bg-[#131a1d] p-4 text-xs">
               {effectiveMode === "parlay" && quote.wagers[0] && <Row label={`${quote.wagers[0].legs.length}-leg odds`} value={american(quote.wagers[0].american)} />}
               <Row label="Wager" value={usd(quote.totalStake)} />

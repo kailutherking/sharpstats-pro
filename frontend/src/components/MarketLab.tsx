@@ -130,7 +130,7 @@ export function MarketLab() {
       <div className="overflow-hidden rounded-2xl border border-line bg-panel">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line p-4">
           <div className="flex flex-wrap gap-1">
-            {views.map((item) => <button key={item} onClick={() => setView(item)} className={`rounded-lg px-3 py-2 text-[10px] font-semibold transition ${view === item ? "bg-[#27312a] text-lime" : "text-muted hover:text-white"}`}>{item}{item === "Positive EV" && positiveEv.length > 0 && <span className="ml-1.5 rounded bg-lime/10 px-1 text-lime">{positiveEv.length}</span>}</button>)}
+            {views.map((item) => <button key={item} onClick={() => setView(item)} className={`rounded-lg px-3 py-2 text-[10px] font-semibold transition ${view === item ? "bg-[#27312a] text-lime" : "text-muted hover:text-white"}`}>{item}{item === "Positive EV" && positiveEv.length > 0 && <span className="ml-1.5 rounded-sm bg-lime/10 px-1 text-lime">{positiveEv.length}</span>}</button>)}
           </div>
           <span className="text-[10px] text-muted">{loadedAt ? `Updated ${loadedAt.toLocaleTimeString()}` : "Awaiting market scan"}</span>
         </div>
@@ -138,7 +138,7 @@ export function MarketLab() {
           view === "Line movement" ? <MovementTable movements={movements} onRefresh={() => void refresh()} /> :
             <div>
               <div className="flex flex-wrap gap-2 border-b border-line p-3">
-                <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search events, players, books..." className="min-w-[180px] flex-1 rounded-lg border border-line bg-[#0c1114] px-3 py-2 text-xs outline-none focus:border-lime" />
+                <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search events, players, books..." className="min-w-[180px] flex-1 rounded-lg border border-line bg-[#0c1114] px-3 py-2 text-xs outline-hidden focus:border-lime" />
                 <input aria-label="Filter by date" type="date" value={dateFilter} onChange={(event) => setDateFilter(event.target.value)} className="rounded-lg border border-line bg-[#0c1114] px-3 py-2 text-xs text-muted" />
                 <select aria-label="Filter market" value={marketFilter} onChange={(event) => setMarketFilter(event.target.value)} className="rounded-lg border border-line bg-[#0c1114] px-3 py-2 text-xs"><option value="all">All markets</option>{[...new Set((data?.lines ?? []).map((line) => line.market))].sort().map((market) => <option key={market} value={market}>{marketLabel(market)}</option>)}</select>
                 <select aria-label="Filter sportsbook" value={bookFilter} onChange={(event) => setBookFilter(event.target.value)} className="rounded-lg border border-line bg-[#0c1114] px-3 py-2 text-xs"><option value="all">All books</option>{availableBooks.map((book) => <option key={book}>{book}</option>)}</select>
