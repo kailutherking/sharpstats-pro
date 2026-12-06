@@ -2,6 +2,14 @@
 
 One entry per completed task, newest first. Commit hashes refer to the feature branch commit; see `git log` for merges.
 
+## 2026-12-06 — Official MLB and NHL feeds (3.4.0)
+
+- **Feature:** MLB Stats API and NHL web API as ESPN's backup for scores, grading and the MLB injured list
+- **Description:** Added `providers/officialScores.ts` (MLB schedule with linescore; NHL score feed plus schedule for city names), normalized to `ProviderLiveGame`, with `liveScoreboard()` and `scoreboardForDate()` trying ESPN first. Live games, Games of the Day results and wager grading use them. Grading now name-matches when a stored ESPN event id isn't on the board. Added `providers/mlbInjuries.ts` (40-man roster IL codes plus the injury from IL transactions, last-sentence parse), mapped to ESPN ids by name and cached as `injuries:mlb:official`, never synced to `injuries`. Verified the parsers against real feeds (NHL 2026-12-05 finals, an 11-inning MLB game on 2026-09-15, today's NHL slate, Aug 1–5 IL transactions). Live games are a fallback rather than the primary source because game detail pages use ESPN ids.
+- **Files changed:** New: `backend/src/providers/officialScores.ts`, `backend/src/providers/mlbInjuries.ts`, `backend/src/providers/officialScores.test.ts`. Modified: `backend/src/services/liveGame.service.ts`, `backend/src/services/injury.service.ts`, `backend/src/services/simBetting.service.ts`, `backend/src/services/gamesOfDay.service.ts`, `backend/src/services/providerFallback.test.ts`, `oxlint.config.mts`, `docs/API.md`, `docs/CONFIGURATION.md`, CHANGELOG, RELEASE_NOTES, DEVLOG, package files.
+- **Commit hash:** see the `feat(providers)` commit on `feature/official-mlb-nhl-feeds`
+- **Version:** 3.4.0
+
 ## 2026-12-06 — Fallbacks for ESPN outages (3.3.2)
 
 - **Feature:** Saved-data and odds-feed fallbacks for Injury report and Live games

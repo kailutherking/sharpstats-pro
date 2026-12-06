@@ -1,5 +1,7 @@
 import { pool } from "../db/pool";
-import { fetchGameDetail, fetchLiveScoreboard, fetchNhlSituations, isInProgress, nhlAbbr } from "../providers/espnLive";
+import { fetchGameDetail, fetchNhlSituations, isInProgress, nhlAbbr } from "../providers/espnLive";
+import { liveScoreboard, OFFICIAL_SOURCES } from "../providers/officialScores";
+import type { Scoreboard } from "../providers/officialScores";
 import type { BoxPlayer, DkLine, LiveStatus, ProviderGameDetail, ProviderLiveGame } from "../providers/espnLive";
 import { toNumber } from "../providers/espnStats";
 import type { League } from "../providers/espnStats";
@@ -174,6 +176,9 @@ export interface LiveGamesResponse {
   notice: string | null;
 }
 
+const officialNotice = (league: League) =>
+  `Scores come from the official ${league.toUpperCase()} feed because ESPN is unavailable right now. Game detail pages return when ESPN recovers.`;
+
 export const ODDS_SCHEDULE_SOURCE = "The Odds API (schedule and sportsbook prices) · scores unavailable";
 const ODDS_SCHEDULE_NOTICE = "Live scores are unavailable right now. Showing today's schedule and live sportsbook lines; scores return when the scoreboard feed recovers.";
 const SCHEDULE_WINDOW_MS = 36 * 3_600_000;
@@ -211,8 +216,11 @@ export function scheduleFromOdds(league: League, games: Array<OddsGame>, now = D
 export async function listLiveGames(league: League, options: { force?: boolean } = {}): Promise<LiveGamesResponse> {
   let board: Cached<Array<ProviderLiveGame>>;
   let fromOdds = false;
+  let fromOfficial = false;
   try {
-    board = await scoreboard(league, options.force);
+    const result = await scoreboard(league, options.force);
+    board = { ...result, data: result.data.games };
+    fromOfficial = result.data.source === "official";
   } catch (error) {
     const snapshot = await oddsSnapshot(league).catch(() => null);
     if (!snapshot?.games.length) { throw error; }
@@ -224,7 +232,8 @@ export async function listLiveGames(league: League, options: { force?: boolean }
   const games = board.data
     .map((game) => view(game, odds ? matchOddsGame(game, odds.games) : null, odds?.selections ?? [], odds?.fetchedAt ?? null))
     .sort((a, b) => rank(a.status) - rank(b.status) || a.startTime.localeCompare(b.startTime));
-  if (!fromOdds) { void persistBoard(league, games); }
+  // The games table is keyed by ESPN event id; league-feed and odds-feed ids would duplicate games.
+  if (!fromOdds && !fromOfficial) { void persistBoard(league, games); }
   return {
     league,
     games,
@@ -236,15 +245,18 @@ export async function listLiveGames(league: League, options: { force?: boolean }
     fetchedAt: board.fetchedAt.toISOString(),
     oddsUpdatedAt: odds?.fetchedAt ?? null,
     refreshSeconds: LIVE_REFRESH_SECONDS,
-    source: fromOdds ? ODDS_SCHEDULE_SOURCE : LIVE_SOURCE,
+    source: fromOdds ? ODDS_SCHEDULE_SOURCE : fromOfficial ? OFFICIAL_SOURCES[league] ?? LIVE_SOURCE : LIVE_SOURCE,
     stale: board.stale,
-    notice: fromOdds ? ODDS_SCHEDULE_NOTICE : null,
+    notice: fromOdds ? ODDS_SCHEDULE_NOTICE : fromOfficial ? officialNotice(league) : null,
   };
 }
 
-async function scoreboard(league: League, force?: boolean): Promise<Cached<Array<ProviderLiveGame>>> {
+async function scoreboard(league: League, force?: boolean): Promise<Cached<Scoreboard>> {
   return cached(`live:list:${league}`, LIST_TTL_MS, async () => {
-    const games = await fetchLiveScoreboard(league);
+    const board = await liveScoreboard(league);
+    // Official-feed games have no ESPN summary to enrich from (and already carry NHL power plays and shots).
+    if (board.source === "official") { return board; }
+    const { games } = board;
     // Summaries add win probability, timeouts and fouls for games in progress.
     await mapLimit(games.filter((game) => isInProgress(game.status)), 4, async (game) => {
       const detail = await detailCached(league, game.id).catch(() => null);
@@ -260,7 +272,7 @@ async function scoreboard(league: League, force?: boolean): Promise<Cached<Array
       game.away = { ...game.away, timeouts: fresh.away.timeouts, fouls: fresh.away.fouls, inBonus: fresh.away.inBonus, shots: fresh.away.shots ?? game.away.shots };
     });
     if (league === "nhl") { await applyNhl(games); }
-    return games;
+    return board;
   }, { force });
 }
 

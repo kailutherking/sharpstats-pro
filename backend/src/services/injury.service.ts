@@ -2,6 +2,7 @@ import { pool } from "../db/pool";
 import { fetchAthleteNews, fetchLeagueInjuries, INJURY_STATUSES } from "../providers/espnInjuries";
 import type { AthleteNews, InjuryStatus, ProviderInjury } from "../providers/espnInjuries";
 import type { League } from "../providers/espnStats";
+import { fetchMlbInjuries } from "../providers/mlbInjuries";
 import { cached } from "./statsCache";
 import type { Cached } from "./statsCache";
 import { getLeagueStats, NotFoundError } from "./stats.service";
@@ -15,6 +16,7 @@ import { broadcast } from "./oddsStream";
 export const INJURY_REFRESH_MINUTES = Math.max(2, Number(process.env.INJURY_REFRESH_MINUTES ?? 5) || 5);
 const REFRESH_MS = INJURY_REFRESH_MINUTES * 60_000;
 export const INJURY_SOURCE = "ESPN injury reports (team reports, Rotowire notes) · SharpStats impact model";
+export const MLB_INJURY_SOURCE = "MLB Stats API (40-man injured list and transactions) · SharpStats impact model";
 const UNAVAILABLE = new Set<InjuryStatus>(["Out", "Injured Reserve", "Suspended", "Inactive", "Doubtful"]);
 
 export interface InjuryRow extends ProviderInjury {
@@ -278,10 +280,35 @@ function teamHealth(injuries: Array<InjuryRow>): Array<TeamHealth> {
   }).sort((a, b) => a.score - b.score);
 }
 
-async function leagueData(league: League, force = false): Promise<Cached<LeagueInjuries>> {
+/** Name key that ignores accents, case and punctuation ("José Ramírez" = "Jose Ramirez"). */
+const nameKey = (name: string) => name.normalize("NFD").replaceAll(/[\u0300-\u036f]/g, "").toLowerCase().replaceAll(/[^a-z]/g, "");
+
+/**
+ * MLB's own injured list with ids mapped to ESPN's where names match, so impact ratings and team links
+ * line up with the stats pages. Never written to the injuries table: its ids would "clear" ESPN's rows.
+ */
+async function officialMlb(): Promise<LeagueInjuries> {
+  const [raw, players] = await Promise.all([fetchMlbInjuries(), seasonRows("mlb")]);
+  const byName = new Map(players.map((row) => [nameKey(row.name), row]));
+  const teamIds = new Map(players.map((row) => [nameKey(row.teamName), row.teamId]));
+  const mapped = raw.map((injury) => {
+    const espn = byName.get(nameKey(injury.name));
+    return { ...injury, athleteId: espn?.id ?? `mlb-${injury.athleteId}`, teamId: espn?.teamId ?? teamIds.get(nameKey(injury.teamName)) ?? `mlb-${injury.teamId}` };
+  });
+  return enrich("mlb", mapped, players);
+}
+
+async function leagueData(league: League, force = false): Promise<Cached<LeagueInjuries> & { source?: string }> {
   try {
     return await cached(`injuries:${league}`, REFRESH_MS, () => buildLeague(league), { force, persist: true });
   } catch (error) {
+    if (league === "mlb") {
+      const official = await cached("injuries:mlb:official", REFRESH_MS, officialMlb, { force, persist: true }).catch(() => null);
+      if (official) {
+        console.warn("Serving MLB injured list from the MLB Stats API after ESPN failure", JSON.stringify({ error: error instanceof Error ? error.message : String(error) }));
+        return { ...official, source: MLB_INJURY_SOURCE };
+      }
+    }
     const saved = await savedLeague(league).catch(() => null);
     if (!saved) { throw error; }
     console.warn("Serving saved injury report after provider failure", JSON.stringify({ league, error: error instanceof Error ? error.message : String(error) }));
@@ -348,7 +375,7 @@ export async function getInjuryReport(league: League, filters: InjuryFilters, op
     },
     fetchedAt: data.fetchedAt.toISOString(),
     refreshMinutes: INJURY_REFRESH_MINUTES,
-    source: INJURY_SOURCE,
+    source: data.source ?? INJURY_SOURCE,
     stale: data.stale,
   };
 }
@@ -399,7 +426,7 @@ export async function getPlayerInjury(league: League, athleteId: string) {
     line,
     historyNote: "History shows every status change SharpStats has recorded from the injury feed. It starts when tracking began for this player.",
     fetchedAt: data.fetchedAt.toISOString(),
-    source: INJURY_SOURCE,
+    source: data.source ?? INJURY_SOURCE,
   };
 }
 
@@ -449,7 +476,7 @@ export async function getInjuryImpact(league: League, options: { minImportance?:
     league,
     impacts: withLines.map(({ row, line }) => ({ injury: row, line })),
     fetchedAt: data.fetchedAt.toISOString(),
-    source: INJURY_SOURCE,
+    source: data.source ?? INJURY_SOURCE,
   };
 }
 
