@@ -16,7 +16,7 @@ export function InjuryTable({ rows, onPlayer }: { rows: InjuryRow[]; onPlayer: (
         </thead>
         <tbody>
           {rows.map((row) => (
-            <tr key={`${row.teamId}-${row.athleteId}`} onClick={() => onPlayer(row)} className="cursor-pointer border-b border-line/60 last:border-0 hover:bg-white/[0.02]">
+            <tr key={`${row.teamId}-${row.athleteId}`} onClick={() => onPlayer(row)} className="cursor-pointer border-b border-line/60 last:border-0 hover:bg-white/2">
               <td className="px-4 py-2.5">
                 <div className="flex items-center gap-2.5">
                   <Avatar src={row.headshot} name={row.name} size={30} />

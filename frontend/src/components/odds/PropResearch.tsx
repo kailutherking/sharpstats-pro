@@ -84,7 +84,7 @@ export function PropResearch({ data, loading, filters, onFilters, books, favorit
                     const favorite = favoriteKeys.has(row.id);
                     return (
                       <Fragment key={row.id}>
-                        <tr className="border-t border-line text-xs hover:bg-white/[0.015]">
+                        <tr className="border-t border-line text-xs hover:bg-white/1.5">
                           <td className="px-3 py-2.5"><button type="button" aria-label={isOpen ? "Collapse" : "Expand"} aria-expanded={isOpen} onClick={() => setExpanded(isOpen ? null : row.id)} className="text-muted hover:text-white">{isOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}</button></td>
                           <td className="px-3 py-2.5">
                             <span className="flex items-center gap-2.5">
