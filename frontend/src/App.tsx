@@ -598,7 +598,7 @@ function BankrollPage({ summary, refresh }: { summary: Summary | null; refresh: 
         {balance && validUnit && <p className="mt-2 text-xs text-muted">{(unitAmount / Math.max(balance.currentBankroll, 1) * 100).toFixed(1)}% of your current bankroll</p>}
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
           <span role="status" className="text-xs text-muted">{message}</span>
-          <button type="button" onClick={() => void save()} disabled={!canSave} className="rounded-lg bg-accent-solid px-4 py-2 text-xs font-bold text-on-accent disabled:opacity-50">{savingUnit ? "Saving…" : "Save unit size"}</button>
+          <button type="button" onClick={() => void save()} aria-disabled={!canSave} className="rounded-lg bg-accent-solid px-4 py-2 text-xs font-bold text-on-accent aria-disabled:opacity-50">{savingUnit ? "Saving…" : "Save unit size"}</button>
         </div>
       </div>
       <div className="rounded-2xl border border-line bg-panel p-5"><h3 className="text-sm font-semibold">How your bankroll moves</h3><ul className="mt-3 space-y-2 text-[11px] leading-relaxed text-muted"><li>• <span className="text-foreground">Research credits</span> add funds as you complete research: live games, injury reports, line movement, price comparisons, team trends and props (see Research).</li><li>• <span className="text-foreground">Placing a bet</span> reserves the stake; it shows as open exposure until graded.</li><li>• <span className="text-foreground">Grading</span> pays winnings (stake plus profit), returns pushes and keeps losses, from final scores.</li><li>• Bets that can&apos;t be graded can be refunded. Results can&apos;t be entered by hand.</li></ul><p className="mt-4 text-[10px] text-muted">Keep single wagers to a small share of the bankroll; Pick analysis suggests Kelly-based sizes.</p></div>
@@ -720,6 +720,7 @@ function ResearchShortcuts({ onGo }: { onGo: (page: string) => void }) {
 }
 
 function SettingsPage({ user, onUpdated, onResetBankroll, onResetAll }: { user: User | null; onUpdated: (user: User) => void; onResetBankroll: () => void; onResetAll: () => void }) {
+  const queryClient = useQueryClient();
   const paused = useUpdatesPaused();
   const setPaused = useSetUpdatesPaused();
   const [draftName, setDraftName] = useState<string | null>(null);
@@ -730,11 +731,14 @@ function SettingsPage({ user, onUpdated, onResetBankroll, onResetAll }: { user: 
   const books = booksQuery.data?.sportsbooks ?? [];
   const [changingBook, setChangingBook] = useState<number | null>(null);
   const name = draftName ?? user?.username ?? "";
+  const canSaveName = !savingName && name.trim().length >= 2 && name.trim() !== user?.username;
   async function saveName() {
+    if (!canSaveName) { return; }
     setSavingName(true);
     setMessage("");
     try {
       const result = await api.saveProfile(name.trim());
+      await queryClient.cancelQueries({ queryKey: ["profile"], exact: true });
       onUpdated(result.user);
       setDraftName(null);
       setMessage("Display name saved.");
@@ -742,18 +746,22 @@ function SettingsPage({ user, onUpdated, onResetBankroll, onResetAll }: { user: 
     finally { setSavingName(false); }
   }
   async function toggle(book: typeof books[number]) {
+    if (changingBook !== null) { return; }
     setChangingBook(book.id);
     setBookMessage("");
     try {
-      await api.favorite(book.id, !book.favorite);
-      await booksQuery.refetch();
+      const { favorite } = await api.favorite(book.id, !book.favorite);
+      await queryClient.cancelQueries({ queryKey: ["settings-sportsbooks"] });
+      queryClient.setQueryData<typeof booksQuery.data>(["settings-sportsbooks"], (current) => current && {
+        ...current, sportsbooks: current.sportsbooks.map((item) => item.id === book.id ? { ...item, favorite } : item),
+      });
     } catch { setBookMessage("Couldn’t update your favorite sportsbook. Try again."); }
     finally { setChangingBook(null); }
   }
   return <section><PageHeading eyebrow="PREFERENCES" title="Settings" subtitle="Your display name, favorite sportsbooks, community profile and data." />
     <div className="grid gap-4 lg:grid-cols-2">
-      <div className="rounded-2xl border border-line bg-panel p-5"><h3 className="text-sm font-semibold">Display name</h3><p className="mt-1 text-xs text-muted">Shown on your bets and picks. There&apos;s no account or password.</p><label className="mt-5 block text-xs text-muted">Name<input value={name} onChange={(e) => setDraftName(e.target.value)} disabled={savingName} autoComplete="name" maxLength={40} aria-describedby="display-name-hint" className="mt-2 w-full rounded-lg border border-line bg-surface-sunken px-3 py-2.5 text-sm text-foreground outline-hidden focus:border-focus" /></label><p id="display-name-hint" className="mt-1 text-xs text-muted">Use 2–40 characters.</p><button type="button" onClick={() => void saveName()} disabled={savingName || name.trim().length < 2 || name.trim() === user?.username} className="mt-5 rounded-lg bg-accent-solid px-4 py-2 text-xs font-bold text-on-accent disabled:opacity-50">{savingName ? "Saving…" : "Save name"}</button><p role="status" className="mt-3 text-xs text-muted">{message}</p></div>
-      <div className="rounded-2xl border border-line bg-panel p-5"><h3 className="text-sm font-semibold">Favorite sportsbooks</h3><p className="mt-1 text-xs text-muted">Choose books to prioritize in your research.</p><div className="mt-4 space-y-2">{books.length ? books.map((book) => <button key={book.id} type="button" onClick={() => void toggle(book)} disabled={changingBook !== null} aria-pressed={book.favorite} className="flex w-full items-center justify-between rounded-lg border border-line bg-surface-sunken px-3 py-2.5 text-xs"><span>{book.name}</span><Bookmark size={15} className={book.favorite ? "fill-current text-accent" : "text-muted"} /></button>) : booksQuery.isError ? <QueryError message="Couldn’t load sportsbooks." onRetry={() => void booksQuery.refetch()} /> : <p role="status" className="text-xs text-muted">{booksQuery.isPending ? "Loading sportsbooks…" : "No sportsbooks are available."}</p>}<p role="status" className="text-xs text-muted">{bookMessage}</p></div></div>
+      <div className="rounded-2xl border border-line bg-panel p-5"><h3 className="text-sm font-semibold">Display name</h3><p className="mt-1 text-xs text-muted">Shown on your bets and picks. There&apos;s no account or password.</p><label className="mt-5 block text-xs text-muted">Name<input value={name} onChange={(e) => setDraftName(e.target.value)} disabled={savingName} autoComplete="name" maxLength={40} aria-describedby="display-name-hint" className="mt-2 w-full rounded-lg border border-line bg-surface-sunken px-3 py-2.5 text-sm text-foreground outline-hidden focus:border-focus" /></label><p id="display-name-hint" className="mt-1 text-xs text-muted">Use 2–40 characters.</p><button type="button" onClick={() => void saveName()} aria-disabled={!canSaveName} className="mt-5 rounded-lg bg-accent-solid px-4 py-2 text-xs font-bold text-on-accent aria-disabled:opacity-50">{savingName ? "Saving…" : "Save name"}</button><p role="status" className="mt-3 text-xs text-muted">{message}</p></div>
+      <div className="min-w-0 rounded-2xl border border-line bg-panel p-5"><h3 className="text-sm font-semibold">Favorite sportsbooks</h3><p className="mt-1 text-xs text-muted">Choose books to prioritize in your research.</p><div className="mt-4 space-y-2">{books.length ? books.map((book) => <button key={book.id} type="button" onClick={() => void toggle(book)} aria-disabled={changingBook !== null} aria-pressed={book.favorite} className="flex min-w-0 w-full items-center justify-between gap-2 text-start rounded-lg border border-line bg-surface-sunken px-3 py-2.5 text-xs"><span className="min-w-0 wrap-anywhere">{book.name}</span><Bookmark size={15} className={book.favorite ? "shrink-0 fill-current text-accent" : "shrink-0 text-muted"} /></button>) : booksQuery.isError ? <QueryError message="Couldn’t load sportsbooks." onRetry={() => void booksQuery.refetch()} /> : <p role="status" className="text-xs text-muted">{booksQuery.isPending ? "Loading sportsbooks…" : "No sportsbooks are available."}</p>}<p role="status" className="text-xs text-muted">{bookMessage}</p></div></div>
     </div>
     <div className="mt-4 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-line bg-panel p-5">
       <div><h3 className="text-sm font-semibold">Automatic updates</h3><p id="auto-update-hint" className="mt-1 text-xs text-muted">Pause live scores, odds, notifications, and other automatic updates. Manual refresh stays available.</p></div>

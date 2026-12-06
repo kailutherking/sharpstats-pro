@@ -79,7 +79,7 @@ export function AlertsPanel({ alerts, rules, sport, markets, books, mine, onMine
         query: draft.query.trim() || null,
         minValue: raw === null ? null : PERCENT_TYPES.has(draft.type) ? raw / 100 : raw,
       });
-      setDraft({ ...draft, name: "", query: "", minValue: "" });
+      setDraft((current) => current === draft ? { ...current, name: "", query: "", minValue: "" } : current);
     } catch (error_) {
       setError(error_ instanceof Error ? error_.message : "Couldn’t save the alert rule. Try again.");
     } finally { setSaving(false); }
@@ -150,7 +150,7 @@ export function AlertsPanel({ alerts, rules, sport, markets, books, mine, onMine
             <input aria-label="Team, player or keyword" value={draft.query} onChange={(event) => setDraft({ ...draft, query: event.target.value })} placeholder="Team, player or keyword (optional)" maxLength={60} className={inputClass} />
             <label className="flex items-center gap-2 text-[11px] text-muted"><input type="checkbox" checked={draft.allSports} onChange={(event) => setDraft({ ...draft, allSports: event.target.checked })} className="accent-checked" />All sports (otherwise {sport.toUpperCase()} only)</label>
             {error && <p role="alert" className="text-xs text-danger">{error}</p>}
-            <button type="submit" disabled={saving} className="rounded-lg bg-accent-solid px-4 py-2 text-xs font-bold text-on-accent disabled:opacity-60">{saving ? "Creating…" : "Create alert"}</button>
+            <button type="submit" aria-disabled={saving} className="rounded-lg bg-accent-solid px-4 py-2 text-xs font-bold text-on-accent aria-disabled:opacity-60">{saving ? "Creating…" : "Create alert"}</button>
           </form>
         </Panel>
         <Panel title="Your alert rules" flush>

@@ -68,11 +68,15 @@ export function NotificationCenter({ onNavigate }: { onNavigate: (link: Notifica
   }, [open]);
 
   const unread = query.data?.unread ?? 0;
+  const markButton = useRef<HTMLButtonElement>(null);
+  const panelHeading = useRef<HTMLHeadingElement>(null);
   async function markAll() {
+    if (marking) { return; }
     setError("");
     setMarking(true);
     try {
       await api.markNotificationsRead("all");
+      if (document.activeElement === markButton.current) { panelHeading.current?.focus({ preventScroll: true }); }
       await queryClient.invalidateQueries({ queryKey: ["notifications"] });
     } catch {
       setError("Couldn’t mark notifications as read. Try again.");
@@ -106,8 +110,8 @@ export function NotificationCenter({ onNavigate }: { onNavigate: (link: Notifica
       {open && (
         <section id="notification-panel" aria-labelledby="notification-heading" className="elevated-popover absolute inset-x-2 top-full z-40 mt-2 flex max-h-[min(70dvh,32rem,calc(100dvh_-_6rem_-_env(safe-area-inset-top)))] flex-col overflow-hidden rounded-2xl border border-transparent bg-panel lg:inset-s-auto lg:end-0 lg:w-[380px]">
           <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
-            <div><h2 id="notification-heading" className="text-sm font-semibold">Notifications</h2>{query.data && <p className="text-xs text-muted">{unread ? `${unread} unread` : "No unread notifications"}</p>}</div>
-            {unread > 0 && <button type="button" onClick={() => void markAll()} disabled={marking} className="flex min-h-8 items-center gap-1 rounded-sm text-xs text-accent"><CheckCheck size={13} />{marking ? "Marking as read…" : "Mark all as read"}</button>}
+            <div><h2 id="notification-heading" ref={panelHeading} tabIndex={-1} className="text-sm font-semibold">Notifications</h2>{query.data && <p className="text-xs text-muted">{unread ? `${unread} unread` : "No unread notifications"}</p>}</div>
+            {unread > 0 && <button ref={markButton} type="button" onClick={() => void markAll()} aria-disabled={marking} className="flex min-h-8 items-center gap-1 rounded-sm text-xs text-accent"><CheckCheck size={13} />{marking ? "Marking as read…" : "Mark all as read"}</button>}
           </div>
           <div className="min-h-0 overflow-y-auto overscroll-contain">
             {error && <p role="alert" className="px-4 py-2 text-xs text-danger">{error}</p>}

@@ -45,6 +45,7 @@ export function CommunityPage({ myHandle, onTail }: { myHandle: string | null; o
   const [sort, setSort] = useState<PickSort>("popular");
   const [viewing, setViewing] = useState<string | null>(null);
   const profileRegion = useRef<HTMLElement>(null);
+  const pickFilters = useRef<HTMLDivElement>(null);
   const [focusPost, setFocusPost] = useState<number | null>(null);
   const target = useNavStore((state) => state.community);
   const consume = useNavStore((state) => state.consumeCommunity);
@@ -98,16 +99,19 @@ export function CommunityPage({ myHandle, onTail }: { myHandle: string | null; o
       )}
       {tab === "picks" && (
         <div className="space-y-3">
-          <div><Segmented label="Pick lists" value={sort} onChange={setSort} options={PICK_SORTS} /></div>
+          <div ref={pickFilters}><Segmented label="Pick lists" value={sort} onChange={setSort} options={PICK_SORTS} /></div>
           {picks.isLoading ? <LoadingBlock label="Loading picks…" /> : picks.isError && !picks.data ? (
             <QueryError message="Couldn’t load community picks." onRetry={() => void picks.refetch()} />
           ) : picks.data?.picks.length ? (
             <div className="grid gap-3 lg:grid-cols-2">{picks.data.picks.map((post) => <PickCard key={post.id} post={post} onProfile={openProfile} onTail={onTail} />)}</div>
-          ) : <div className="rounded-2xl border border-line bg-panel"><EmptyState>{sort === "sharp" ? "No pending picks yet from bettors with at least 10 settled picks and a winning record." : "No picks in this list yet."}{sort !== "recent" && <> <button type="button" onClick={() => setSort("recent")} className="font-semibold text-accent underline">Show latest picks</button></>}</EmptyState></div>}
+          ) : <div className="rounded-2xl border border-line bg-panel"><EmptyState>{sort === "sharp" ? "No pending picks yet from bettors with at least 10 settled picks and a winning record." : "No picks in this list yet."}{sort !== "recent" && <> <button type="button" onClick={() => {
+            setSort("recent");
+            requestAnimationFrame(() => pickFilters.current?.querySelector<HTMLButtonElement>('button[aria-pressed="true"]')?.focus());
+          }} className="font-semibold text-accent underline">Show latest picks</button></>}</EmptyState></div>}
         </div>
       )}
       {tab === "leaderboards" && <Leaderboards onProfile={openProfile} />}
-      {tab === "profile" && <section ref={profileRegion} tabIndex={-1} aria-label={viewing && viewing !== myHandle ? `Profile for @${viewing}` : "My profile"} className="space-y-4">
+      {tab === "profile" && <section ref={profileRegion} tabIndex={-1} aria-label={viewing && viewing !== myHandle ? `Profile for @${viewing}` : "My profile"} className="space-y-4 [overflow-anchor:none]">
         {profileHandle ? <>
           <ProfileView key={profileHandle} handle={profileHandle} onBack={viewing && viewing !== myHandle ? () => { setViewing(null); focusProfile(); } : undefined} onProfile={openProfile} onTail={onTail} />
           {(!viewing || viewing === myHandle) && <AchievementsPanel />}

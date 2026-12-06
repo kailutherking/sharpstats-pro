@@ -48,10 +48,10 @@ describe("BetSlip", () => {
     useBetSlip.getState().add(leg);
     renderSlip();
     expect(screen.getByText("RESEARCH BANKROLL · NO REAL MONEY")).toBeInTheDocument();
-    expect(await screen.findByRole("button", { name: "Enter a stake" })).toBeDisabled();
+    expect(await screen.findByRole("button", { name: "Enter a stake" })).toHaveAttribute("aria-disabled", "true");
     fireEvent.change(screen.getByLabelText(`Stake for ${leg.label}`), { target: { value: "25" } });
     const submit = await screen.findByRole("button", { name: /Place bet · \$25\.00/ }, { timeout: 3000 });
-    await waitFor(() => expect(submit).toBeEnabled());
+    await waitFor(() => expect(submit).toHaveAttribute("aria-disabled", "false"));
     expect(screen.getByText("$47.73")).toBeInTheDocument();
     expect(screen.getByText("Moderate")).toBeInTheDocument();
     fireEvent.click(submit);
@@ -72,10 +72,10 @@ describe("BetSlip", () => {
     const previousConfirmation = screen.getByRole("button", { name: /Confirm bet · \$25\.00/ });
     fireEvent.change(screen.getByLabelText(`Stake for ${leg.label}`), { target: { value: "50" } });
 
-    expect(previousConfirmation).toBeDisabled();
+    expect(previousConfirmation).toHaveAttribute("aria-disabled", "true");
     fireEvent.click(previousConfirmation);
     expect(placeSlip).not.toHaveBeenCalled();
-    expect(await screen.findByRole("button", { name: /Place bet · \$50\.00/ })).toBeEnabled();
+    expect(await screen.findByRole("button", { name: /Place bet · \$50\.00/ })).toHaveAttribute("aria-disabled", "false");
   });
 
   it("labels risk by the share of bankroll staked", () => {
@@ -92,7 +92,7 @@ describe("BetSlip", () => {
     useBetSlip.getState().setStake(leg.key, "25");
     renderSlip();
     expect(await screen.findByText("Price moved to -120.", {}, { timeout: 3000 })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Place bet/ })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /Place bet/ })).toHaveAttribute("aria-disabled", "true");
     fireEvent.click(screen.getByRole("button", { name: "Accept new odds" }));
     expect(useBetSlip.getState().legs[0].american).toBe(-120);
   });

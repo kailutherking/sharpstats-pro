@@ -42,6 +42,7 @@ export function BetSlip() {
   const [error, setError] = useState("");
   const [confirmClear, setConfirmClear] = useState(false);
   const heading = useRef<HTMLParagraphElement>(null);
+  const placing = useRef(false);
   const [reviewedQuote, setReviewedQuote] = useState<SlipQuote | null>(null);
   const balance = useQuery({ queryKey: ["open-bets"], queryFn: api.openBets, enabled: open, staleTime: 15_000 });
   const effectiveMode = legs.length < 2 ? "single" : mode;
@@ -73,8 +74,10 @@ export function BetSlip() {
       setError("");
       setReviewedQuote(null);
       clear();
+      requestAnimationFrame(() => heading.current?.focus());
       for (const key of SIM_QUERY_KEYS) { void queryClient.invalidateQueries({ queryKey: [key] }); }
     },
+    onSettled: () => { placing.current = false; },
     onError: (issue) => { setReviewedQuote(null); setError(issue instanceof Error ? issue.message : "Couldn’t place the bet. Try again."); void quoteQuery.refetch(); },
   });
 
@@ -87,7 +90,7 @@ export function BetSlip() {
   const bankroll = quote?.bankroll ?? balance.data?.bankroll;
   const risk = quote ? riskLevel(quote.totalStake, quote.bankroll.currentBankroll) : null;
   const ready = Boolean(quote && !quote.problems.length && !changed.length && !updating && quote.totalStake > 0);
-  const closeSlip = () => { if (!place.isPending) { setOpen(false); } };
+  const closeSlip = () => { if (!placing.current) { setOpen(false); } };
   const count = legs.length;
   const action = effectiveMode === "parlay" ? "parlay" : count === 1 ? "bet" : "bets";
   const actionLabel = place.isPending ? "Placing…" : updating ? "Updating quote…" : quoteError ? "Quote unavailable"
@@ -105,8 +108,8 @@ export function BetSlip() {
           <ModalCloseButton onClose={closeSlip} label="Close bet slip" disabled={place.isPending} />
         </div>
         {bankroll && <div className="grid grid-cols-2 border-b border-line text-xs">
-          <div className="border-e border-line px-5 py-3"><p className="text-[10px] text-muted">Current bankroll</p><p className="mt-0.5 font-display text-base font-bold">{usd(bankroll.currentBankroll)}</p></div>
-          <div className="px-5 py-3"><p className="text-[10px] text-muted">Available funds</p><p className="mt-0.5 font-display text-base font-bold text-accent">{usd(bankroll.available)}</p></div>
+          <div className="border-e border-line px-5 py-3"><p className="text-[10px] text-muted">Current bankroll</p><p className="mt-0.5 font-display text-base font-bold tabular-nums">{usd(bankroll.currentBankroll)}</p></div>
+          <div className="px-5 py-3"><p className="text-[10px] text-muted">Available funds</p><p className="mt-0.5 font-display text-base font-bold tabular-nums text-accent">{usd(bankroll.available)}</p></div>
         </div>}
         <div className="min-h-32 flex-1 overflow-y-auto overscroll-contain px-5 py-4">
           <div role="status">{placed && <div className="mb-4 flex gap-2 rounded-xl border border-accent-border bg-accent-subtle p-3 text-xs text-secondary"><CheckCircle2 size={16} className="mt-0.5 shrink-0 text-accent" /><span>{placed} Follow it under Make A Bet → Pending bets.</span></div>}</div>
@@ -121,13 +124,13 @@ export function BetSlip() {
               const wager = effectiveMode === "single" ? quote?.wagers[index] : undefined;
               return <li key={leg.key} className="rounded-xl border border-line bg-surface-inset p-3">
                 <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0"><p className="text-xs font-semibold leading-snug">{leg.label}</p><p className="mt-1 text-xs wrap-anywhere text-muted">{leg.event}</p><p className="mt-0.5 text-[10px] text-muted">{leg.bookName}{priced?.live ? " · live price" : ""}</p></div>
+                  <div className="min-w-0"><p className="text-xs leading-normal font-semibold wrap-anywhere">{leg.label}</p><p className="mt-1 text-xs wrap-anywhere text-muted">{leg.event}</p><p className="mt-0.5 text-[10px] text-muted">{leg.bookName}{priced?.live ? " · live price" : ""}</p></div>
                   <div className="flex shrink-0 items-center gap-2"><span className="font-display text-sm font-bold tabular-nums">{american(leg.american)}</span><button type="button" onClick={() => remove(leg.key)} disabled={place.isPending} aria-label={`Remove ${leg.label}`} className="grid size-8 place-items-center rounded-md text-muted hover:bg-surface-hover hover:text-danger"><Trash2 size={13} /></button></div>
                 </div>
                 {priced?.changed && <p className="mt-2 text-[10px] text-warning">Price moved to {american(priced.american)}.</p>}
                 {effectiveMode === "single" && <div className="mt-3 flex flex-wrap items-center gap-2">
                   <label className="flex min-w-40 flex-1 items-center gap-2 rounded-lg border border-control bg-surface-sunken px-3 py-2 text-xs text-muted focus-within:border-focus"><span className="whitespace-nowrap">Stake $</span><input disabled={place.isPending} inputMode="decimal" value={leg.stake} onChange={(event) => setStake(leg.key, event.target.value)} placeholder="0.00" aria-label={`Stake for ${leg.label}`} className="min-w-0 w-full bg-transparent text-end text-sm tabular-nums text-foreground outline-hidden" /></label>
-                  <div className="w-[104px] text-right text-[10px] text-muted">To win<p className="text-sm font-semibold text-foreground">{wager && wager.stake > 0 ? usd(wager.profit) : "—"}</p></div>
+                  <div className="w-[104px] text-right text-[10px] text-muted">To win<p className="text-sm font-semibold tabular-nums text-foreground">{wager && wager.stake > 0 ? usd(wager.profit) : "—"}</p></div>
                 </div>}
               </li>;
             })}</ul>
@@ -150,11 +153,12 @@ export function BetSlip() {
         </div>
         {count > 0 && <div className="border-t border-line px-5 py-4">
           {confirming && quote && <p className="mb-2 text-center text-xs text-muted">Stake {usd(quote.totalStake)} from your Research Bankroll. Potential payout if {action === "bets" ? "all bets win" : "it wins"}: {usd(quote.totalPayout)}.</p>}
-          <button type="button" disabled={!ready || place.isPending} onClick={() => {
-            if (!ready || !quote || place.isPending) { return; }
-            if (confirming) { place.mutate(request); }
-            else { setReviewedQuote(quote); }
-          }} className="w-full rounded-xl bg-accent-solid py-3 text-sm font-bold text-on-accent disabled:opacity-50">{actionLabel}</button>
+          <button type="button" aria-disabled={!ready || place.isPending} onClick={() => {
+            if (!ready || !quote || placing.current) { return; }
+            if (!confirming) { setReviewedQuote(quote); return; }
+            placing.current = true;
+            place.mutate(request);
+          }} className="w-full rounded-xl bg-accent-solid py-3 text-sm font-bold text-on-accent aria-disabled:opacity-50">{actionLabel}</button>
           {confirming && <button type="button" onClick={() => setReviewedQuote(null)} disabled={place.isPending} className="mt-2 w-full py-1.5 text-xs text-muted hover:text-foreground">Back</button>}
           <button type="button" onClick={() => setConfirmClear(true)} disabled={place.isPending} className="mt-2 w-full py-1.5 text-xs text-muted hover:text-foreground">Clear slip</button>
         </div>}

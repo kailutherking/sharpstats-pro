@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { BadgeCheck, Copy, Flame, Heart, Lock, MessageCircle, Share2, ThumbsDown, Trash2 } from "lucide-react";
@@ -23,20 +23,25 @@ function Comments({ postId }: { postId: number }) {
   const queryClient = useQueryClient();
   const [draft, setDraft] = useState("");
   const [error, setError] = useState("");
+  const [posting, setPosting] = useState(false);
+  const [posted, setPosted] = useState(false);
   const [deleteError, setDeleteError] = useState("");
   const [commentToDelete, setCommentToDelete] = useState<number | null>(null);
   const query = useQuery({ queryKey: ["comments", postId], queryFn: () => api.comments(postId) });
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (!draft.trim()) { return; }
+    if (posting || !draft.trim()) { return; }
     setError("");
+    setPosting(true);
+    setPosted(false);
     try {
       await api.addComment(postId, draft.trim());
-      setDraft("");
+      setDraft((current) => current === draft ? "" : current);
+      setPosted(true);
       await queryClient.invalidateQueries({ queryKey: ["comments", postId] });
     } catch (error_) {
       setError(error_ instanceof Error ? error_.message : "Couldn’t post your comment. Try again.");
-    }
+    } finally { setPosting(false); }
   }
   async function deleteComment(commentId: number) {
     setDeleteError("");
@@ -64,8 +69,9 @@ function Comments({ postId }: { postId: number }) {
         <label className="min-w-0 flex-1 text-xs font-semibold">Comment
           <input value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={500} className={`${inputClass} mt-1 block w-full`} />
         </label>
-        <button type="submit" disabled={!draft.trim()} className="self-end rounded-lg bg-accent-solid px-3 py-2 text-xs font-bold text-on-accent disabled:opacity-50">Post comment</button>
+        <button type="submit" aria-disabled={posting || !draft.trim()} className="self-end rounded-lg bg-accent-solid px-3 py-2 text-xs font-bold text-on-accent aria-disabled:opacity-50">{posting ? "Posting…" : "Post comment"}</button>
       </form>
+      <div role="status">{posted && <p className="text-xs text-muted">Comment posted.</p>}</div>
       {error && <p role="alert" className="text-xs text-danger">{error}</p>}
       {commentToDelete !== null && <ConfirmAction title="Delete this comment?" confirmLabel="Delete comment" onConfirm={() => deleteComment(commentToDelete)} onClose={() => setCommentToDelete(null)}>
         <p>This permanently removes your comment for everyone.</p>
@@ -98,7 +104,12 @@ export function PickCard({ post, onProfile, onTail, onChanged }: { post: PostVie
       setError(error instanceof Error ? error.message : "Couldn’t update your reaction. Try again.");
     }
   }
+  const sharingNow = useRef(false);
+  const [sharing, setSharing] = useState(false);
   async function share() {
+    if (sharingNow.current) { return; }
+    sharingNow.current = true;
+    setSharing(true);
     setError("");
     setNote("");
     const text = pick ? `${current.author.name} on SharpStats: ${pick.selection ?? ""}${pick.line !== null ? ` ${pick.line}` : ""} @ ${pick.odds?.toFixed(2)} (${pick.event ?? ""})` : `${current.author.name} on SharpStats: ${current.body}`;
@@ -109,6 +120,9 @@ export function PickCard({ post, onProfile, onTail, onChanged }: { post: PostVie
       if (!(error_ instanceof DOMException && error_.name === "AbortError")) {
         setError("Couldn’t share this post. Try again.");
       }
+    } finally {
+      sharingNow.current = false;
+      setSharing(false);
     }
   }
   async function deletePost() {
@@ -161,7 +175,7 @@ export function PickCard({ post, onProfile, onTail, onChanged }: { post: PostVie
           );
         })}
         <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex min-h-[32px] items-center gap-1 rounded-lg px-2.5 text-[11px] text-muted hover:bg-surface-hover"><MessageCircle size={13} />{open ? "Hide comments" : "Show comments"}{current.comments ? <span>({current.comments})</span> : null}</button>
-        <button type="button" onClick={() => void share()} className="ml-auto flex min-h-[32px] items-center gap-1 rounded-lg px-2.5 text-[11px] text-muted hover:bg-surface-hover"><Share2 size={13} />Share</button>
+        <button type="button" onClick={() => void share()} aria-disabled={sharing} className="ms-auto flex min-h-[32px] items-center gap-1 rounded-lg px-2.5 text-[11px] text-muted hover:bg-surface-hover"><Share2 size={13} />Share</button>
       </div>
       <div role="status">{note && <p className="mt-1 text-xs text-muted">{note}</p>}</div>
       {error && <p role="alert" className="mt-1 text-xs text-danger">{error}</p>}
