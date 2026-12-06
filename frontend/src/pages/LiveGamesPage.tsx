@@ -270,7 +270,7 @@ export function LiveGamesScreen() {
         <div>
           <p className="mb-2 text-[10px] font-bold tracking-[0.17em] text-lime">RESEARCH</p>
           <h2 className="font-display text-2xl font-extrabold">Live games</h2>
-          <p className="mt-1.5 text-sm text-muted">Scores, win probability, live lines and player trackers. Opening one of today's games earns $100 of simulated bankroll, up to five games a day.</p>
+          <p className="mt-1.5 text-sm text-muted">Scores, win probability, live lines and player trackers. Reviewing one of today's games earns a $100 research credit, up to five games a day.</p>
         </div>
         <LeagueSelector value={league} onChange={setLeague} />
       </div>

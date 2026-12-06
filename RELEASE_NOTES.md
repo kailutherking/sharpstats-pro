@@ -1,5 +1,112 @@
 # Release notes
 
+## SharpStats Pro 3.2.3
+
+**Version:** 3.2.3
+**Release date:** 2026-12-05
+
+### Features added
+- None.
+
+### Bug fixes
+- Security: patched two vulnerable build and test dependencies (`cross-spawn`, critical; `ws`, high). This fixes the CI dependency-audit failure that blocked deployments. Neither package ships in the production API or frontend bundle.
+
+### Performance improvements
+- None.
+
+### Breaking changes
+- None. Both are patch or minor updates within the ranges their parent packages already declare.
+
+### Known issues
+- `npm audit` still lists 25 moderate advisories (`minimatch`/`glob` inside jest 29 and typescript-eslint). They don't fail CI (`--audit-level=high`). Fixing them requires upgrading jest to a new major version.
+
+## SharpStats Pro 3.2.2
+
+**Version:** 3.2.2
+**Release date:** 2026-12-05
+
+### Features added
+- None.
+
+### Bug fixes
+- Vercel preview deployments now load data. Each new Vercel deployment has its own URL, and the API used to block every one except the production URL with a CORS error. The API now accepts this project's Vercel URLs and still blocks other sites.
+
+### Performance improvements
+- Browsers cache the CORS preflight for 10 minutes, so most API calls skip an extra OPTIONS request.
+
+### Breaking changes
+- None. Websites outside the allowlist now get a `403` response instead of a response without CORS headers. Browsers blocked those responses before as well.
+
+### Known issues
+- Vercel previews call the production API and use its database. Set `CORS_VERCEL_PROJECT=off` on the production API if previews should use a separate backend.
+
+## SharpStats Pro 3.2.1
+
+**Version:** 3.2.1
+**Release date:** 2026-11-29
+
+### Features added
+- None.
+
+### Bug fixes
+- None.
+
+### Changed
+- SharpStats now reads as a sports research and analytics platform: "practice" and "simulated" wording is gone from every screen. Your bets are just bets, tracked in your Research Bankroll, with the same bankroll tracking, analytics and research progression as before.
+
+### Performance improvements
+- None.
+
+### Breaking changes
+- `GET /api/bankroll` renames the `simulation` field to `overview` (the SharpStats frontend didn't use it).
+
+### Known issues
+- The NFL injury "practice participation" report keeps the word "practice": it refers to team practices.
+
+## SharpStats Pro 3.2.0
+
+**Version:** 3.2.0
+**Release date:** 2026-11-29
+
+### Features added
+- **Daily research objectives:** six steps of a pre-game research session (injury report, line movement, sportsbook prices, team trends, live games, player props), with a bonus for finishing all six.
+- **Research streak:** count the days you research in a row, with credits at 3, 7, 14, 30, 60 and 100 days.
+- **Research level and badges:** research earns XP toward your level (Scout to Master Analyst) and new badges like Injury Analyst, Line Watcher and Iron Researcher.
+- **Research hub and dashboard progress:** see today's objectives, your level, streak, badges and a log of the research you've done.
+
+### Bug fixes
+- None.
+
+### Performance improvements
+- None.
+
+### Breaking changes
+- **Streaks restarted:** the streak now counts research days instead of app opens, so every current streak starts over (best streaks are kept). Migration `008_research_progression.sql` runs at startup.
+- Ranks are renamed (Rookie → Scout, Contender → Analyst, Pro → Strategist, Legend → Master Analyst). Levels and XP carry over.
+
+### Known issues
+- Sportsbook price comparison is recorded when a game opens on the Odds screen, which may load extra markets (Odds API credits), as before.
+
+## SharpStats Pro 3.1.2
+
+**Version:** 3.1.2
+**Release date:** 2026-11-27
+
+### Features added
+- None. Same features as 3.1.0 (Games of the Day).
+
+### Bug fixes
+- The frontend Docker image builds again (a newer JavaScript method in Make A Bet broke the standalone build). This unblocks the release and production images.
+
+### Performance improvements
+- None.
+
+### Breaking changes
+- None beyond those in 3.0.0 and 2.0.0, whose database migrations run on the first production deploy since 1.7.0.
+
+### Known issues
+- Same as 3.1.1.
+
 ## SharpStats Pro 3.1.1
 
 **Version:** 3.1.1

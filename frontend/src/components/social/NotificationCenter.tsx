@@ -19,9 +19,11 @@ export function NotificationCenter({ onNavigate }: { onNavigate: (link: Notifica
   const ref = useRef<HTMLDivElement>(null);
   const query = useQuery({ queryKey: ["notifications"], queryFn: () => api.notifications(30), refetchInterval: 120_000 });
   useRealtime(null, {
-    // Research rewards (simulated bankroll): refresh balances and let the app show a toast.
+    // Research credits (Research Bankroll): refresh balances and let the app show a toast.
     reward: (data) => {
-      for (const key of ["rewards", "summary", "bankroll-history", "open-bets", "sim-analytics"]) void queryClient.invalidateQueries({ queryKey: [key] });
+      // XP and badges update a moment later (evaluated after the credit), so refresh them too.
+      for (const key of ["rewards", "summary", "bankroll-history", "open-bets", "sim-analytics", "achievements", "social-me"]) void queryClient.invalidateQueries({ queryKey: [key] });
+      setTimeout(() => { for (const key of ["achievements", "social-me", "rewards"]) void queryClient.invalidateQueries({ queryKey: [key] }); }, 2500);
       window.dispatchEvent(new CustomEvent("sharpstats:reward", { detail: data }));
     },
     notification: (data) => {

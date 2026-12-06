@@ -49,7 +49,7 @@ export function MarketBoard({ selections, games, books, sizing, bookFilter, onHi
   sizing: Sizing | undefined;
   bookFilter: string;
   onHistory: (selection: Selection) => void;
-  /** Adds the price to the simulated bet slip. */
+  /** Adds the price to the bet slip. */
   onSlip?: (selection: Selection, price: BookPrice) => void;
   onGame: (gameId: string) => void;
 }) {
@@ -130,7 +130,7 @@ export function MarketBoard({ selections, games, books, sizing, bookFilter, onHi
                     <td className="px-4 py-3 text-right align-middle">
                       <span className="inline-flex gap-1">
                         <button type="button" onClick={() => onHistory(selection)} aria-label={`Line history for ${selection.label}`} title="Line movement & odds history" className="rounded-md border border-line p-1.5 text-muted hover:border-lime hover:text-lime"><LineChart size={12} /></button>
-                        {onSlip && <button type="button" onClick={() => onSlip(selection, price)} aria-label={`Add ${selection.label} at ${price.book} to the bet slip`} title="Add to simulated bet slip" className="rounded-md border border-[#3b4a2c] bg-[#1a2118] p-1.5 text-lime hover:bg-[#243020]"><ReceiptText size={12} /></button>}
+                        {onSlip && <button type="button" onClick={() => onSlip(selection, price)} aria-label={`Add ${selection.label} at ${price.book} to the bet slip`} title="Add to bet slip" className="rounded-md border border-[#3b4a2c] bg-[#1a2118] p-1.5 text-lime hover:bg-[#243020]"><ReceiptText size={12} /></button>}
                       </span>
                     </td>
                   </tr>

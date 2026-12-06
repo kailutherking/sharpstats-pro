@@ -1,9 +1,10 @@
 import type { ReactNode } from "react";
-import { Calendar, Crosshair, Crown, Flame, Layers, Medal, Send, ShoppingBag, Split, Target, Users } from "lucide-react";
+import { Calendar, CheckCircle2, ClipboardCheck, Crosshair, Crown, Flame, HeartPulse, Layers, LineChart, Medal, Radio, Scale, Send, ShoppingBag, Split, Target, TrendingUp, Users } from "lucide-react";
 import { Avatar } from "../stats/StatsUi";
 
 export const BADGE_ICONS: Record<string, typeof Medal> = {
   send: Send, flame: Flame, crown: Crown, target: Target, crosshair: Crosshair, "shopping-bag": ShoppingBag, split: Split, layers: Layers, users: Users, calendar: Calendar,
+  "check-circle": CheckCircle2, "heart-pulse": HeartPulse, "trending-up": TrendingUp, scale: Scale, radio: Radio, "line-chart": LineChart, "clipboard-check": ClipboardCheck,
 };
 
 export function BadgeIcon({ icon, size = 14 }: { icon: string; size?: number }) {

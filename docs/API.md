@@ -37,7 +37,7 @@ SharpStats is a research game with a simulated bankroll: every account starts wi
 | Method | Path | Description |
 |---|---|---|
 | GET | `/bets?search=` | Wager history (newest first, up to 500). Each row has `source: "simulated"` and `cancelled: true` for wagers cancelled before the start |
-| GET | `/rewards` | Research rewards: today's earnings per activity against its daily cap, daily missions with progress, the last 30 rewards, lifetime total and the bankroll overview. Calling it records the daily login reward |
+| GET | `/rewards` | Research progress: `activities` (each research action's credit and today's limit), `objectives` (six daily research objectives with progress), `session` (done, total, complete, bonus, actions today), `streak` (current, best, researched today, last 7 days, next milestone and bonus), `progression` (XP, level, rank, XP in level, next rank), `history` (research log, last 30), `earnedToday`, `lifetimeEarned`, `researchActions`, `bankroll`. Calling it records the daily check-in |
 
 Removed in 2.0.0: `POST /bets`, `PATCH /bets/:id`, `DELETE /bets/:id`, `POST /bets/import`, `POST /bets/grade`, `GET /bets/export`, `GET /bets/report/xlsx`, `GET /bets/report/pdf`.
 
@@ -55,7 +55,7 @@ Rewards are recorded by the research endpoints themselves after a successful res
 | `market_tool` | `GET /odds/ev`, `GET /odds/arbitrage`, `GET /odds/scan` | $25 | 1 |
 | `follow` | `PUT /stats/favorites` with `favorite: true` | $10 | 5 (once per team or player, ever) |
 
-Missions (bonus once a day): 3 distinct live games (+$75), 2 distinct player props (+$50), the injury report (+$25), the odds board (+$25). Each reward is also written to the bankroll ledger (`kind: "reward"`) and pushed on the personal realtime stream as a `reward` event.
+Daily research objectives (bonus once a day): the injury report (+$25), line movement (+$25), prices on 3 distinct games (+$50), 2 distinct teams' trends (+$25), 3 distinct live games (+$75), 2 distinct player props (+$50); all six adds a +$100 session bonus (`kind: "mission"`, ref `full_session`). Research-streak milestones (3, 7, 14, 30, 60, 100 days) pay $50–$1,000 (`kind: "streak"`). New actions: `line_movement` (`GET /odds/movement`, `GET /odds/history` for game lines), `book_compare` (`GET /odds/game/:id`), `team_research` (`GET /stats/team/:id`, `GET /injuries/team/:id`), $25 once a day each. Research actions also update XP and badges (`GET /social/achievements`). Each reward is also written to the bankroll ledger (`kind: "reward"`) and pushed on the personal realtime stream as a `reward` event.
 
 ## Analytics and odds
 
@@ -63,7 +63,7 @@ Missions (bonus once a day): 3 distinct live games (+$75), 2 distinct player pro
 |---|---|---|
 | GET | `/analytics/summary` | Daily/weekly/monthly P/L, ROI, win rate, units, settled and total bets, longest and current streak, biggest win and loss, best sport/market/sportsbook, research rewards earned, available bankroll, CLV. Cancelled wagers are excluded |
 | GET | `/analytics/performance` | Grouped league/sport/book/market performance and time series |
-| GET | `/bankroll` | Bankroll and simulated exposure |
+| GET | `/bankroll` | `{ bankroll, overview }`: stored bankroll and the live overview (available, exposure, risk %, open bets). `overview` was named `simulation` before 3.2.1 |
 | PUT | `/bankroll` | `{ "unit_size" }` only; the starting bankroll is fixed at $500 |
 | GET | `/odds/scan?sport=basketball_nba&includeProps=true` | Market Lab: provider market prices, no-vig multi-book consensus, EV and arbitrage |
 | GET | `/odds/snapshots` | Market Lab: per-user historical price snapshots |
