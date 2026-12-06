@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { api } from "./api";
 import type { OddsAlert, OddsSport } from "./oddsTypes";
 import { parseSse } from "./sse";
@@ -15,7 +15,7 @@ export function useOddsStream(sport: OddsSport, handlers: { onUpdate: (update: S
   const [state, setState] = useState<StreamState>("connecting");
   const [lastEventAt, setLastEventAt] = useState<string | null>(null);
   const handlersRef = useRef(handlers);
-  handlersRef.current = handlers;
+  useLayoutEffect(() => { handlersRef.current = handlers; }, [handlers]);
 
   useEffect(() => {
     if (typeof TextDecoder === "undefined" || typeof AbortController === "undefined") {

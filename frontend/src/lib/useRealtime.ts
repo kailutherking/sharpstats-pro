@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { api } from "./api";
 import { parseSse } from "./sse";
 
@@ -11,7 +11,7 @@ export type RealtimeState = "connecting" | "live" | "reconnecting" | "offline";
 export function useRealtime(topic: string | null, handlers: Record<string, (data: unknown) => void>, enabled = true): RealtimeState {
   const [state, setState] = useState<RealtimeState>("connecting");
   const handlersRef = useRef(handlers);
-  handlersRef.current = handlers;
+  useLayoutEffect(() => { handlersRef.current = handlers; }, [handlers]);
   useEffect(() => {
     if (!enabled || typeof TextDecoder === "undefined" || typeof AbortController === "undefined") { setState("offline"); return; }
     const controller = new AbortController();

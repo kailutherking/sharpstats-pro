@@ -2,7 +2,7 @@ import { NcaaFutures } from "../components/ncaa/NcaaHub";
 import { useNavStore } from "../lib/navStore";
 import { slipLegFor } from "../lib/slipLegs";
 import { useBetSlip } from "../lib/betSlipStore";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bell, Clock3, RefreshCw, Star, Wifi, WifiOff, X } from "lucide-react";
 import { api } from "../lib/api";
@@ -130,9 +130,9 @@ export function OddsPage() {
 
   const games = useMemo(() => new Map<string, OddsGame>((data?.games ?? []).map((game) => [game.id, game])), [data]);
   const books = data?.books ?? [];
-  const rules = alerts.data?.rules ?? [];
+  const rules = useMemo(() => alerts.data?.rules ?? [], [alerts.data]);
   const rulesRef = useRef(rules);
-  rulesRef.current = rules;
+  useLayoutEffect(() => { rulesRef.current = rules; }, [rules]);
 
   const stream = useOddsStream(sport, {
     onUpdate: () => {
