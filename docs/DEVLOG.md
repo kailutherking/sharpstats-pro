@@ -2,6 +2,14 @@
 
 One entry per completed task, newest first. Commit hashes refer to the feature branch commit; see `git log` for merges.
 
+## 2026-12-06 — Restore the odds board at startup (3.4.1)
+
+- **Feature:** Odds board restore after restart
+- **Description:** Production check after 3.4.0: NHL and MLB came from the official feeds, but NBA live games returned 502. Diagnostics showed every league with 0 games after the restart and the next paced refresh about 9 hours away (468 credits left). `getBoard` buys a first refresh, but `oddsSnapshot` (used by Live games) doesn't, so the odds-schedule fallback had nothing until someone opened an odds page. Added `restoreBoards()`, called from `restoreRefreshState()`, which rebuilds each league's featured slice from the lines seen in its last refresh. Verified with a test that restores a board and makes no provider call.
+- **Files changed:** New: `backend/src/services/oddsRestore.test.ts`. Modified: `backend/src/services/odds.service.ts`, CHANGELOG, RELEASE_NOTES, DEVLOG, package files.
+- **Commit hash:** see the `fix(odds)` commit on `fix/restore-odds-board-3.4.1`
+- **Version:** 3.4.1
+
 ## 2026-12-06 — Official MLB and NHL feeds (3.4.0)
 
 - **Feature:** MLB Stats API and NHL web API as ESPN's backup for scores, grading and the MLB injured list

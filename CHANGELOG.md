@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [3.4.1] - 2026-12-06
+
+### Fixed
+- Odds board after a restart: every deploy started with an empty board, and credit pacing put the next paid refresh hours away (about 9 hours on the free plan). The first odds page view bought a refresh, but Live games reads the board without buying one, so right after the 3.4.0 deploy NBA live games returned 502 until someone opened Make A Bet. At startup the server now restores each league's last refreshed board from `odds_lines`/`odds_games` (lines seen in that refresh, games that started at most 4 hours ago, refreshed within 36 hours), keeping its real fetch time so pacing continues unchanged. Deploys no longer spend credits just to repopulate the board.
+
 ## [3.4.0] - 2026-12-06
 
 ### Added

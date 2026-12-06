@@ -1,5 +1,25 @@
 # Release notes
 
+## SharpStats Pro 3.4.1
+
+**Version:** 3.4.1
+**Release date:** 2026-12-06
+
+### Features added
+- None.
+
+### Bug fixes
+- **Odds and live games are ready right after a deploy.** The server reloads the last odds board at startup instead of starting empty, so Live games' schedule fallback works immediately and deploys don't spend API credits.
+
+### Performance improvements
+- One fewer paid refresh per league on every deploy.
+
+### Breaking changes
+- None.
+
+### Known issues
+- Restored prices are as old as the last refresh; the board's "last updated" time shows when that was.
+
 ## SharpStats Pro 3.4.0
 
 **Version:** 3.4.0
