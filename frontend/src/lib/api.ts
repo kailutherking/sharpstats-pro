@@ -24,8 +24,6 @@ import type { Achievements, AppNotification, BookRow, ChatMessage, CommentView, 
 const configuredApiUrl: unknown = import.meta.env.VITE_API_URL;
 const API_URL = resolveApiUrl(typeof configuredApiUrl === "string" ? configuredApiUrl : undefined, window.location.hostname);
 
-console.log("API URL:", API_URL);
-
 async function fetchApi(path: string, options: RequestInit): Promise<Response> {
   try {
     const response = await fetch(`${API_URL}${path}`, options);

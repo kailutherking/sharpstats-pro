@@ -16,7 +16,6 @@ export default defineConfig({
   },
   rules: {
     "@nkzw/no-instanceof": "off",
-    "no-console": "off",
     "quality/no-array-filter-map": "off",
     "quality/no-conditional-empty-object-spread": "off",
     "quality/no-known-value-widening": "off",
@@ -43,6 +42,65 @@ export default defineConfig({
     }],
   },
   overrides: [
+    {
+      // Keep existing startup, provider fallback, and request-error diagnostics.
+      files: [
+        "backend/src/controllers/injury.controller.ts",
+        "backend/src/controllers/liveGame.controller.ts",
+        "backend/src/controllers/stats.controller.ts",
+        "backend/src/providers/espnStats.ts",
+        "backend/src/routes/ncaa.routes.ts",
+        "backend/src/services/arbitrage.service.ts",
+        "backend/src/services/evCalculator.service.ts",
+        "backend/src/services/lineMovement.service.ts",
+        "backend/src/services/liveGame.service.ts",
+        "backend/src/services/odds.service.ts",
+        "backend/src/services/oddsAlerts.service.ts",
+        "backend/src/services/social/alertFanout.service.ts",
+        "backend/src/services/social/feed.service.ts",
+        "backend/src/services/social/gamification.service.ts",
+        "backend/src/services/social/liveBetTracker.service.ts",
+        "backend/src/services/social/notification.service.ts",
+        "backend/src/services/social/pick.service.ts",
+        "backend/src/services/statsCache.ts",
+      ],
+      rules: { "no-console": ["error", { allow: ["warn"] }] },
+    },
+    {
+      // Keep existing startup, provider fallback, and request-error diagnostics.
+      files: [
+        "backend/src/services/injury.service.ts",
+        "backend/src/services/ncaa.service.ts",
+        "backend/src/services/simBetting.service.ts",
+        "backend/src/services/stats.service.ts",
+      ],
+      rules: { "no-console": ["error", { allow: ["info", "warn"] }] },
+    },
+    {
+      // Keep existing startup, provider fallback, and request-error diagnostics.
+      files: [
+        "backend/src/server.ts",
+      ],
+      rules: { "no-console": ["error", { allow: ["error", "info", "log"] }] },
+    },
+    {
+      // Keep existing startup, provider fallback, and request-error diagnostics.
+      files: [
+        "backend/src/db/migrate.cli.ts",
+      ],
+      rules: { "no-console": ["error", { allow: ["error", "info"] }] },
+    },
+    {
+      // Keep existing startup, provider fallback, and request-error diagnostics.
+      files: [
+        "backend/src/db/pool.ts",
+        "backend/src/middleware/errors.ts",
+        "backend/src/services/gamesOfDay.service.ts",
+        "backend/src/services/rewards.service.ts",
+        "frontend/src/lib/api.ts",
+      ],
+      rules: { "no-console": ["error", { allow: ["error"] }] },
+    },
     {
       files: ["backend/src/server.ts", "backend/src/db/migrate.cli.ts"],
       // These CommonJS entry points cannot use top-level await.
