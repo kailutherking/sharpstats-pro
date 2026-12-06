@@ -15,7 +15,6 @@ export default defineConfig({
     reportUnusedDisableDirectives: "error",
   },
   rules: {
-    "quality/no-known-value-widening": "off",
     "quality/no-unknown-returns": "off",
     "quality/no-unsafe-dictionary-type": "off",
     "react/purity": "off",
@@ -34,6 +33,35 @@ export default defineConfig({
     }],
   },
   overrides: [
+    {
+      // Existing public return contracts and dynamically keyed tables intentionally declare a wider type.
+      files: [
+        "backend/src/controllers/gamesOfDay.controller.ts",
+        "backend/src/providers/espnLive.ts",
+        "backend/src/providers/ncaaData.test.ts",
+        "backend/src/providers/ncaaData.ts",
+        "backend/src/services/gamesOfDay.service.ts",
+        "backend/src/services/odds.service.ts",
+        "backend/src/services/oddsAggregator.service.ts",
+        "backend/src/services/propResearch.service.ts",
+        "backend/src/services/rewards.service.ts",
+        "backend/src/services/simGrading.ts",
+        "backend/src/services/social/gamification.service.ts",
+        "backend/src/services/statsInsights.ts",
+        "frontend/src/App.tsx",
+        "frontend/src/components/live/LiveOddsPanel.tsx",
+        "frontend/src/components/odds/LineMovement.tsx",
+        "frontend/src/components/sim/BetSlip.tsx",
+        "frontend/src/components/social/ActivityFeed.tsx",
+        "frontend/src/components/social/NotificationCenter.tsx",
+        "frontend/src/components/social/socialUi.tsx",
+        "frontend/src/components/stats/StatsCharts.tsx",
+        "frontend/src/lib/oddsFormat.ts",
+        "frontend/src/lib/sse.ts",
+        "frontend/src/lib/useOddsStream.ts",
+      ],
+      rules: { "quality/no-known-value-widening": "off" },
+    },
     {
       // These pipelines retain separate selection and projection stages, including type-narrowing filters.
       files: [
