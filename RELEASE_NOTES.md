@@ -1,5 +1,27 @@
 # Release notes
 
+## SharpStats Pro 3.3.2
+
+**Version:** 3.3.2
+**Release date:** 2026-12-06
+
+### Features added
+- None.
+
+### Bug fixes
+- **Injury report survives provider outages and redeploys.** If ESPN fails, the page shows the last saved report with a notice saying when it was saved, instead of an error.
+- **Live games shows today's slate when scores are unavailable.** Teams, start times, live/upcoming status and live sportsbook lines come from the odds feed, with a notice that scores will return when the scoreboard feed recovers.
+- **Clearer error messages.** Provider outages now say which feed is down.
+
+### Performance improvements
+- None.
+
+### Breaking changes
+- None. `GET /api/live-games` adds an optional `notice` field.
+
+### Known issues
+- ESPN refuses requests from some Railway network addresses (HTTP 403), and a redeploy can land on one. While that lasts, live scores, box scores, game detail pages and fresh injury updates are unavailable; stats and injuries show their last saved copy.
+
 ## SharpStats Pro 3.3.1
 
 **Version:** 3.3.1

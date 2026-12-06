@@ -25,6 +25,11 @@ describe("LiveGameCard", () => {
     expect(screen.getByText("Q3 · 4:12")).toBeInTheDocument();
   });
 
+  it("is not clickable when the game has no detail page (schedule-only fallback)", () => {
+    render(<LiveGameCard game={{ ...game, home: { ...game.home, score: null }, away: { ...game.away, score: null } }} league="nfl" />);
+    expect(screen.getByRole("button")).toBeDisabled();
+  });
+
   it("labels active injury listings as returning", () => {
     render(<StatusPill status="Active" />);
     expect(screen.getByText("Returning")).toBeInTheDocument();

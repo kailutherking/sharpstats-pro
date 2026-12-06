@@ -91,10 +91,11 @@ export function LineCells({ game, league }: { game: LiveGame; league: League }) 
   );
 }
 
-export function LiveGameCard({ game, league, onOpen }: { game: LiveGame; league: League; onOpen: () => void }) {
+/** `onOpen` is omitted when the game has no detail page (schedule-only fallback while scores are unavailable). */
+export function LiveGameCard({ game, league, onOpen }: { game: LiveGame; league: League; onOpen?: () => void }) {
   const live = isLive(game.status);
   return (
-    <button type="button" data-game-card={game.id} onClick={onOpen} className={`flex w-full flex-col gap-3 rounded-2xl border bg-panel p-4 text-start hover:border-accent-border ${live ? "border-accent-border" : "border-line"}`}>
+    <button type="button" data-game-card={game.id} onClick={onOpen} disabled={!onOpen} className={`flex w-full flex-col gap-3 rounded-2xl border bg-panel p-4 text-start enabled:hover:border-accent-border disabled:cursor-default ${live ? "border-accent-border" : "border-line"}`}>
       <div className="flex items-center justify-between gap-2">
         <StatusBadge game={game} />
         <span className="wrap-anywhere text-xs text-muted">{game.broadcast ?? game.venue ?? ""}</span>
