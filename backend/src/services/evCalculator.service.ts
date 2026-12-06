@@ -140,7 +140,7 @@ const activeEv = new Map<string, Set<string>>();
  * Returns the keys of prices that became +EV in this snapshot.
  */
 export async function syncEvHistory(sport: string, snapshot: EvSnapshot[], now = new Date()): Promise<Set<string>> {
-  const { pool } = await import("../db/pool");
+  const { pool } = await import("../db/pool.js");
   const keyOf = (row: EvSnapshot) => `${row.sideId}|${row.book}|${row.american}`;
   const rows = [...new Map(snapshot.map((row) => [keyOf(row), row])).values()];
   const previous = activeEv.get(sport) ?? new Set<string>();
@@ -199,7 +199,7 @@ export interface EvHistoryRow {
 }
 
 export async function recentEvHistory(sport: string, hours = 24, limit = 100): Promise<EvHistoryRow[]> {
-  const { pool } = await import("../db/pool");
+  const { pool } = await import("../db/pool.js");
   const result = await pool.query<{ side_id: string; book_key: string; price_american: number; game_id: string; market_key: string; label: string; peak_ev: string; first_seen_at: Date; last_seen_at: Date; closed_at: Date | null }>(
     `SELECT side_id, book_key, price_american, game_id, market_key, label, peak_ev::text, first_seen_at, last_seen_at, closed_at
      FROM odds_ev_history WHERE sport=$1 AND first_seen_at > NOW() - make_interval(hours => $2)

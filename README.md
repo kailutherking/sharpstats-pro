@@ -36,7 +36,7 @@ Each page has its own URL (`#make-a-bet`, `#odds-screen`, …), ⌘K / Ctrl+K se
 
 ## Requirements
 
-- Node.js 20+
+- Node.js 22.18+ on the 22.x line, or Node.js 24+
 - npm 10+
 - Docker Desktop (recommended), or PostgreSQL 15+
 

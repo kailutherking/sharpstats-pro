@@ -64,7 +64,7 @@ const LEAGUES: League[] = ["nba", "nfl", "mlb", "nhl", "ncaab"];
  * for players and teams you follow, sharp market moves and league headlines.
  */
 export async function getFeed(viewerId: number, options: { scope: "following" | "all"; filter: FeedFilter; league?: League; limit?: number }): Promise<FeedItem[]> {
-  const { listPosts } = await import("./pick.service");
+  const { listPosts } = await import("./pick.service.js");
   const limit = options.limit ?? 40;
   const want = (filter: FeedFilter) => options.filter === "all" || options.filter === filter;
   const profile = await pool.query<{ favorite_sports: string[] }>("SELECT favorite_sports FROM user_profiles WHERE user_id=$1", [viewerId]);

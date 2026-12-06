@@ -223,7 +223,7 @@ export async function storeAlerts(drafts: Draft[]): Promise<OddsAlert[]> {
       ],
     );
     const stored = result.rows.map(fromRow);
-    if (stored.length) void import("./social/alertFanout.service").then(({ onAlertsStored }) => onAlertsStored(stored));
+    if (stored.length) void import("./social/alertFanout.service.js").then(({ onAlertsStored }) => onAlertsStored(stored));
     return stored;
   } catch (error) {
     console.warn("Odds alert write failed", error instanceof Error ? error.message : error);

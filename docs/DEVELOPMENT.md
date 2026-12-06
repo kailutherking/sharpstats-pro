@@ -2,7 +2,7 @@
 
 ## Local setup
 
-1. Install Node.js 20+ and PostgreSQL 15+.
+1. Install Node.js 22.18+ on the 22.x line, or Node.js 24+, and PostgreSQL 15+.
 2. Copy `.env.example` to `.env`.
 3. Create the database named by `DATABASE_URL`.
 4. Run `npm ci`.
