@@ -8,7 +8,7 @@ export type LiveReaction = typeof LIVE_REACTIONS[number];
 export interface ChatMessage { id: number; author: { userId: number; handle: string; name: string; avatarUrl: string | null }; body: string; createdAt: string; isMine: boolean }
 
 /** Collapses whitespace and drops control characters. */
-const clean = (text: string) => [...text].map((char) => (char.charCodeAt(0) < 32 || char.charCodeAt(0) === 127 ? " " : char)).join("").replaceAll(/\s+/g, " ").trim();
+const clean = (text: string) => text.replaceAll(/\p{Cc}/gu, (char) => (char.charCodeAt(0) < 32 || char.charCodeAt(0) === 127 ? " " : char)).replaceAll(/\s+/g, " ").trim();
 
 export async function gameChat(viewerId: number, league: League, eventId: string) {
   const [messages, gameReactions, playReactions, mine] = await Promise.all([
