@@ -15,7 +15,6 @@ export default defineConfig({
     reportUnusedDisableDirectives: "error",
   },
   rules: {
-    "react/purity": "off",
     "react/set-state-in-effect": "off",
     "typescript/no-non-null-assertion": "off",
     "typescript/no-unsafe-type-assertion": "off",
@@ -31,6 +30,16 @@ export default defineConfig({
     }],
   },
   overrides: [
+    {
+      // These display paths read the current clock for live odds, game, or injury labels.
+      files: [
+        "frontend/src/App.tsx",
+        "frontend/src/components/live/LivePlayerTracker.tsx",
+        "frontend/src/components/odds/LineMovement.tsx",
+        "frontend/src/pages/InjuryReportPage.tsx",
+      ],
+      rules: { "react/purity": "off" },
+    },
     {
       // Unvalidated provider payloads and extensible social metadata narrow their fields at the point of use.
       files: [
