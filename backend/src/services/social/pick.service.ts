@@ -1,3 +1,4 @@
+import { postVisibleTo } from "./postVisibility";
 import { pool } from "../../db/pool";
 import { NotFoundError } from "../stats.service";
 import { evaluateUser } from "./gamification.service";
@@ -91,10 +92,6 @@ export function tailLeg(leg: PostRow["tail_leg"]): NonNullable<PostView["pick"]>
   return { ...rest, selectionId: lineId.slice(0, -(leg.book.length + 1)) };
 }
 
-/** Visibility rule shared by every post query: public, mine, or followers-only from someone I follow. */
-const VISIBLE = `(p.visibility='public' OR p.user_id=$1 OR (p.visibility='followers' AND EXISTS(SELECT 1 FROM follows f WHERE f.follower_id=$1 AND f.following_id=p.user_id)))
-  AND (pr.is_public OR p.user_id=$1)`;
-
 const SELECT_POSTS = `
   SELECT p.*, pr.handle, u.username, pr.avatar_url, pr.xp,
     (SELECT jsonb_object_agg(reaction, n) FROM (SELECT reaction, COUNT(*) AS n FROM reactions WHERE post_id=p.id GROUP BY reaction) rc) AS reaction_counts,
@@ -113,7 +110,7 @@ export type PickSort = "recent" | "popular" | "tailed" | "props" | "winners" | "
 
 export async function listPosts(viewerId: number, options: { authorId?: number; scope?: "following" | "all"; kind?: "pick" | "post"; sort?: PickSort; limit?: number; before?: string; ids?: Array<number> }): Promise<Array<PostView>> {
   const params: Array<unknown> = [viewerId];
-  const where = [VISIBLE];
+  const where = [postVisibleTo("$1")];
   if (options.authorId) { params.push(options.authorId); where.push(`p.user_id=$${params.length}`); }
   if (options.ids) { params.push(options.ids); where.push(`p.id = ANY($${params.length}::bigint[])`); }
   if (options.scope === "following") { where.push("(p.user_id=$1 OR EXISTS(SELECT 1 FROM follows f WHERE f.follower_id=$1 AND f.following_id=p.user_id))"); }
@@ -169,14 +166,15 @@ export async function sharePick(userId: number, betId: number, input: { body: st
   const start = row.commence_time ?? row.espn_start;
   const locked = Boolean(start && start.getTime() > Date.now() && row.result === "pending");
   const settledUnits = resultUnits(row.result, Number(row.odds), units);
-  const inserted = await pool.query<{ id: string }>(
+  const inserted = await pool.query<{ id: string; visibility: Visibility }>(
     `INSERT INTO posts(user_id, kind, body, visibility, bet_id, sport, league, event, event_id, market_key, bet_type, selection, line_value, odds, units, sportsbook, event_start, locked, result, result_units, auto_graded, settled_at)
-     VALUES($1,'pick',$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21) RETURNING id`,
+     SELECT $1,'pick',$2,CASE WHEN pr.is_public THEN $3 ELSE 'private' END,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21
+     FROM user_profiles pr WHERE pr.user_id=$1 RETURNING id, visibility`,
     [userId, input.body, input.visibility, betId, row.sport, row.league, row.event, row.event_id, row.market_key, row.bet_type, row.selection || row.team_player, row.line_value, row.odds, units,
       row.sportsbook, start, locked, row.result, settledUnits, false, row.result === "pending" ? null : new Date()],
   );
   const postId = Number(inserted.rows[0].id);
-  if (input.visibility !== "private") {
+  if (inserted.rows[0].visibility !== "private") {
     const author = await authorName(userId);
     const followers = await followersOf(userId);
     await notify(followers.map((follower) => ({ userId: follower, type: "following_pick" as const, title: `${author.name} shared a pick`, body: `${row.selection || row.team_player || row.event} @ ${Number(row.odds).toFixed(2)} · ${units}u`, link: { page: "Community", postId }, dedupeKey: `pick:${postId}` })));
@@ -188,7 +186,11 @@ export async function sharePick(userId: number, betId: number, input: { body: st
 export class AlreadySharedError extends Error {}
 
 export async function createPost(userId: number, input: { body: string; visibility: Visibility }): Promise<PostView> {
-  const inserted = await pool.query<{ id: string }>("INSERT INTO posts(user_id, kind, body, visibility) VALUES($1,'post',$2,$3) RETURNING id", [userId, input.body, input.visibility]);
+  const inserted = await pool.query<{ id: string }>(
+    `INSERT INTO posts(user_id, kind, body, visibility)
+     SELECT $1,'post',$2,CASE WHEN pr.is_public THEN $3 ELSE 'private' END
+     FROM user_profiles pr WHERE pr.user_id=$1 RETURNING id`, [userId, input.body, input.visibility],
+  );
   return getPost(userId, Number(inserted.rows[0].id));
 }
 

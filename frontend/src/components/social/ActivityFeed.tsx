@@ -70,7 +70,9 @@ export function ActivityFeed({ compact = false, onProfile, onTail, onMore }: { c
   const [visibility, setVisibility] = useState<Visibility>("public");
   const [error, setError] = useState("");
   const [posting, setPosting] = useState(false);
-  const [posted, setPosted] = useState(false);
+  const [posted, setPosted] = useState("");
+  const profile = useQuery({ queryKey: ["social-me"], queryFn: api.socialMe, enabled: !compact });
+  const privateProfile = profile.data?.isPublic === false;
   const feed = useQuery({ queryKey: ["feed", scope, filter], queryFn: () => api.feed(scope, filter), refetchInterval: useRefreshInterval(60_000) });
   const items = feed.data?.items ?? [];
   async function post(event: FormEvent) {
@@ -78,11 +80,11 @@ export function ActivityFeed({ compact = false, onProfile, onTail, onMore }: { c
     if (!draft.trim() || posting) { return; }
     setError("");
     setPosting(true);
-    setPosted(false);
+    setPosted("");
     try {
-      await api.createPost(draft.trim(), visibility);
+      const { post: result } = await api.createPost(draft.trim(), privateProfile ? "private" : visibility);
       setDraft((current) => current === draft ? "" : current);
-      setPosted(true);
+      setPosted(result.visibility === "private" ? "Post saved. Only you can see it." : "Post published.");
       await queryClient.invalidateQueries({ queryKey: ["feed"] });
     } catch (error_) {
       setError(error_ instanceof Error ? error_.message : "Couldn’t publish your post. Try again.");
@@ -110,10 +112,11 @@ export function ActivityFeed({ compact = false, onProfile, onTail, onMore }: { c
         </label>
         <p className="mt-1 text-xs text-muted">To share a pending bet as a pick, open <button type="button" onClick={() => go("Make A Bet")} className="font-semibold text-accent underline">Make A Bet</button>.</p>
         <div className="mt-2 flex items-center justify-between gap-2">
-          <select aria-label="Visibility" value={visibility} onChange={(event) => setVisibility(event.target.value as Visibility)} className={inputClass}><option value="public">Public</option><option value="followers">Followers</option><option value="private">Only me</option></select>
+          <select aria-label="Visibility" disabled={privateProfile} value={privateProfile ? "private" : visibility} onChange={(event) => setVisibility(event.target.value as Visibility)} className={inputClass}><option value="public">Public</option><option value="followers">Followers</option><option value="private">Only me</option></select>
           <button type="submit" aria-busy={posting} aria-disabled={posting || !draft.trim()} className="rounded-lg bg-accent-solid px-4 py-2 text-xs font-bold text-on-accent aria-disabled:opacity-50">{posting ? "Posting…" : "Publish post"}</button>
         </div>
-        <div role="status">{posted && <p className="mt-1 text-xs text-muted">Post published.</p>}</div>
+        {privateProfile && <p className="mt-2 text-xs text-muted">Your profile is private. Only you can see posts you publish.</p>}
+        <div role="status">{posted && <p className="mt-1 text-xs text-muted">{posted}</p>}</div>
         {error && <p role="alert" className="mt-1 text-xs text-danger">{error}</p>}
       </form>
       {feed.isLoading ? <LoadingBlock label="Loading feed…" /> : unavailable ? retry : items.length ? items.map((item) => <FeedItemView key={`${item.kind}-${item.kind === "post" ? item.post.id : item.kind === "event" ? item.event.id : item.news.id}`} item={item} onProfile={onProfile} onTail={onTail} />)

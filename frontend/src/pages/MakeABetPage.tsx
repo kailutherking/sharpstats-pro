@@ -63,8 +63,9 @@ function GameMarkets({ game, selections, sport, books }: { game: OddsGame; selec
           const onSlip = legs.some((leg) => leg.key === selection.id);
           const line = price.point === null ? "" : market.type === "spread" ? `${price.point > 0 ? "+" : ""}${price.point} ` : `${selection.selection === "Over" ? "O" : "U"} ${price.point} `;
           const who = market.type === "total" ? "" : (selection.selection === game.awayTeam ? game.awayAbbr : game.homeAbbr) ?? selection.selection.split(" ").at(-1);
+          const visiblePrice = [who, line.trim(), american(price.american)].filter(Boolean).join(" ");
           return <button key={selection.id} type="button" onClick={() => add(slipLegFor(sport, selection, price, game.label, bookName(books, price.book)))} aria-pressed={onSlip}
-            aria-label={`Add ${selection.selection}${price.point !== null ? ` ${price.point}` : ""} ${market.label} at ${american(price.american)} to the bet slip`}
+            aria-label={`${visiblePrice}. Add ${selection.selection} ${market.label} to the bet slip`}
             className={`rounded-lg border px-2 py-1.5 text-center tabular-nums ${onSlip ? "border-selection-edge bg-accent-subtle" : "border-line bg-surface-sunken hover:border-accent-border"}`}>
             <span className="block truncate text-[10px] text-muted">{who ? `${who} ` : ""}{line}</span>
             <span className={`block text-xs font-bold ${onSlip ? "text-accent" : "text-foreground"}`}>{onSlip && <span aria-hidden="true" className="me-1">✓</span>}{american(price.american)}</span>
@@ -75,7 +76,7 @@ function GameMarkets({ game, selections, sport, books }: { game: OddsGame; selec
   </li>;
 }
 
-export function MakeABetPage({ bets, betsStatus, onRetryBets, search, setSearch }: { bets: Array<Bet>; betsStatus: QueryStatus; onRetryBets: () => void; search: string; setSearch: (value: string) => void }) {
+export function MakeABetPage({ bets, profilePublic, betsStatus, onRetryBets, search, setSearch }: { bets: Array<Bet>; profilePublic?: boolean; betsStatus: QueryStatus; onRetryBets: () => void; search: string; setSearch: (value: string) => void }) {
   const queryClient = useQueryClient();
   const historyHeading = useRef<HTMLHeadingElement>(null);
   const [sport, setSport] = useState<OddsSport>("nba");
@@ -98,7 +99,7 @@ export function MakeABetPage({ bets, betsStatus, onRetryBets, search, setSearch 
   const visible = bets.filter((bet) => filter === "all" || (bet.result === filter && !bet.cancelled));
 
   return <section>
-    {sharing && <SharePickModal bet={sharing} onClose={() => setSharing(null)} onShared={(postId, visibility) => {
+    {sharing && <SharePickModal bet={sharing} profilePublic={profilePublic} onClose={() => setSharing(null)} onShared={(postId, visibility) => {
       queryClient.setQueryData<typeof sharedQuery.data>(["shared-bets"], (current) => ({
         shared: { ...current?.shared, [sharing.id]: postId },
       }));

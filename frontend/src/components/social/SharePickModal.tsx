@@ -7,11 +7,12 @@ import type { Visibility } from "../../lib/socialTypes";
 import { inputClass } from "../stats/StatsUi";
 
 /** Shares a pending simulated bet as a pick. Size is shown in units; dollar stakes stay private. */
-export function SharePickModal({ bet, onClose, onShared }: { bet: Bet; onClose: () => void; onShared: (postId: number, visibility: Visibility) => void }) {
+export function SharePickModal({ bet, profilePublic, onClose, onShared }: { bet: Bet; profilePublic?: boolean; onClose: () => void; onShared: (postId: number, visibility: Visibility) => void }) {
   const [body, setBody] = useState("");
   const [visibility, setVisibility] = useState<Visibility>("public");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const privateProfile = profilePublic === false;
   const close = () => { if (!busy) { onClose(); } };
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -19,8 +20,8 @@ export function SharePickModal({ bet, onClose, onShared }: { bet: Bet; onClose: 
     setError("");
     setBusy(true);
     try {
-      const { post } = await api.sharePick(bet.id, body.trim(), visibility);
-      onShared(post.id, visibility);
+      const { post } = await api.sharePick(bet.id, body.trim(), privateProfile ? "private" : visibility);
+      onShared(post.id, post.visibility);
       onClose();
     } catch (error_) {
       setError(error_ instanceof Error ? error_.message : "Could not share this pick");
@@ -39,12 +40,13 @@ export function SharePickModal({ bet, onClose, onShared }: { bet: Bet; onClose: 
           <textarea readOnly={busy} value={body} onChange={(event) => setBody(event.target.value)} maxLength={500} rows={3} className={`${inputClass} mt-1.5 w-full resize-none`} placeholder="Matchup edge, injury angle, line value…" />
         </label>
         <label className="mt-3 block text-xs text-muted">Who can see it
-          <select disabled={busy} value={visibility} onChange={(event) => setVisibility(event.target.value as Visibility)} className={`${inputClass} mt-1.5 w-full`}>
+          <select disabled={busy || privateProfile} value={privateProfile ? "private" : visibility} onChange={(event) => setVisibility(event.target.value as Visibility)} className={`${inputClass} mt-1.5 w-full`}>
             <option value="public">Public: feed, profile and leaderboards</option>
             <option value="followers">Followers only</option>
             <option value="private">Only me</option>
           </select>
         </label>
+        {privateProfile && <p className="mt-2 text-xs text-muted">Your profile is private. Only you can see this pick.</p>}
         <p className="mt-3 text-[10px] leading-relaxed text-muted">Picks show size in units, never dollars. A pick shared before the game starts is marked locked; it becomes verified when the result is graded from the final score. Only public picks count toward leaderboards.</p>
         <p role="alert" className="text-[11px] text-danger">{error}</p>
         <button type="submit" aria-busy={busy} aria-disabled={busy} className="mt-4 w-full rounded-xl bg-accent-solid py-3 text-sm font-bold text-on-accent aria-disabled:opacity-60">{busy ? "Sharing…" : "Share pick"}</button>

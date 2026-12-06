@@ -80,12 +80,12 @@ export function SimWagers() {
       : <ul className="divide-y divide-line">{wagers.map((wager) => <li key={wager.id} className="px-5 py-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 flex-1 basis-40">
-            <p className="text-xs font-semibold leading-normal wrap-anywhere">{wager.legs.length === 1 ? wager.legs[0].label : `${wager.legs.length}-leg ${wager.betTypeLabel.toLowerCase()}`} <span className={`ml-1 rounded-md px-2 py-0.5 text-[9px] font-semibold capitalize ${STATUS_STYLE[wager.status]}`}>{wager.status}</span></p>
+            <p className="text-xs font-semibold leading-normal wrap-anywhere">{wager.legs.length === 1 ? wager.legs[0].label : `${wager.legs.length}-leg ${wager.betTypeLabel.toLowerCase()}`} <span className={`ms-1 rounded-md px-2 py-0.5 text-[9px] font-semibold capitalize ${STATUS_STYLE[wager.status]}`}>{wager.status}</span></p>
             <p className="mt-1 text-[10px] text-muted">{wager.sport.toUpperCase()}{wager.conference ? ` · ${wager.conference}` : ""} · {wager.betTypeLabel} · {wager.sportsbook} · placed {when(wager.placedAt)}{wager.startsAt && wager.status === "open" ? ` · starts ${when(wager.startsAt)}` : ""}</p>
             <ul className="mt-2 space-y-1">{wager.legs.map((leg) => <li key={leg.id} className="flex flex-wrap items-center gap-x-2 text-[11px] text-secondary">
               {wager.legs.length > 1 && <span className={`capitalize ${leg.status === "won" ? "text-accent" : leg.status === "lost" ? "text-danger" : leg.status === "open" ? "text-warning" : "text-muted"}`}>{leg.status}</span>}
-              <span>{wager.legs.length > 1 ? `${leg.label} (${american(leg.oddsAmerican)})` : leg.event}</span>
-              {leg.resultNote && <span className="text-muted">· {leg.resultNote}</span>}
+              <span className="min-w-0 wrap-anywhere">{wager.legs.length > 1 ? `${leg.label} (${american(leg.oddsAmerican)})` : leg.event}</span>
+              {leg.resultNote && <span className="min-w-0 wrap-anywhere text-muted">· {leg.resultNote}</span>}
               {leg.closingAmerican !== null && <span className="text-muted">· closed {american(leg.closingAmerican)}</span>}
             </li>)}</ul>
           </div>
