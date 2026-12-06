@@ -297,3 +297,41 @@ export interface BoardQuery {
   pregame?: boolean;
   gameId?: string;
 }
+
+export interface OddsDiagnosticsSport {
+  sport: OddsSport;
+  label: string;
+  source: "the-odds-api" | "espn" | null;
+  connected: boolean;
+  fallback: string | null;
+  lastRefreshAt: string | null;
+  lastAttemptAt: string | null;
+  lastError: string | null;
+  nextRefreshAt: string | null;
+  autoRefreshSeconds: number;
+  demanded: boolean;
+  games: number;
+  gamesWithLines: number;
+  markets: number;
+  selections: number;
+  sportsbooks: number;
+  cachedSlices: number;
+}
+
+/** GET /api/odds/diagnostics: feed health for the internal diagnostics view (never includes the key). */
+export interface OddsDiagnostics {
+  generatedAt: string;
+  provider: {
+    setting: "auto" | "theoddsapi" | "espn";
+    mode: "the-odds-api" | "espn";
+    label: string;
+    apiKeyPresent: boolean;
+    warning: string | null;
+    connected: boolean;
+    credits: ProviderStatus["credits"];
+  };
+  scheduler: { enabled: boolean; refreshSeconds: number; idleSeconds: number; backgroundMinutes: number; creditPacing: boolean };
+  cache: { status: "healthy" | "error"; error: string | null; lastLoggedRefreshAt: string | null; recentErrors: number };
+  totals: { games: number; markets: number; selections: number; sportsbooks: number; lastRefreshAt: string | null };
+  sports: Array<OddsDiagnosticsSport>;
+}

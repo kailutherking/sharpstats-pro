@@ -8,7 +8,7 @@ import { ODDS_SPORTS } from "../services/oddsCatalog";
 import { ALERT_TYPES, createRule, deleteRule, listAlerts, updateRule } from "../services/oddsAlerts.service";
 import { openStream } from "../services/oddsStream";
 import {
-  forceRefresh, getArbitrage, getBoard, getClv, getEv, getGame, getHistory, getLive, getMovement, getPlayerProps, getSportsbooks,
+  forceRefresh, getArbitrage, getBoard, getClv, getDiagnostics, getEv, getGame, getHistory, getLive, getMovement, getPlayerProps, getSportsbooks,
   listOddsFavorites, markDemand, providerStatus, search, setOddsFavorite, sizing,
 } from "../services/odds.service";
 
@@ -138,6 +138,10 @@ export const oddsController = {
 
   status: handle(z.object({ sport }), "query", async (input, _req, res) => {
     res.json(providerStatus(input.sport));
+  }),
+
+  diagnostics: handle(z.object({}), "query", async (_input, _req, res) => {
+    res.json(await getDiagnostics());
   }),
 
   search: handle(z.object({ q: z.string().trim().min(1).max(80) }), "query", async (input, _req, res) => {

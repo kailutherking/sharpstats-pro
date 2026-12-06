@@ -713,6 +713,12 @@ Provider status: active mode, `provider` setting (`ODDS_PROVIDER`), configuratio
 
 [Research tools](./LEARN.md#research-tools)
 
+### `GET /api/odds/diagnostics`
+
+Feed health for the Odds screen Diagnostics tab: `provider` (setting, mode, `apiKeyPresent`, warning, connected, credits), `scheduler`, `cache` (refresh-log database `healthy`/`error`), `totals` (games, markets, selections, sportsbooks, `lastRefreshAt`) and `sports[]` per league (source, `fallback`, last refresh/attempt/error, next refresh, games, games with lines, markets, books). Never returns the key and never calls a provider.
+
+[Research tools](./LEARN.md#research-tools)
+
 ### `GET /api/odds/search`
 
 Query example: `q=`. Global search across games, teams, players, props, markets and sportsbooks.

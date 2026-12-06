@@ -36,12 +36,17 @@ const TEAM_NOISE = new Set(["university", "univ", "the", "of"]);
 /**
  * Team-name tokens with the abbreviations books and score providers disagree on made uniform:
  * "Florida St Seminoles" and "Florida State Seminoles" both become florida/state/seminoles,
- * while a leading "St." stays a saint ("St. John's", "Saint Mary's").
+ * "LA Clippers" and "Los Angeles Clippers" match, while a leading "St." stays a saint.
  */
 export function teamTokens(name: string): Array<string> {
   const words = name.toLowerCase().normalize("NFD").replaceAll(/[\u0300-\u036f]/g, "").replaceAll(/\(.*?\)/g, " ").replaceAll('&', " and ").replaceAll(/['’.]/g, "")
     .split(/[^a-z0-9]+/).filter(Boolean);
-  return words.map((word, index) => word === "saint" ? "st" : word === "st" && index > 0 ? "state" : word).filter((word) => !TEAM_NOISE.has(word));
+  return words.flatMap((word, index) => {
+    if (word === "la" && index === 0) {
+      return ["los", "angeles"];
+    }
+    return [word === "saint" ? "st" : word === "st" && index > 0 ? "state" : word];
+  }).filter((word) => !TEAM_NOISE.has(word));
 }
 export const canonicalTeam = (name: string) => teamTokens(name).join("");
 

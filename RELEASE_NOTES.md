@@ -1,5 +1,52 @@
 # Release notes
 
+## SharpStats Pro 3.3.1
+
+**Version:** 3.3.1
+**Release date:** 2026-12-06
+
+### Features added
+- None.
+
+### Bug fixes
+- **Clear message when the odds provider blocks the server.** ESPN is refusing every request from the production API (HTTP 403). The odds status and Make A Bet now say so, instead of "No NBA lines right now".
+- **LA Clippers bets grade correctly.** "LA" and "Los Angeles" team names now match between the odds and score providers.
+- **Preview deployments reach the API.** Vercel previews now have `VITE_API_URL`.
+
+### Performance improvements
+- Vendor code (React, Recharts, TanStack Query) is in separate cached chunks. The app chunk is 211 kB instead of 874 kB.
+
+### Breaking changes
+- None.
+
+### Known issues
+- **Production has no live odds, live games, injuries or fresh stats until a data source is reachable.** ESPN blocks the Railway network (403). Set `ODDS_API_KEY` on the Railway API service to restore odds. Live games, injuries and stats come only from ESPN, so they stay unavailable (stats serve stale cache) until ESPN unblocks the server or another licensed provider is added.
+- Railway still has unused variables (`JWT_SECRET`, `JWT_EXPIRES_IN`, `DEMO_EMAIL`, `DEMO_PASSWORD`, `Database`). The app has no login, so nothing reads them.
+
+## SharpStats Pro 3.3.0
+
+**Version:** 3.3.0
+**Release date:** 2026-12-06
+
+### Features added
+- **Odds feed diagnostics:** Odds screen → Diagnostics (and `GET /api/odds/diagnostics`) shows whether the provider is connected, whether `ODDS_API_KEY` is present, the last refresh, games, markets and sportsbooks pulled, cache health, and a per-league breakdown with the last error.
+
+### Bug fixes
+- **Make A Bet explains missing lines.** If the odds feed is down, the page now says "Live odds data is currently unavailable." with the error and a Retry button, instead of "No NBA lines right now". "No lines" now appears only when a league really has no upcoming games.
+- **No more raw configuration warnings for bettors.** Make A Bet shows a plain note ("Showing DraftKings lines only right now…") when the full multi-book feed isn't connected.
+- **Lines stay up when The Odds API fails.** A rejected key, exhausted credits or an outage now falls back to ESPN's DraftKings lines instead of an empty board.
+
+### Performance improvements
+- None. The diagnostics endpoint reads cached state and one database row; it never spends provider credits.
+
+### Breaking changes
+- None. `/api/odds/diagnostics` is new; existing responses are unchanged apart from the clearer warning and error text.
+
+### Known issues
+- Multi-book coverage (FanDuel, BetMGM, Caesars and others), player props, EV and arbitrage still need `ODDS_API_KEY` set on the API service. Without it, only DraftKings lines from ESPN are available.
+- Like `/api/odds/status`, the diagnostics endpoint is readable by any client (there are no admin accounts). It shows whether a key is set, never the key.
+
+
 ## SharpStats Pro 3.2.3
 
 **Version:** 3.2.3

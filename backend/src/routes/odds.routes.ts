@@ -45,6 +45,7 @@ router.get("/player-props", onDemandLimit, asyncHandler(oddsController.playerPro
 router.get("/props", onDemandLimit, asyncHandler(oddsController.playerProps));
 router.get("/sportsbooks", asyncHandler(oddsController.sportsbooks));
 router.get("/status", asyncHandler(oddsController.status));
+router.get("/diagnostics", asyncHandler(oddsController.diagnostics));
 router.get("/search", asyncHandler(oddsController.search));
 router.get("/alerts", asyncHandler(oddsController.alerts));
 router.post("/alerts/rules", asyncHandler(oddsController.createRule));

@@ -57,6 +57,7 @@
 /docs/api#get-apioddsalerts
 /docs/api#get-apioddsarbitrage
 /docs/api#get-apioddsclv
+/docs/api#get-apioddsdiagnostics
 /docs/api#get-apioddsev
 /docs/api#get-apioddsfavorites
 /docs/api#get-apioddsgameid
@@ -176,12 +177,15 @@
 /docs/changelog#321---2026-11-29
 /docs/changelog#322---2026-12-05
 /docs/changelog#323---2026-12-05
+/docs/changelog#330---2026-12-06
+/docs/changelog#331---2026-12-06
 /docs/changelog#added
 /docs/changelog#added-1
 /docs/changelog#added-10
 /docs/changelog#added-11
 /docs/changelog#added-12
 /docs/changelog#added-13
+/docs/changelog#added-14
 /docs/changelog#added-2
 /docs/changelog#added-3
 /docs/changelog#added-4
@@ -196,6 +200,7 @@
 /docs/changelog#changed-11
 /docs/changelog#changed-12
 /docs/changelog#changed-13
+/docs/changelog#changed-14
 /docs/changelog#changed-2
 /docs/changelog#changed-3
 /docs/changelog#changed-4
@@ -205,10 +210,13 @@
 /docs/changelog#changed-8
 /docs/changelog#changed-9
 /docs/changelog#changelog
+/docs/changelog#documentation
 /docs/changelog#fixed
 /docs/changelog#fixed-1
 /docs/changelog#fixed-10
 /docs/changelog#fixed-11
+/docs/changelog#fixed-12
+/docs/changelog#fixed-13
 /docs/changelog#fixed-2
 /docs/changelog#fixed-3
 /docs/changelog#fixed-4
@@ -217,6 +225,7 @@
 /docs/changelog#fixed-7
 /docs/changelog#fixed-8
 /docs/changelog#fixed-9
+/docs/changelog#infrastructure
 /docs/changelog#removed
 /docs/changelog#removed-1
 /docs/changelog#removed-2
@@ -322,6 +331,8 @@
 /docs/devlog#2026-11-29--research-progression-premium-gamification-320
 /docs/devlog#2026-12-05--cors-for-vercel-preview-deployments-322
 /docs/devlog#2026-12-05--dependency-audit-fix-323
+/docs/devlog#2026-12-06--odds-feed-visibility-odds-api-fallback-and-diagnostics-330
+/docs/devlog#2026-12-06--production-audit-331
 /docs/devlog#development-log
 /docs/gamification
 /docs/gamification#1-audit-before-320
@@ -379,6 +390,8 @@
 /docs/release-notes#breaking-changes-15
 /docs/release-notes#breaking-changes-16
 /docs/release-notes#breaking-changes-17
+/docs/release-notes#breaking-changes-18
+/docs/release-notes#breaking-changes-19
 /docs/release-notes#breaking-changes-2
 /docs/release-notes#breaking-changes-3
 /docs/release-notes#breaking-changes-4
@@ -397,6 +410,8 @@
 /docs/release-notes#bug-fixes-15
 /docs/release-notes#bug-fixes-16
 /docs/release-notes#bug-fixes-17
+/docs/release-notes#bug-fixes-18
+/docs/release-notes#bug-fixes-19
 /docs/release-notes#bug-fixes-2
 /docs/release-notes#bug-fixes-3
 /docs/release-notes#bug-fixes-4
@@ -416,6 +431,8 @@
 /docs/release-notes#features-added-15
 /docs/release-notes#features-added-16
 /docs/release-notes#features-added-17
+/docs/release-notes#features-added-18
+/docs/release-notes#features-added-19
 /docs/release-notes#features-added-2
 /docs/release-notes#features-added-3
 /docs/release-notes#features-added-4
@@ -434,6 +451,8 @@
 /docs/release-notes#known-issues-15
 /docs/release-notes#known-issues-16
 /docs/release-notes#known-issues-17
+/docs/release-notes#known-issues-18
+/docs/release-notes#known-issues-19
 /docs/release-notes#known-issues-2
 /docs/release-notes#known-issues-3
 /docs/release-notes#known-issues-4
@@ -452,6 +471,8 @@
 /docs/release-notes#performance-improvements-15
 /docs/release-notes#performance-improvements-16
 /docs/release-notes#performance-improvements-17
+/docs/release-notes#performance-improvements-18
+/docs/release-notes#performance-improvements-19
 /docs/release-notes#performance-improvements-2
 /docs/release-notes#performance-improvements-3
 /docs/release-notes#performance-improvements-4
@@ -481,6 +502,8 @@
 /docs/release-notes#sharpstats-pro-321
 /docs/release-notes#sharpstats-pro-322
 /docs/release-notes#sharpstats-pro-323
+/docs/release-notes#sharpstats-pro-330
+/docs/release-notes#sharpstats-pro-331
 /docs/release-notes#suggested-commit-messages
 /docs/share-a-pick
 /docs/share-a-pick#share-a-pending-bet-as-a-pick
@@ -510,12 +533,15 @@ CHANGELOG.md#320---2026-11-29
 CHANGELOG.md#321---2026-11-29
 CHANGELOG.md#322---2026-12-05
 CHANGELOG.md#323---2026-12-05
+CHANGELOG.md#330---2026-12-06
+CHANGELOG.md#331---2026-12-06
 CHANGELOG.md#added
 CHANGELOG.md#added-1
 CHANGELOG.md#added-10
 CHANGELOG.md#added-11
 CHANGELOG.md#added-12
 CHANGELOG.md#added-13
+CHANGELOG.md#added-14
 CHANGELOG.md#added-2
 CHANGELOG.md#added-3
 CHANGELOG.md#added-4
@@ -530,6 +556,7 @@ CHANGELOG.md#changed-10
 CHANGELOG.md#changed-11
 CHANGELOG.md#changed-12
 CHANGELOG.md#changed-13
+CHANGELOG.md#changed-14
 CHANGELOG.md#changed-2
 CHANGELOG.md#changed-3
 CHANGELOG.md#changed-4
@@ -539,10 +566,13 @@ CHANGELOG.md#changed-7
 CHANGELOG.md#changed-8
 CHANGELOG.md#changed-9
 CHANGELOG.md#changelog
+CHANGELOG.md#documentation
 CHANGELOG.md#fixed
 CHANGELOG.md#fixed-1
 CHANGELOG.md#fixed-10
 CHANGELOG.md#fixed-11
+CHANGELOG.md#fixed-12
+CHANGELOG.md#fixed-13
 CHANGELOG.md#fixed-2
 CHANGELOG.md#fixed-3
 CHANGELOG.md#fixed-4
@@ -551,6 +581,7 @@ CHANGELOG.md#fixed-6
 CHANGELOG.md#fixed-7
 CHANGELOG.md#fixed-8
 CHANGELOG.md#fixed-9
+CHANGELOG.md#infrastructure
 CHANGELOG.md#removed
 CHANGELOG.md#removed-1
 CHANGELOG.md#removed-2
@@ -586,6 +617,8 @@ RELEASE_NOTES.md#breaking-changes-14
 RELEASE_NOTES.md#breaking-changes-15
 RELEASE_NOTES.md#breaking-changes-16
 RELEASE_NOTES.md#breaking-changes-17
+RELEASE_NOTES.md#breaking-changes-18
+RELEASE_NOTES.md#breaking-changes-19
 RELEASE_NOTES.md#breaking-changes-2
 RELEASE_NOTES.md#breaking-changes-3
 RELEASE_NOTES.md#breaking-changes-4
@@ -604,6 +637,8 @@ RELEASE_NOTES.md#bug-fixes-14
 RELEASE_NOTES.md#bug-fixes-15
 RELEASE_NOTES.md#bug-fixes-16
 RELEASE_NOTES.md#bug-fixes-17
+RELEASE_NOTES.md#bug-fixes-18
+RELEASE_NOTES.md#bug-fixes-19
 RELEASE_NOTES.md#bug-fixes-2
 RELEASE_NOTES.md#bug-fixes-3
 RELEASE_NOTES.md#bug-fixes-4
@@ -623,6 +658,8 @@ RELEASE_NOTES.md#features-added-14
 RELEASE_NOTES.md#features-added-15
 RELEASE_NOTES.md#features-added-16
 RELEASE_NOTES.md#features-added-17
+RELEASE_NOTES.md#features-added-18
+RELEASE_NOTES.md#features-added-19
 RELEASE_NOTES.md#features-added-2
 RELEASE_NOTES.md#features-added-3
 RELEASE_NOTES.md#features-added-4
@@ -641,6 +678,8 @@ RELEASE_NOTES.md#known-issues-14
 RELEASE_NOTES.md#known-issues-15
 RELEASE_NOTES.md#known-issues-16
 RELEASE_NOTES.md#known-issues-17
+RELEASE_NOTES.md#known-issues-18
+RELEASE_NOTES.md#known-issues-19
 RELEASE_NOTES.md#known-issues-2
 RELEASE_NOTES.md#known-issues-3
 RELEASE_NOTES.md#known-issues-4
@@ -659,6 +698,8 @@ RELEASE_NOTES.md#performance-improvements-14
 RELEASE_NOTES.md#performance-improvements-15
 RELEASE_NOTES.md#performance-improvements-16
 RELEASE_NOTES.md#performance-improvements-17
+RELEASE_NOTES.md#performance-improvements-18
+RELEASE_NOTES.md#performance-improvements-19
 RELEASE_NOTES.md#performance-improvements-2
 RELEASE_NOTES.md#performance-improvements-3
 RELEASE_NOTES.md#performance-improvements-4
@@ -688,6 +729,8 @@ RELEASE_NOTES.md#sharpstats-pro-320
 RELEASE_NOTES.md#sharpstats-pro-321
 RELEASE_NOTES.md#sharpstats-pro-322
 RELEASE_NOTES.md#sharpstats-pro-323
+RELEASE_NOTES.md#sharpstats-pro-330
+RELEASE_NOTES.md#sharpstats-pro-331
 RELEASE_NOTES.md#suggested-commit-messages
 docs/API.md
 docs/API.md#analytics-and-odds
@@ -732,6 +775,7 @@ docs/API.md#get-apiodds
 docs/API.md#get-apioddsalerts
 docs/API.md#get-apioddsarbitrage
 docs/API.md#get-apioddsclv
+docs/API.md#get-apioddsdiagnostics
 docs/API.md#get-apioddsev
 docs/API.md#get-apioddsfavorites
 docs/API.md#get-apioddsgameid
@@ -927,6 +971,8 @@ docs/DEVLOG.md#2026-11-29--remove-practice-positioning-321
 docs/DEVLOG.md#2026-11-29--research-progression-premium-gamification-320
 docs/DEVLOG.md#2026-12-05--cors-for-vercel-preview-deployments-322
 docs/DEVLOG.md#2026-12-05--dependency-audit-fix-323
+docs/DEVLOG.md#2026-12-06--odds-feed-visibility-odds-api-fallback-and-diagnostics-330
+docs/DEVLOG.md#2026-12-06--production-audit-331
 docs/DEVLOG.md#development-log
 docs/GAMIFICATION.md
 docs/GAMIFICATION.md#1-audit-before-320

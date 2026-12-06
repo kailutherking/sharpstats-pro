@@ -2,6 +2,22 @@
 
 One entry per completed task, newest first. Commit hashes refer to the feature branch commit; see `git log` for merges.
 
+## 2026-12-06 — Production audit (3.3.1)
+
+- **Feature:** Production audit of Railway, Vercel, CI and the odds pipeline
+- **Description:** Lint, typecheck, 235 tests, build and `npm audit` (0 vulnerabilities) pass; develop CI and CodeQL are green. Probed every production API route with a device header: core routes return 200, but `/api/live-games` and `/api/injuries` return 502 and the NBA odds board is empty. Railway logs show every ESPN call (odds, live, injuries, stats) failing with 403 since at least 2026-12-02. The same requests and headers return 200 from a dev machine, so ESPN is blocking Railway's network. `ODDS_API_KEY` is not set on Railway, so there's no fallback. Added a 403 note to the odds status and a matching Make A Bet message. Added `VITE_API_URL` for Vercel Preview (previews were calling `:4000` on their own host). Included the LA/Los Angeles team-matching fix for grading. Split vendor chunks (app chunk 874 kB → 211 kB). Production main still runs pre-3.3.0 code: `/api/odds/diagnostics` returns 404 there.
+- **Files changed:** `backend/src/services/odds.service.ts`, `backend/src/services/oddsFallback.test.ts`, `backend/src/services/simGrading.ts`, `backend/src/services/simGrading.test.ts`, `frontend/src/lib/oddsFeed.ts`, `frontend/src/lib/oddsFeed.test.tsx`, `frontend/vite.config.ts`, CHANGELOG, RELEASE_NOTES, DEVLOG, package files.
+- **Commit hash:** see the `fix(audit)` commit on `fix/production-audit-3.3.1`
+- **Version:** 3.3.1
+
+## 2026-12-06 — Odds feed visibility, Odds API fallback and diagnostics (3.3.0)
+
+- **Feature:** Make A Bet empty states, ESPN fallback on Odds API failure, odds feed diagnostics
+- **Description:** Make A Bet showed the `ODDS_API_KEY is empty` warning plus "No NBA lines right now". Traced the pipeline (ESPN/The Odds API → normalize → in-memory per-sport cache → aggregate → `/api/odds` → React Query). Locally in keyless mode, every stage works: NBA had 13 games and 54 priced DraftKings sides from ESPN. With ESPN unreachable, the API returned 200 with `lastError: "fetch failed"`, zero games and the key warning. The page ignored `lastError`, so an outage looked like an empty league, which matches the production symptom. Added `feedState()`/`limitedFeedNotice()` (frontend) to tell apart error, never connected, connecting, unpriced and empty, and to keep env-var text away from bettors. Added an ESPN fallback when The Odds API fails with no prices from the last 15 minutes (`SportState.fallback` → `status.warning`). ESPN network errors are now readable. Added `GET /api/odds/diagnostics` and the Odds screen Diagnostics tab. Probed `/api/odds`, `/live`, `/status`, `/sportsbooks`, `/diagnostics` and `/stream` in-process with real ESPN calls and a stubbed DB, both healthy and with ESPN unreachable. Production (Railway) wasn't reachable from the dev machine, so the live feed there is unverified.
+- **Files changed:** New: `backend/src/services/oddsFallback.test.ts`, `frontend/src/lib/oddsFeed.ts`, `frontend/src/lib/oddsFeed.test.tsx`, `frontend/src/components/odds/OddsDiagnostics.tsx`. Modified: `backend/src/services/odds.service.ts`, `backend/src/providers/espnOdds.ts`, `backend/src/controllers/odds.controller.ts`, `backend/src/routes/odds.routes.ts`, `frontend/src/pages/MakeABetPage.tsx`, `frontend/src/pages/OddsPage.tsx`, `frontend/src/lib/api.ts`, `frontend/src/lib/oddsTypes.ts`, README, `docs/API.md`, `docs/DEPLOYMENT.md`, CHANGELOG, RELEASE_NOTES, package files.
+- **Commit hash:** 7118e6c
+- **Version:** 3.3.0
+
 ## 2026-12-05 — Dependency audit fix (3.2.3)
 
 - **Feature:** Clear the high/critical `npm audit` findings blocking CI

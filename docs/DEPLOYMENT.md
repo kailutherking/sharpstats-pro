@@ -24,6 +24,15 @@ Set [`VITE_API_URL`](./CONFIGURATION.md#vite_api_url) in Vercel for Production a
 
 Vercel serves [the documentation](https://sharpstats-pro.vercel.app/docs) as static HTML under `/docs`. The [Vercel build configuration](../frontend/vercel.json) builds it from the Markdown sources after building the dashboard. Run the [documentation checks](./DEVELOPMENT.md#documentation) before pushing or merging docs changes to `main`. After Vercel deploys that commit, verify a changed page, a heading deep link, and the **Dashboard** link back to the app.
 
+**Odds feed.** Set these on the Railway API service (Variables tab), not in Vercel. The key is read server-side only:
+
+```text
+ODDS_PROVIDER=theoddsapi
+ODDS_API_KEY=<your key from https://the-odds-api.com/account/>
+```
+
+Railway redeploys the service when variables change. Without a key, the API serves DraftKings lines from ESPN's public scoreboard and shows a warning. To check the feed after a deploy, open Odds screen → Diagnostics, or call `GET https://<railway-host>/api/odds/diagnostics` with any [`X-SharpStats-Device`](./API.md#x-sharpstats-device) header (22–64 letters, digits, `_` or `-`). Look for `provider.apiKeyPresent: true`, `provider.mode: "the-odds-api"`, `cache.status: "healthy"`, and per-league `games` / `markets` / `sportsbooks` above zero with `lastError: null`. A `lastError` such as `ESPN odds feed is unreachable` or `The Odds API rejected ODDS_API_KEY (401)` names the failing source. `ESPN scoreboard request failed (403)` means ESPN is refusing requests from the server's network; only [`ODDS_API_KEY`](./CONFIGURATION.md#odds_api_key) restores odds then.
+
 ## CI/CD
 
 - [CI](../.github/workflows/ci.yml) runs on pull requests targeting `main` or `develop` and on pushes to `develop`, `feature/**`, and `fix/**`. It installs on Node 22, generates Prisma, runs lint, applies and seeds the schema on PostgreSQL 16, runs tests and type checks, builds both workspaces, verifies the docs, and audits dependencies at the high threshold. The production-readiness job builds both Docker images and checks schema and secrets hygiene.

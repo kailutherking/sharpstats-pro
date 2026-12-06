@@ -29,12 +29,13 @@ import { ClvTracker } from "../components/odds/ClvTracker";
 import { GameDrawer } from "../components/odds/GameDrawer";
 import { bookName, Notice } from "../components/odds/OddsUi";
 import { InjuryImpactPanel } from "../components/injuries/InjuryImpactPanel";
+import { OddsDiagnosticsPanel } from "../components/odds/OddsDiagnostics";
 
-type Tab = "board" | "shop" | "ev" | "arbitrage" | "props" | "movement" | "injuries" | "alerts" | "clv";
+type Tab = "board" | "shop" | "ev" | "arbitrage" | "props" | "movement" | "injuries" | "alerts" | "clv" | "diagnostics";
 const TABS: Array<{ value: Tab; label: string }> = [
   { value: "board", label: "Market board" }, { value: "shop", label: "Line shopping" }, { value: "ev", label: "+EV scanner" },
   { value: "arbitrage", label: "Arbitrage" }, { value: "props", label: "Player props" }, { value: "movement", label: "Line movement" }, { value: "injuries", label: "Injury impact" },
-  { value: "alerts", label: "Alerts" }, { value: "clv", label: "CLV tracker" },
+  { value: "alerts", label: "Alerts" }, { value: "clv", label: "CLV tracker" }, { value: "diagnostics", label: "Diagnostics" },
 ];
 const SPORTS: Array<{ value: OddsSport; label: string }> = [{ value: "nba", label: "NBA" }, { value: "nfl", label: "NFL" }, { value: "mlb", label: "MLB" }, { value: "nhl", label: "NHL" }, { value: "ncaab", label: "NCAAB" }];
 const SPORT_KEY = "sharpstats_odds_sport";
@@ -262,7 +263,7 @@ export function OddsPage() {
         <Segmented label="League" value={sport} onChange={setSport} options={SPORTS} />
         <OddsSearch value={search} onChange={setSearch} onPick={pickSearch} />
       </div>
-      {tab !== "props" && tab !== "alerts" && tab !== "clv" && tab !== "injuries" && (
+      {tab !== "props" && tab !== "alerts" && tab !== "clv" && tab !== "injuries" && tab !== "diagnostics" && (
         <div className="mb-4 flex flex-wrap items-center gap-2">
           <OddsFilters value={filters} onChange={setFilters} markets={data?.markets ?? []} books={books} keyless={keyless} />
           {filters.market && (
@@ -273,7 +274,7 @@ export function OddsPage() {
           )}
         </div>
       )}
-      {favoriteMarkets.length > 0 && tab !== "props" && tab !== "alerts" && tab !== "clv" && tab !== "injuries" && (
+      {favoriteMarkets.length > 0 && tab !== "props" && tab !== "alerts" && tab !== "clv" && tab !== "injuries" && tab !== "diagnostics" && (
         <div className="mb-4 flex flex-wrap items-center gap-1.5">
           <span className="mr-1 text-[10px] font-semibold tracking-wider text-muted">FAVORITE MARKETS</span>
           {favoriteMarkets.map((item) => {
@@ -322,6 +323,7 @@ export function OddsPage() {
               }} />
           ))}
           {tab === "clv" && <ClvTracker data={clv.data} loading={clv.isLoading} />}
+          {tab === "diagnostics" && <OddsDiagnosticsPanel />}
         </>}
       {data && <p className="mt-4 text-xs text-muted">Odds source: {data.status.label}. Confirm the current price with the sportsbook before using it.</p>}
 

@@ -74,7 +74,7 @@ See [Sports data providers](./LEARN.md#sports-data-providers) for provider roles
 
 ### `ODDS_PROVIDER`
 
-Odds board mode, with a runtime default of `auto`. `auto` uses The Odds API when a key is present and ESPN otherwise. `espn` uses the keyless ESPN feed. `theoddsapi` requests The Odds API and falls back to ESPN with a warning when the key is missing. The template and Compose default to `theoddsapi`.
+Odds board mode, with a runtime default of `auto`. `auto` uses The Odds API when a key is present and ESPN otherwise. `espn` uses the keyless ESPN feed. `theoddsapi` requests The Odds API and falls back to ESPN with a warning when the key is missing. It also falls back to ESPN when a configured key is rejected, runs out of credits, or the provider is down and there are no Odds API prices from the last 15 minutes. Odds screen → Diagnostics (`GET /api/odds/diagnostics`) shows which source is live. The template and Compose default to `theoddsapi`.
 
 [Sports data providers](./LEARN.md#sports-data-providers)
 
