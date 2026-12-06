@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+- Updated the [documentation](README.md#start-in-the-browser) for the current browser workflows. Added individual API entries and navigation for the [published docs](https://sharpstats-pro.vercel.app/docs).
+
 ## [3.2.3] - 2026-12-05
 
 ### Security
