@@ -6,7 +6,7 @@ import { windowGames } from "./stats.service";
 function game(index: number, values: Record<string, number>, home = index % 2 === 0, opponent = "BOS"): ProviderGame {
   return {
     eventId: String(1000 - index),
-    date: new Date(Date.UTC(2026, 10, 7) - index * 2 * 86400000).toISOString(),
+    date: new Date(Date.UTC(2026, 10, 7) - index * 2 * 86_400_000).toISOString(),
     week: null,
     home,
     opponentId: opponent,
@@ -77,7 +77,7 @@ describe("stats insight engine", () => {
     expect(windowGames(games, "last10")).toHaveLength(10);
     // Games are two days apart; 20 days after the latest game, only the six played in the
     // previous 10 days fall inside the 30-day window.
-    const now = Date.parse(games[0]!.date) + 20 * 86400000;
+    const now = Date.parse(games[0]!.date) + 20 * 86_400_000;
     expect(windowGames(games, "last30", now)).toHaveLength(6);
     expect(windowGames(games, "season")).toHaveLength(games.length);
   });

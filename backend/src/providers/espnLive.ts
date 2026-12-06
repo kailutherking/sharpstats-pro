@@ -10,7 +10,7 @@ import { leaguePath, NCAAB_SCOREBOARD_PARAMS, toNumber, StatsProviderError, type
 
 const SITE_API = (process.env.ESPN_SITE_API_URL ?? "https://site.api.espn.com").replace(/\/+$/, "");
 const NHL_API = (process.env.NHL_API_URL ?? "https://api-web.nhle.com").replace(/\/+$/, "");
-const TIMEOUT_MS = Number(process.env.LIVE_PROVIDER_TIMEOUT_MS ?? 12000);
+const TIMEOUT_MS = Number(process.env.LIVE_PROVIDER_TIMEOUT_MS ?? 12_000);
 const PATHS: Record<League, string> = { nba: leaguePath("nba"), nfl: leaguePath("nfl"), mlb: leaguePath("mlb"), nhl: leaguePath("nhl"), ncaab: leaguePath("ncaab") };
 
 async function fetchJson<T>(url: string): Promise<T> {

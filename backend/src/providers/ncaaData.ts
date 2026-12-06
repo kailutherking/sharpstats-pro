@@ -15,7 +15,7 @@ const SITE_API = (process.env.ESPN_SITE_API_URL ?? "https://site.api.espn.com").
 const CORE_API = (process.env.ESPN_CORE_API_URL ?? "https://sports.core.api.espn.com").replace(/\/+$/, "");
 const NCAA_API = (process.env.NCAA_API_URL ?? "https://ncaa-api.henrygd.me").replace(/\/+$/, "");
 const KENPOM_API = (process.env.KENPOM_API_URL ?? "https://kenpom.com/api.php").replace(/\/+$/, "");
-const TIMEOUT_MS = Number(process.env.STATS_PROVIDER_TIMEOUT_MS ?? 20000);
+const TIMEOUT_MS = Number(process.env.STATS_PROVIDER_TIMEOUT_MS ?? 20_000);
 const PATH = "basketball/mens-college-basketball";
 const CORE_PATH = "basketball/leagues/mens-college-basketball";
 

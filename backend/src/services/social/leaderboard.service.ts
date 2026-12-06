@@ -42,8 +42,8 @@ export async function leaderboard(viewerId: number, options: { metric: LeaderMet
   const key = `${options.metric}:${options.period}`;
   const previous = await previousRanks(options.metric, options.period);
   const rows: LeaderRow[] = result.rows.map((row, index) => {
-    const roi = row.roi === null ? null : Math.round(Number(row.roi) * 10000) / 10000;
-    const winRate = row.win_rate === null ? null : Math.round(Number(row.win_rate) * 10000) / 10000;
+    const roi = row.roi === null ? null : Math.round(Number(row.roi) * 10_000) / 10_000;
+    const winRate = row.win_rate === null ? null : Math.round(Number(row.win_rate) * 10_000) / 10_000;
     const units = Math.round(Number(row.units) * 100) / 100;
     return {
       rank: index + 1, previousRank: options.scope === "global" ? previous.get(row.user_id) ?? null : null,
@@ -89,6 +89,6 @@ export async function sportsbookLeaderboard(period: LeaderPeriod): Promise<BookR
      GROUP BY p.sportsbook HAVING COUNT(*) >= 3 ORDER BY SUM(p.result_units) DESC`);
   return rows.rows.map((row) => ({
     sportsbook: row.sportsbook, picks: Number(row.picks), wins: Number(row.wins), losses: Number(row.losses), units: Math.round(Number(row.units) * 100) / 100,
-    roi: Number(row.risked) > 0 ? Math.round((Number(row.units) / Number(row.risked)) * 10000) / 10000 : null, bettors: Number(row.bettors),
+    roi: Number(row.risked) > 0 ? Math.round((Number(row.units) / Number(row.risked)) * 10_000) / 10_000 : null, bettors: Number(row.bettors),
   }));
 }

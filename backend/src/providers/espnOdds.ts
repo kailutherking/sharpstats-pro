@@ -9,7 +9,7 @@ import type { GameStatus, OddsGame, ProviderBoard, RawQuote } from "../services/
  */
 
 const SITE_API = (process.env.ESPN_SITE_API_URL ?? "https://site.api.espn.com").replace(/\/+$/, "");
-const TIMEOUT_MS = Math.max(2000, Number(process.env.ODDS_PROVIDER_TIMEOUT_MS ?? 15000) || 15000);
+const TIMEOUT_MS = Math.max(2000, Number(process.env.ODDS_PROVIDER_TIMEOUT_MS ?? 15_000) || 15_000);
 const DAYS_AHEAD = 3;
 
 interface EspnSide { close?: { odds?: string; line?: string }; open?: { odds?: string; line?: string } }

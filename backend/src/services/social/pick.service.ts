@@ -21,8 +21,8 @@ export function pickRecord(picks: Array<{ result: string; resultUnits: number | 
   return {
     picks: picks.length, settled: settled.length, wins, losses, pushes: settled.length - wins - losses, pending: picks.length - settled.length,
     units: Math.round(units * 100) / 100, risked: Math.round(risked * 100) / 100,
-    roi: risked > 0 ? Math.round((units / risked) * 10000) / 10000 : null,
-    winRate: wins + losses > 0 ? Math.round((wins / (wins + losses)) * 10000) / 10000 : null,
+    roi: risked > 0 ? Math.round((units / risked) * 10_000) / 10_000 : null,
+    winRate: wins + losses > 0 ? Math.round((wins / (wins + losses)) * 10_000) / 10_000 : null,
     verified: settled.filter((pick) => pick.locked && pick.autoGraded).length,
   };
 }

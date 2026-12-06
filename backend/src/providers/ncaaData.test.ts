@@ -36,7 +36,7 @@ describe("NCAA data adapters", () => {
     expect(parseFutureName("NCAA(B) - To Make The Final 4").category).toBe("tournament");
     const ref = (id: string) => ({ $ref: `http://sports.core.api.espn.com/v2/sports/basketball/leagues/mens-college-basketball/seasons/2027/teams/${id}?lang=en` });
     const markets = normalizeFutures({ items: [
-      { id: 232692, name: "NCAA(B) - Winner", futures: [{ provider: { name: "DraftKings" }, books: [{ team: ref("57"), value: "+650" }, { team: ref("150"), value: "+450" }, { team: ref("999"), value: "+900" }] }] },
+      { id: 232_692, name: "NCAA(B) - Winner", futures: [{ provider: { name: "DraftKings" }, books: [{ team: ref("57"), value: "+650" }, { team: ref("150"), value: "+450" }, { team: ref("999"), value: "+900" }] }] },
       { id: 6100, name: "NCAA(M) - Wooden Award", futures: [{ provider: { name: "DraftKings" }, books: [{ athlete: { $ref: "x/athletes/1" }, value: "+850" }] }] },
     ] }, { team: (id) => ({ "57": "Florida", "150": "Duke" } as Record<string, string>)[id] ?? null });
     expect(markets).toHaveLength(1);

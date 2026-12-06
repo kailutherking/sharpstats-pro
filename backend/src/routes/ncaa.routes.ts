@@ -38,7 +38,7 @@ router.get("/players", async (req: ProfileRequest, res, next) => {
   try {
     const query = z.object({
       team: text(12), conference: text(80), position: text(8), search: text(60), sort: z.string().regex(/^[a-zA-Z]{1,12}$/).optional(),
-      order: z.enum(["asc", "desc"]).optional(), limit: z.coerce.number().int().min(1).max(500).default(50), offset: z.coerce.number().int().min(0).max(20000).default(0), window: windowSchema,
+      order: z.enum(["asc", "desc"]).optional(), limit: z.coerce.number().int().min(1).max(500).default(50), offset: z.coerce.number().int().min(0).max(20_000).default(0), window: windowSchema,
     }).parse(req.query);
     res.json(await getNcaaPlayers(query));
   } catch (error) { fail(error, res, next); }

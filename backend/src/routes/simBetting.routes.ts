@@ -13,7 +13,7 @@ import type { ProfileRequest } from "../types";
  * to a sportsbook; stakes are reserved against the user's simulated bankroll.
  */
 
-const american = z.coerce.number().int().refine((value) => Math.abs(value) >= 100 && Math.abs(value) <= 100000, "Invalid odds");
+const american = z.coerce.number().int().refine((value) => Math.abs(value) >= 100 && Math.abs(value) <= 100_000, "Invalid odds");
 const stake = z.coerce.number().finite().gt(0).max(1_000_000).optional();
 const legSchema = z.discriminatedUnion("kind", [
   z.object({

@@ -9,7 +9,7 @@ import type { GameStatus, OddsGame, ProviderBoard, ProviderUsage, RawQuote } fro
  */
 
 const BASE_URL = (process.env.ODDS_API_URL ?? "https://api.the-odds-api.com/v4").replace(/\/+$/, "");
-const TIMEOUT_MS = Math.max(2000, Number(process.env.ODDS_PROVIDER_TIMEOUT_MS ?? 15000) || 15000);
+const TIMEOUT_MS = Math.max(2000, Number(process.env.ODDS_PROVIDER_TIMEOUT_MS ?? 15_000) || 15_000);
 
 export class OddsProviderError extends Error {
   constructor(message: string, readonly status: number, readonly code?: string) {

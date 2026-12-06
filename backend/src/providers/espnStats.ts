@@ -25,7 +25,7 @@ export const leaguePath = (league: League) => LEAGUE_PATHS[league];
 const SITE_API = (process.env.ESPN_SITE_API_URL ?? "https://site.api.espn.com").replace(/\/+$/, "");
 const WEB_API = (process.env.ESPN_WEB_API_URL ?? "https://site.web.api.espn.com").replace(/\/+$/, "");
 const MLB_STATS_API = (process.env.MLB_STATS_API_URL ?? "https://statsapi.mlb.com").replace(/\/+$/, "");
-const TIMEOUT_MS = Number(process.env.STATS_PROVIDER_TIMEOUT_MS ?? 20000);
+const TIMEOUT_MS = Number(process.env.STATS_PROVIDER_TIMEOUT_MS ?? 20_000);
 
 export class StatsProviderError extends Error {
   constructor(message: string, readonly status?: number) {
