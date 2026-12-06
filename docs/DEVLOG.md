@@ -2,6 +2,14 @@
 
 One entry per completed task, newest first. Commit hashes refer to the feature branch commit; see `git log` for merges.
 
+## 2026-12-06 — Odds feed visibility, Odds API fallback and diagnostics (3.3.0)
+
+- **Feature:** Make A Bet empty states, ESPN fallback on Odds API failure, odds feed diagnostics
+- **Description:** Make A Bet showed the `ODDS_API_KEY is empty` warning plus "No NBA lines right now". Traced the pipeline (ESPN/The Odds API → normalize → in-memory per-sport cache → aggregate → `/api/odds` → React Query). Locally in keyless mode, every stage works: NBA had 13 games and 54 priced DraftKings sides from ESPN. With ESPN unreachable, the API returned 200 with `lastError: "fetch failed"`, zero games and the key warning. The page ignored `lastError`, so an outage looked like an empty league, which matches the production symptom. Added `feedState()`/`limitedFeedNotice()` (frontend) to tell apart error, never connected, connecting, unpriced and empty, and to keep env-var text away from bettors. Added an ESPN fallback when The Odds API fails with no prices from the last 15 minutes (`SportState.fallback` → `status.warning`). ESPN network errors are now readable. Added `GET /api/odds/diagnostics` and the Odds screen Diagnostics tab. Probed `/api/odds`, `/live`, `/status`, `/sportsbooks`, `/diagnostics` and `/stream` in-process with real ESPN calls and a stubbed DB, both healthy and with ESPN unreachable. Production (Railway) wasn't reachable from the dev machine, so the live feed there is unverified.
+- **Files changed:** New: `backend/src/services/oddsFallback.test.ts`, `frontend/src/lib/oddsFeed.ts`, `frontend/src/lib/oddsFeed.test.tsx`, `frontend/src/components/odds/OddsDiagnostics.tsx`. Modified: `backend/src/services/odds.service.ts`, `backend/src/providers/espnOdds.ts`, `backend/src/controllers/odds.controller.ts`, `backend/src/routes/odds.routes.ts`, `frontend/src/pages/MakeABetPage.tsx`, `frontend/src/pages/OddsPage.tsx`, `frontend/src/lib/api.ts`, `frontend/src/lib/oddsTypes.ts`, README, `docs/API.md`, `docs/DEPLOYMENT.md`, CHANGELOG, RELEASE_NOTES, package files.
+- **Commit hash:** 7118e6c
+- **Version:** 3.3.0
+
 ## 2026-12-05 — Dependency audit fix (3.2.3)
 
 - **Feature:** Clear the high/critical `npm audit` findings blocking CI
