@@ -56,6 +56,43 @@ describe("provider fallbacks when ESPN refuses the server (403)", () => {
     expect(query.mock.calls.some(([sql]) => String(sql).includes("INSERT INTO games"))).toBe(false);
   });
 
+  it("shows real NHL scores from the league feed before falling back to the odds schedule", async () => {
+    oddsSnapshot.mockResolvedValue({ games: [], selections: [], fetchedAt: null, source: null });
+    jest.spyOn(global, "fetch").mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes("/v1/score/")) {
+        return Response.json({ games: [{ id: "2026020500", gameState: "LIVE", startTimeUTC: new Date().toISOString(), periodDescriptor: { number: 2, periodType: "REG" }, clock: { timeRemaining: "08:12" },
+          homeTeam: { id: 5, name: { default: "Penguins" }, placeName: { default: "Pittsburgh" }, abbrev: "PIT", score: 2 }, awayTeam: { id: 28, name: { default: "Sharks" }, placeName: { default: "San Jose" }, abbrev: "SJS", score: 1 } }] });
+      }
+      if (url.includes("/v1/schedule/")) { return Response.json({ gameWeek: [] }); }
+      return new Response("Forbidden", { status: 403 });
+    });
+    const list = await listLiveGames("nhl");
+    expect(list.source).toMatch(/NHL official API/);
+    expect(list.notice).toMatch(/official NHL feed/);
+    expect(list.games[0]).toMatchObject({ status: "live", statusDetail: "08:12 - P2", home: { name: "Pittsburgh Penguins", score: 2 }, away: { score: 1 } });
+    expect(query.mock.calls.some(([sql]) => String(sql).includes("INSERT INTO games"))).toBe(false);
+  });
+
+  it("serves MLB's own injured list when ESPN fails, without touching the injuries table", async () => {
+    jest.spyOn(global, "fetch").mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes("statsapi.mlb.com/api/v1/teams?")) { return Response.json({ teams: [{ id: 113, name: "Cincinnati Reds", abbreviation: "CIN", teamName: "Reds" }] }); }
+      if (url.includes("/roster")) { return Response.json({ roster: [
+        { person: { id: "668881", fullName: "Hunter Greene" }, position: { abbreviation: "P", name: "Pitcher" }, status: { code: "D15", description: "Injured 15-Day" } },
+        { person: { id: 1, fullName: "Healthy Player" }, position: { abbreviation: "C" }, status: { code: "A", description: "Active" } },
+      ] }); }
+      if (url.includes("/transactions")) { return Response.json({ transactions: [{ person: { id: "668881" }, effectiveDate: "2026-08-01", description: "Cincinnati Reds placed RHP Hunter Greene on the 15-day injured list. Right elbow inflammation." }] }); }
+      return new Response("Forbidden", { status: 403 });
+    });
+    const report = await getInjuryReport("mlb", {});
+    expect(report.source).toMatch(/MLB Stats API/);
+    expect(report.stale).toBe(false);
+    expect(report.injuries).toHaveLength(1);
+    expect(report.injuries[0]).toMatchObject({ name: "Hunter Greene", teamAbbr: "CIN", status: "Injured Reserve", injuryType: "Right elbow inflammation", side: "Right" });
+    expect(query.mock.calls.some(([sql]) => /INSERT INTO injuries|UPDATE injuries/.test(String(sql)))).toBe(false);
+  });
+
   it("keeps the provider error when the odds feed has no games either", async () => {
     oddsSnapshot.mockResolvedValue({ games: [], selections: [], fetchedAt: null, source: null });
     await expect(listLiveGames("nba")).rejects.toThrow(/403/);

@@ -1,6 +1,7 @@
 import type { PoolClient } from "pg";
 import { pool } from "../db/pool";
-import { easternDateOf, fetchScoreboardForDate } from "../providers/espnLive";
+import { easternDateOf } from "../providers/espnLive";
+import { scoreboardForDate } from "../providers/officialScores";
 import type { ProviderLiveGame } from "../providers/espnLive";
 import type { League } from "../providers/espnStats";
 import { syncBankroll } from "./bets";
@@ -595,7 +596,7 @@ function finalScore(game: ProviderLiveGame): FinalScore | null {
 const isLeague = (sport: string): sport is League => (ODDS_SPORTS as Array<string>).includes(sport);
 
 function scoreboard(league: League, date: string) {
-  return cached(`sim:scoreboard:${league}:${date}`, 60_000, () => fetchScoreboardForDate(league, date)).then((result) => result.data);
+  return cached(`sim:scoreboard:${league}:${date}`, 60_000, () => scoreboardForDate(league, date)).then((result) => result.data);
 }
 
 /** How confidently a scoreboard game is the leg's game: both names, or one name plus the same tip time. */
@@ -618,7 +619,7 @@ async function findGame(leg: LegRow): Promise<ProviderLiveGame | null> {
     if (leg.espn_event_id) {
       const exact = games.find((game) => game.id === leg.espn_event_id);
       if (exact) { return exact; }
-      continue;
+      // No id match: official MLB/NHL feeds (used while ESPN is down) have their own ids, so match by teams and time.
     }
     // Books and score providers spell college teams differently ("Florida St" / "Florida State").
     const ranked = games.map((game) => ({ game, score: gameMatchScore(mine, { home: game.home.name, away: game.away.name, start: Date.parse(game.startTime) }) }))

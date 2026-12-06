@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [3.4.0] - 2026-12-06
+
+### Added
+- Official league feeds as ESPN's backup for MLB and NHL (no keys, no cost): the MLB Stats API and the NHL web API now supply live scores when ESPN fails, with innings, count, runners, batter and pitcher for MLB, and period, clock, shots and power plays for NHL. Live games shows a notice naming the feed; detail pages still need ESPN, so those cards don't open one.
+- Wager grading and Games of the Day results fall back to the same feeds for MLB and NHL, so simulated bets on those leagues settle while ESPN refuses the server. Bets placed from a game page (stored with ESPN's event id) are matched by teams and start time when that id isn't on the board.
+- MLB injury report backup: each club's 40-man injured list (7/10/15/60-day, full season) with the injury from the latest "placed on the injured list" transaction. Players are mapped to ESPN ids by name so impact ratings and team links work. These rows are never written to the `injuries` table, so they can't clear ESPN's saved report.
+
+### Notes
+- NHL's official API has no injury data, so NHL injuries still use ESPN and then the saved report.
+
 ## [3.3.2] - 2026-12-06
 
 ### Fixed

@@ -1,4 +1,4 @@
-import { fetchScoreboardForDate } from "../providers/espnLive";
+import { scoreboardForDate } from "../providers/officialScores";
 import type { League } from "../providers/espnStats";
 import { qualifies, rateBet } from "./betRankingEngine";
 import type { BetCandidate, BetRating, CandidateKind } from "./betRankingEngine";
@@ -431,7 +431,7 @@ async function buildLeague(league: League, options: { props: boolean; loadOdds: 
   const [stats, injuries, played, ranks] = await Promise.all([
     getLeagueStats(league),
     getInjuryReport(league, {}).catch(() => null),
-    league === "nfl" ? Promise.resolve([]) : cached(`gotd:yesterday:${league}:${yesterday}`, 60 * 60_000, () => fetchScoreboardForDate(league, yesterday)).then((r) => r.data).catch(() => []),
+    league === "nfl" ? Promise.resolve([]) : cached(`gotd:yesterday:${league}:${yesterday}`, 60 * 60_000, () => scoreboardForDate(league, yesterday)).then((r) => r.data).catch(() => []),
     league === "ncaab" ? teamRanks().catch(() => new Map()) : Promise.resolve(new Map()),
   ]);
   const injuryMap = new Map<string, { adjustment: number; players: Array<string> }>();
