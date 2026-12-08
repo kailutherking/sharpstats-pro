@@ -6,6 +6,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [3.5.0] - 2026-12-07
+
+### Added
+- Steam and Positive EV agent team: nine Claude Code subagents in `.claude/agents/` (steam-detection, positive-ev-analyst, odds-monitor, market-intelligence, signal-validator, performance-analytics, system-health, signal-ux, signal-maintenance) and a `/signal-ops` skill that runs them (`check`, `tune`, `incident`, `review`).
+- Steam classifier (`backend/src/services/signals/steamClassifier.ts`): each side's recent moves are graded as `steam`, `possible_steam`, `market_adjustment`, `injury_related`, `price_move` or `unverified`, with per-book evidence (previous and current price, cents moved, timestamps) and reasons. Only `steam` can show a badge. Moves are measured in cents (-110 to -145 is 35 cents); props need 15 cents, game markets 10.
+- Injury news feed for steam: injury status changes are recorded in memory, and moves within 60 minutes of news for that team or player are labelled injury-related, not steam.
+- Signal validation gate (`backend/src/services/signals/signalValidator.ts`): every Positive EV and Steam badge must pass checks for market availability, sportsbook source, line consistency, odds format, freshness, event timing, player identity, selection direction, fair probability and source, EV math, threshold and plausibility. Results are returned on each selection as `validation`.
+- Explainable badges: selecting STEAM or +EV on the market board, EV scanner, prop research or line movement opens the evidence (books, prices, timestamps, the EV formula with numbers filled in, and every validation check).
+- `npm run agent -- health | audit | performance`: read-only checks of env vars, database, API, provider status per league, CORS and the frontend; an audit that fails when any badge reached the board without passing validation; and a closing-line-value report (closing EV by league, book and EV band, steam follow-through).
+- Settings: `ODDS_STEAM_MIN_CENTS`, `ODDS_STEAM_MIN_PROP_CENTS`, `ODDS_STEAM_MARKET_WIDE`, `ODDS_STEAM_INJURY_LOOKBACK_MINUTES`, `SIGNAL_MAX_SEEN_AGE_SECONDS`, `SIGNAL_MAX_BOOK_AGE_SECONDS`, `SIGNAL_START_GRACE_MINUTES`, `SIGNAL_MAX_PLAUSIBLE_EV`, `SIGNAL_MIN_FAIR_BOOKS`, `AGENT_API_URL`, `AGENT_FRONTEND_ORIGIN`, `AGENT_FRONTEND_URL`.
+- Docs: `docs/SIGNAL_AGENTS.md`, a Learn section on the badges, configuration entries and API fields.
+
+### Changed
+- The Positive EV badge (`tier`), the EV scanner, EV history and +EV alerts now include only prices that pass validation. EV numbers stay on each selection for research.
+- Steam now also requires a minimum move size and consistent direction. Moves that follow injury news or come from game-wide re-pricing no longer count as steam, and a bare `steam: true` without evidence is rejected.
+- Market board per-book +EV badges respect the selection's validation.
+
 ## [3.4.1] - 2026-12-06
 
 ### Fixed

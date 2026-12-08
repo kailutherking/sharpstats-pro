@@ -1,5 +1,29 @@
 # Release notes
 
+## SharpStats Pro 3.5.0
+
+**Version:** 3.5.0
+**Release date:** 2026-12-07
+
+### Features added
+- **Badges you can check.** Select a STEAM or +EV badge to see the evidence behind it: which books moved, from what price to what price and when, or the expected value formula with the numbers filled in. Every validation check is listed with the result.
+- **Stricter Steam.** A Steam badge now needs several books moving the same way by a meaningful amount within minutes. Moves after injury news, game-wide re-pricing, single-book moves and conflicting moves are labelled for what they are, and get no badge.
+- **Stricter Positive EV.** A better price alone is no longer enough. The badge needs a reliable fair price, a fresh quote at the same line, a game that hasn't started, and an edge that isn't implausibly large.
+- **Signal agent team for maintainers.** Claude Code agents and `npm run agent` monitor health, audit live boards and measure signals against the closing market.
+
+### Bug fixes
+- Positive EV and Steam could appear for stale prices, games already under way with a stale "pregame" status, or single-book consensus prices. These are now rejected.
+
+### Performance improvements
+- None. Validation is in-memory and runs with each board computation.
+
+### Breaking changes
+- None. API responses gain `validation` on selections and EV rows and `steamAssessment` on signals. Fewer badges may appear because more are rejected.
+
+### Known issues
+- Steam alerts and EV history start using the stricter rules from this release; earlier rows are not re-graded.
+- The performance report needs games to reach their start time before closing line value is available.
+
 ## SharpStats Pro 3.4.1
 
 **Version:** 3.4.1

@@ -1,7 +1,7 @@
 import { ScrollTable } from "../ScrollTable";
 import { Fragment, useMemo, useState } from "react";
 import { ChevronDown, ChevronRight, Star } from "lucide-react";
-import type { BookInfo, HitRateWindow, OddsFavorite, PropRow, PropsData } from "../../lib/oddsTypes";
+import type { BookInfo, HitRateWindow, OddsFavorite, PropRow, PropsData, PropSide } from "../../lib/oddsTypes";
 import { american, bookShort, signedPct, startTime } from "../../lib/oddsFormat";
 import { Avatar, EmptyState, inputClass, LoadingBlock, Panel, thClass } from "../stats/StatsUi";
 import { BookTag, LiveDot, Notice, SignalBadges, TierBadge } from "./OddsUi";
@@ -123,7 +123,7 @@ export function PropResearch({ data, loading, filters, onFilters, books, favorit
                               </span>
                             </span>
                           </td>
-                          <td className="px-3 py-2.5 text-secondary"><span className="flex items-center gap-1.5">{row.marketLabel}<TierBadge tier={row.over?.tier ?? row.under?.tier ?? null} /><SignalBadges signals={row.over?.signals ?? row.under?.signals ?? { steam: false, sharp: false, reverse: false, moves: 0, lastMoveAt: null }} /></span></td>
+                          <td className="px-3 py-2.5 text-secondary"><span className="flex items-center gap-1.5">{row.marketLabel}<PropBadges row={row} /></span></td>
                           <td className="px-3 py-2.5 text-end font-semibold tabular-nums text-foreground">{row.type === "prop_yes" ? "Yes" : row.line ?? "—"}</td>
                           <td className="px-3 py-2.5 text-end"><Side side={row.over} books={books} /></td>
                           <td className="px-3 py-2.5 text-end"><Side side={row.under} books={books} /></td>
@@ -182,5 +182,22 @@ export function PropResearch({ data, loading, filters, onFilters, books, favorit
         </Panel>
       )}
     </div>
+  );
+}
+
+/** EV and steam badges for a prop row; each opens its evidence. */
+function PropBadges({ row }: { row: PropRow }) {
+  const evSide = row.over?.tier ? row.over : row.under?.tier ? row.under : null;
+  const steamSide = row.over?.signals.steam ? row.over : row.under?.signals.steam ? row.under : row.over ?? row.under;
+  const name = (side: PropSide | null) => side === row.over ? "Over" : "Under";
+  return (
+    <>
+      {evSide?.best && <TierBadge tier={evSide.tier} explain={{
+        title: `${row.player} ${name(evSide)} ${row.line ?? ""}`.trim(), subtitle: `${row.marketLabel} · ${row.game}`,
+        book: evSide.best.book, american: evSide.best.american, decimal: evSide.best.decimal,
+        fairProbability: evSide.fair?.probability ?? null, fairSource: evSide.fair?.sourceLabel ?? null, ev: evSide.ev, validation: evSide.validation?.ev,
+      }} />}
+      {steamSide && <SignalBadges signals={steamSide.signals} explain={{ title: `${row.player} ${name(steamSide)} ${row.line ?? ""}`.trim(), subtitle: `${row.marketLabel} · ${row.game}`, validation: steamSide.validation?.steam }} />}
+    </>
   );
 }

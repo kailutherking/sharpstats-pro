@@ -31,3 +31,6 @@ export const ReceiptText = Icon;
 export const Trash2 = Icon;
 export const Plus = Icon;
 export const LineChart = Icon;
+export const Check = Icon;
+export const Zap = Icon;
+export const Repeat = Icon;

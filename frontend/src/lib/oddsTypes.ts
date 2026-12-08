@@ -20,8 +20,27 @@ export interface OddsGame {
   label: string;
 }
 
+export type SteamStatus = "steam" | "possible_steam" | "market_adjustment" | "injury_related" | "price_move" | "unverified" | "none";
+
+export interface SteamMove {
+  book: string; fromAmerican: number; toAmerican: number; fromPoint: number | null; toPoint: number | null;
+  cents: number; probabilityDelta: number; direction: 1 | -1; firstAt: string; lastAt: string;
+}
+
+/** The steam classifier's evidence for one side (backend signals/steamClassifier). */
+export interface SteamAssessment {
+  status: SteamStatus; badge: boolean; direction: 1 | -1 | null; books: Array<string>; opposingBooks: Array<string>;
+  medianCents: number | null; windowMinutes: number; firstMoveAt: string | null; lastMoveAt: string | null;
+  moves: Array<SteamMove>; reasons: Array<string>;
+}
+
+export interface CheckResult { check: string; pass: boolean; detail: string }
+
+/** Every check the Signal Validation gate ran before showing (or withholding) a badge. */
+export interface SignalValidation { kind: "ev" | "steam"; valid: boolean; checks: Array<CheckResult>; rejectedBy: Array<string>; checkedAt: string }
+
 /** reverse = estimated reverse line movement (line moved toward the underdog or under). */
-export interface SideSignals { steam: boolean; sharp: boolean; reverse: boolean; moves: number; lastMoveAt: string | null }
+export interface SideSignals { steam: boolean; sharp: boolean; reverse: boolean; moves: number; lastMoveAt: string | null; steamAssessment?: SteamAssessment }
 
 export interface Confidence { score: number; label: "high" | "medium" | "low"; reasons: Array<string> }
 
@@ -78,6 +97,7 @@ export interface Selection {
   confidence: Confidence | null;
   arbitrage: number | null;
   signals: SideSignals;
+  validation?: { ev: SignalValidation | null; steam: SignalValidation | null };
   updatedAt: string;
 }
 
@@ -165,8 +185,8 @@ export interface GameDetail {
 export interface MovementData {
   sport: OddsSport;
   status: ProviderStatus;
-  movers: Array<{ selectionId: string; gameId: string; label: string; marketLabel: string; game: string; probabilityMove: number | null; pointMove: number | null; signals: SideSignals; best: Selection["best"]; books: number }>;
-  steam: Array<{ selectionId: string; gameId: string; label: string; marketLabel: string; game: string; signals: SideSignals; best: Selection["best"] }>;
+  movers: Array<{ selectionId: string; gameId: string; label: string; marketLabel: string; game: string; probabilityMove: number | null; pointMove: number | null; signals: SideSignals; best: Selection["best"]; books: number; validation?: SignalValidation | null }>;
+  steam: Array<{ selectionId: string; gameId: string; label: string; marketLabel: string; game: string; signals: SideSignals; best: Selection["best"]; validation?: SignalValidation | null }>;
   sharp: MovementData["steam"];
   reverse: MovementData["steam"];
   sharpReference: string | null;
@@ -185,7 +205,7 @@ export interface HistoryData {
 export interface EvRow {
   selectionId: string; gameId: string; game: string; commenceTime: string | null; status: GameStatus | null; market: string; marketLabel: string;
   category: MarketCategory; label: string; book: string; american: number; decimal: number; implied: number; noVigProbability: number;
-  fairAmerican: number | null; fairSource: string; fairBooks: number; ev: number; edge: number; kelly: number; tier: EvTier; risk: RiskRating | null; confidence: Confidence;
+  fairAmerican: number | null; fairSource: string; fairBooks: number; ev: number; edge: number; kelly: number; tier: EvTier; risk: RiskRating | null; confidence: Confidence; validation?: SignalValidation | null;
   marketAverage: number | null; bestPrice: boolean; lastChangeAt: string | null; signals: SideSignals;
 }
 
@@ -222,6 +242,7 @@ export interface PropSide {
   tier: EvTier | null;
   books: Array<Pick<BookPrice, "book" | "american" | "point" | "atLine" | "isBest" | "priced" | "probabilityMove" | "pointMove" | "open" | "lastChangeAt">>;
   signals: SideSignals;
+  validation?: Selection["validation"];
 }
 
 export interface PropRow {

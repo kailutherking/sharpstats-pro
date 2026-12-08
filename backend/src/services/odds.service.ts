@@ -5,13 +5,14 @@ import {
 import { fetchEspnBoard } from "../providers/espnOdds";
 import { bookByKey, eventMarkets, featuredMarkets, getBooks, MARKETS, marketDef, ODDS_SPORTS, propMarkets, SPORT_CONFIG } from "./oddsCatalog";
 import type { MarketCategory, OddsSport } from "./oddsCatalog";
-import { aggregate, lineIdentity } from "./oddsAggregator.service";
+import { aggregate, hasValidEv, lineIdentity } from "./oddsAggregator.service";
 import type { ArbitrageOpportunity, Selection } from "./oddsAggregator.service";
 import { KELLY_MULTIPLIER, MAX_STAKE_FRACTION, americanToDecimal, confidenceRating, recentEvHistory, syncEvHistory } from "./evCalculator.service";
 import type { EvSnapshot } from "./evCalculator.service";
 import { arbitrageStakes, recentClosedArbitrage, syncArbitrage } from "./arbitrage.service";
 import type { ArbitrageWithAge } from "./arbitrage.service";
-import { lineIdOf, lineStates, listMovements, priceHistory, pruneHistory, rangeHistory, recentMoveEvents, recordQuotes, recordSelectionRanges, signalsFor } from "./lineMovement.service";
+import { lineIdOf, lineStates, listMovements, priceHistory, pruneHistory, rangeHistory, recentMoveEvents, recordQuotes, recordSelectionRanges, signalsFor, STEAM_INJURY_LOOKBACK_MS } from "./lineMovement.service";
+import { hasInjuryNews } from "./signals/injuryNews";
 import type { MoveEvent } from "./lineMovement.service";
 import { buildAlerts, pruneAlerts, storeAlerts } from "./oddsAlerts.service";
 import { attachResearch, buildPropRows } from "./propResearch.service";
@@ -171,7 +172,10 @@ function compute(sport: OddsSport) {
     games: st.games,
     quotes: mergedQuotes(st),
     lineStates: lineStates(),
-    signals: signalsFor(sport, sharpBook()),
+    signals: signalsFor(sport, sharpBook(), Date.now(), (gameId, names) => {
+      const game = st.games.get(gameId);
+      return hasInjuryNews(sport, game ? [...names, game.homeTeam, game.awayTeam] : names, STEAM_INJURY_LOOKBACK_MS);
+    }),
     sharpBook: sharpBook(),
   });
   st.computed = { version: st.version, selections, arbitrage, arbitrageWithAge: st.computed?.arbitrageWithAge ?? [] };
@@ -216,7 +220,7 @@ async function afterSnapshot(sport: OddsSport, quotes: Array<RawQuote>, scope: s
   st.version += 1;
   const computed = compute(sport);
   const evRows: Array<EvSnapshot> = computed.selections.flatMap((selection) => selection.books
-    .filter((price) => price.ev !== null && price.ev >= 0.005)
+    .filter((price) => hasValidEv(selection, price))
     .map((price) => ({
       sideId: selection.id, sport, gameId: selection.gameId, market: selection.market, label: selection.label, book: price.book,
       american: price.american, fairProbability: selection.fair!.probability, ev: price.ev!, kelly: price.kelly ?? 0,
@@ -728,7 +732,7 @@ export async function getEv(sport: OddsSport, options: { minEv: number; category
   const st = state(sport);
   const selections = filterSelections(sport, compute(sport).selections, { category: options.category, market: options.market });
   const rows = selections.flatMap((selection) => selection.books
-    .filter((price) => price.ev !== null && price.ev >= options.minEv && (!options.book || price.book === options.book))
+    .filter((price) => hasValidEv(selection, price, options.minEv) && (!options.book || price.book === options.book))
     .map((price) => ({
       selectionId: selection.id,
       gameId: selection.gameId,
@@ -762,6 +766,7 @@ export async function getEv(sport: OddsSport, options: { minEv: number; category
       bestPrice: price.isBest,
       lastChangeAt: price.lastChangeAt,
       signals: selection.signals,
+      validation: selection.validation.ev,
     })))
     .sort((a, b) => b.ev - a.ev);
   return { sport, status: providerStatus(sport), rows, history: await recentEvHistory(sport, 24, 100).catch(() => []) };
@@ -807,12 +812,12 @@ export async function getMovement(sport: OddsSport, filters: { gameId?: string; 
       selectionId: row.selection.id, gameId: row.selection.gameId, label: row.selection.label, marketLabel: row.selection.marketLabel,
       game: st.games.get(row.selection.gameId) ? gameView(st.games.get(row.selection.gameId)!).label : "",
       probabilityMove: row.probabilityMove, pointMove: row.pointMove, signals: row.selection.signals,
-      best: row.selection.best, books: row.selection.books.length,
+      best: row.selection.best, books: row.selection.books.length, validation: row.selection.validation.steam,
     }));
   const flagged = selections.filter((selection) => selection.signals.steam || selection.signals.sharp || selection.signals.reverse).map((selection) => ({
     selectionId: selection.id, gameId: selection.gameId, label: selection.label, marketLabel: selection.marketLabel,
     game: st.games.get(selection.gameId) ? gameView(st.games.get(selection.gameId)!).label : "",
-    signals: selection.signals, best: selection.best,
+    signals: selection.signals, best: selection.best, validation: selection.validation.steam,
   }));
   const movements = await listMovements({ sport, gameId: filters.gameId, market: filters.market, hours: filters.hours, limit: 300 }).catch(() => []);
   const labels = new Map(compute(sport).selections.map((selection) => [selection.id, selection.label]));

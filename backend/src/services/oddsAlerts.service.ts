@@ -151,7 +151,7 @@ export function buildAlerts(raw: {
       });}
     }
     const bestPrice = selection.best;
-    if (bestPrice && selection.ev !== null && selection.ev >= ALERT_THRESHOLDS.ev && input.openedEv.has(`${selection.id}|${bestPrice.book}|${bestPrice.american}`)) {
+    if (bestPrice && selection.ev !== null && selection.ev >= ALERT_THRESHOLDS.ev && selection.validation.ev?.valid && input.openedEv.has(`${selection.id}|${bestPrice.book}|${bestPrice.american}`)) {
       drafts.push({
         ...base(selection, selection.gameId), type: "positive_ev", book: bestPrice.book,
         title: `${selection.tier === "elite" ? "Elite" : "Strong"} +EV · ${selection.label}`,

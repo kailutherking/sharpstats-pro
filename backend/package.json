@@ -1,12 +1,13 @@
 {
   "name": "sharpstats-backend",
-  "version": "3.4.1",
+  "version": "3.5.0",
   "private": true,
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "build": "npm run tsc:native -- -p tsconfig.json",
     "start": "node dist/server.js",
     "db:migrate": "tsx src/db/migrate.cli.ts",
+    "agent": "tsx src/agents/cli.ts",
     "db:migrate:prod": "node dist/db/migrate.cli.js",
     "typecheck": "npm run tsc:native -- --noEmit -p tsconfig.json",
     "pretest": "npm run prisma:generate",

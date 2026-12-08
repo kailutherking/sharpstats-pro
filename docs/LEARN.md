@@ -10,6 +10,15 @@ To return to your activity without signing in, use the same browser and origin. 
 
 A single game can have different prices at different books. On [Odds screen](https://sharpstats-pro.vercel.app/odds), select a league and open a game to compare prices for the same selection. Market lab measures prices against a multi-book consensus when the provider supplies those lines. Stats, Injury report, and Live games give you context for the comparison. Games of the Day ranks games and selections and reports which inputs it used. See the [odds](./API.md#odds-intelligence-platform) and [Games of the Day](./API.md#games-of-the-day) reference for coverage and refresh behavior.
 
+## Steam and Positive EV badges
+
+A badge is a claim, so each one has to pass checks before it appears. Select a **STEAM** or **+EV** badge to see the evidence and every check it passed.
+
+- **Steam** means several books moved the same side the same way, far enough, within a few minutes, before the game started. Movement shows where prices went, not who bet, so SharpStats never calls it sharp money. Moves that follow injury news, or that come from books re-pricing a whole game at once, are labelled separately and get no badge. So do moves at a single book, moves at too few books, and moves in conflicting directions. The thresholds are set by [`ODDS_STEAM_MIN_BOOKS`](./CONFIGURATION.md#odds_steam_min_books) and [`ODDS_STEAM_MIN_CENTS`](./CONFIGURATION.md#odds_steam_min_cents).
+- **Positive EV** means the price beats a fair probability estimated from the no-vig market: EV = P(win) × net profit − P(lose) × stake. A better price at one book is not enough. The badge is withheld when the fair price is unreliable, when the price is stale or at a different line (Over 15.5 is never compared with Over 17.5), when the game has started under a stale status, or when the edge is implausibly large ([`SIGNAL_MAX_PLAUSIBLE_EV`](./CONFIGURATION.md#signal_max_plausible_ev)). Expected value is a long-run average, not a prediction that a bet wins.
+
+The [signal agents guide](./SIGNAL_AGENTS.md) describes how these checks are monitored and measured against the closing market.
+
 ## Sports data providers
 
 When a price or market is missing, check the data source. ESPN and league feeds supply scores, statistics, and injuries. The multi-book board requires a provider plan with the relevant books and markets. The [`ODDS_PROVIDER`](./CONFIGURATION.md#odds_provider) and [`ODDS_API_KEY`](./CONFIGURATION.md#odds_api_key) entries describe provider selection and fallback. The [odds status endpoint](./API.md#get-apioddsstatus) reports the active source, last refresh, and configuration warnings.
