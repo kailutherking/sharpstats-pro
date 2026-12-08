@@ -44,7 +44,8 @@ function errorCode(value: unknown): string | null {
 export function describeError(error: unknown): string {
   if (!(error instanceof Error)) { return String(error); }
   const cause = error.cause instanceof Error ? error.cause.message || errorCode(error.cause) : errorCode(error.cause);
-  return [error.message || errorCode(error) || error.name, cause].filter(Boolean).join(": ");
+  const message = error.message || errorCode(error) || error.name;
+  return cause && !message.includes(cause) ? `${message}: ${cause}` : message;
 }
 
 async function timed(name: string, run: () => Promise<Omit<HealthCheck, "name" | "ms">>): Promise<HealthCheck> {

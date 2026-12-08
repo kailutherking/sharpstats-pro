@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [3.5.1] - 2026-12-08
+
+### Fixed
+- `npm run agent -- performance` exited 1 with a blank line when it could not reach the database: `pg` reports a refused connection as an error with an empty message. The CLI now prints the cause (for example `Cannot read signal history from DATABASE_URL: ECONNREFUSED`), and error descriptions no longer repeat a cause the message already contains.
+
 ## [3.5.0] - 2026-12-07
 
 ### Added

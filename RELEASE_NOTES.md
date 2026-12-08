@@ -1,5 +1,25 @@
 # Release notes
 
+## SharpStats Pro 3.5.1
+
+**Version:** 3.5.1
+**Release date:** 2026-12-08
+
+### Features added
+- None.
+
+### Bug fixes
+- The maintainer performance report (`npm run agent -- performance`) now says why it failed when it can't reach the database, instead of printing a blank line.
+
+### Performance improvements
+- None.
+
+### Breaking changes
+- None. The app, API and badges are unchanged.
+
+### Known issues
+- Run the performance report with production's `DATABASE_URL` to measure production; `--api` doesn't apply to it.
+
 ## SharpStats Pro 3.5.0
 
 **Version:** 3.5.0

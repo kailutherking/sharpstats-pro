@@ -88,6 +88,8 @@ Measure signals against the closing market over the last 14 days (needs `DATABAS
 npm run agent -- performance --days 14
 ```
 
+The report reads the database directly, not through the API, so `--api` doesn't apply. For production, run it with production's `DATABASE_URL`, for example through `railway run` from `backend/`. If it can't connect, it exits 1 with the cause, such as `Cannot read signal history from DATABASE_URL: ECONNREFUSED`.
+
 Check production. Replace the placeholder URLs with your deployment's:
 
 ```bash
