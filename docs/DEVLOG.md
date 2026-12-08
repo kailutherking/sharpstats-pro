@@ -2,6 +2,14 @@
 
 One entry per completed task, newest first. Commit hashes refer to the feature branch commit; see `git log` for merges.
 
+## 2026-12-08 — Agent CLI database error (3.5.1)
+
+- **Feature:** Readable failure from `npm run agent -- performance`
+- **Description:** The post-deploy production check of 3.5.0 passed: the audit found 0 defects in 362 selections, and validation was rechecked 21 seconds before the check against prices 83 minutes old. The performance report failed with a blank line, because `pg` reports a refused connection as an AggregateError with an empty message and the CLI printed `error.message`. The CLI now uses `describeError`, the performance command names `DATABASE_URL` in its error, and `describeError` no longer repeats a cause the message already contains. Verified with a new test and a run against an unreachable database.
+- **Files changed:** Modified: `backend/src/agents/{cli,healthCheck}.ts`, `backend/src/agents/agents.test.ts`, `docs/SIGNAL_AGENTS.md`, CHANGELOG, RELEASE_NOTES, DEVLOG, the three `package.json` files and `package-lock.json`.
+- **Commit hash:** see the `fix(agents): explain database failures` commit on `fix/agent-cli-error`
+- **Version:** 3.5.1
+
 ## 2026-12-07 — Live signal recheck (3.5.0, unreleased)
 
 - **Feature:** Fix stale Steam and Positive EV badges between refreshes
