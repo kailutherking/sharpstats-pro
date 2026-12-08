@@ -4,6 +4,7 @@ import { auditBoard, formatAudit } from "./signalAudit";
 import type { AuditSelection, BoardAudit } from "./signalAudit";
 import { describeError, envChecks, formatHealth, overall, probe } from "./healthCheck";
 import type { HealthCheck } from "./healthCheck";
+import { agentDeviceId } from "./deviceId";
 import { formatReport, loadReport } from "./signalPerformance";
 
 /**
@@ -28,6 +29,8 @@ function flag(name: string): string | undefined {
 const json = process.argv.includes("--json");
 const apiUrl = (flag("api") ?? process.env.AGENT_API_URL ?? `http://localhost:${process.env.PORT ?? 4000}`).replace(/\/$/, "");
 const sports = (flag("sport") ?? SPORTS.join(",")).split(",").map((sport) => sport.trim()).filter((sport) => SPORTS.includes(sport));
+/** The API requires a device header; the agents use one stable anonymous profile. */
+const apiHeaders = { "X-SharpStats-Device": agentDeviceId() };
 /** Prints the human report, or the JSON form with --json. */
 const print = (asJson: () => string, text: string) => console.log(json ? asJson() : text);
 
@@ -51,7 +54,7 @@ async function health(): Promise<number> {
     }
   }
   const origin = flag("origin") ?? process.env.AGENT_FRONTEND_ORIGIN ?? process.env.CLIENT_ORIGIN?.split(",")[0]?.trim();
-  checks.push(...await probe({ apiUrl, frontendUrl: flag("frontend") ?? process.env.AGENT_FRONTEND_URL ?? origin, origin, sports, fetch }));
+  checks.push(...await probe({ apiUrl, frontendUrl: flag("frontend") ?? process.env.AGENT_FRONTEND_URL ?? origin, origin, sports, fetch, apiHeaders }));
   print(() => JSON.stringify({ overall: overall(checks), checks }, null, 2), formatHealth(checks));
   return overall(checks) === "fail" ? 1 : 0;
 }
@@ -59,7 +62,7 @@ async function health(): Promise<number> {
 async function audit(): Promise<number> {
   const audits: Array<BoardAudit> = [];
   for (const sport of sports) {
-    const response = await fetch(`${apiUrl}/api/odds?sport=${sport}&limit=4000`, { signal: AbortSignal.timeout(30_000) });
+    const response = await fetch(`${apiUrl}/api/odds?sport=${sport}&limit=4000`, { headers: apiHeaders, signal: AbortSignal.timeout(30_000) });
     if (!response.ok) {
       audits.push({ ...auditBoard(sport, []), ok: false, defects: [{ id: "", label: sport, problem: `Board request failed: HTTP ${response.status}` }] });
       continue;

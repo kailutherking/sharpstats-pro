@@ -63,6 +63,8 @@ export interface ProbeOptions {
   origin?: string;
   sports: Array<string>;
   fetch: Fetch;
+  /** Sent on every /api request (the API requires X-SharpStats-Device). */
+  apiHeaders?: Record<string, string>;
   timeoutMs?: number;
 }
 
@@ -79,7 +81,7 @@ export async function probe(options: ProbeOptions): Promise<Array<HealthCheck>> 
 
   for (const sport of options.sports) {
     checks.push(await timed(`odds:${sport}:status`, async () => {
-      const response = await options.fetch(`${api}/api/odds/status?sport=${sport}`, { signal: timeout() });
+      const response = await options.fetch(`${api}/api/odds/status?sport=${sport}`, { headers: options.apiHeaders, signal: timeout() });
       if (!response.ok) { return { status: "fail", detail: `HTTP ${response.status}` }; }
       // /api/odds/status returns ProviderStatus. It never triggers a fetch, so an idle league is not an outage.
       const status = providerStatusSchema.parse(await response.json());

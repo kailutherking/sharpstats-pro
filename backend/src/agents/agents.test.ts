@@ -2,6 +2,10 @@ import { auditBoard } from "./signalAudit";
 import type { AuditSelection } from "./signalAudit";
 import { envChecks, overall, probe } from "./healthCheck";
 import { buildReport, closingEv } from "./signalPerformance";
+import { agentDeviceId } from "./deviceId";
+import { mkdtempSync, readFileSync, statSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import type { EvSignalRow } from "./signalPerformance";
 
 const passing = { kind: "ev" as const, valid: true, checks: [], rejectedBy: [], checkedAt: "" };
@@ -91,5 +95,17 @@ describe("signal performance", () => {
     expect(report.steam.followThroughPct).toBeCloseTo(8 / 25);
     expect(report.findings.join(" ")).toMatch(/do not survive to close/);
     expect(report.findings.join(" ")).toMatch(/Steam follow-through 32%/);
+  });
+});
+
+describe("agent device id", () => {
+  it("prefers AGENT_DEVICE_ID, otherwise generates one id and reuses it", () => {
+    const file = path.join(mkdtempSync(path.join(tmpdir(), "agent-")), ".agent-device-id");
+    expect(agentDeviceId({ AGENT_DEVICE_ID: "configured_device_id_0123" }, file)).toBe("configured_device_id_0123");
+    const first = agentDeviceId({}, file);
+    expect(first).toMatch(/^[A-Za-z0-9_-]{22,64}$/);
+    expect(agentDeviceId({}, file)).toBe(first);
+    expect(readFileSync(file, "utf8").trim()).toBe(first);
+    expect(statSync(file).mode & 0o777).toBe(0o600);
   });
 });
