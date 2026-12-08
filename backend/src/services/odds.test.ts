@@ -18,7 +18,7 @@ const game: OddsGame = {
 
 function q(partial: Partial<RawQuote> & Pick<RawQuote, "market" | "book" | "selection" | "american">): RawQuote {
   return {
-    gameId: "g1", sport: "nba", participant: "", point: null, bookUpdatedAt: null,
+    gameId: "g1", sport: "nba", participant: "", point: null, bookUpdatedAt: "2026-11-08T19:00:00Z",
     decimal: americanToDecimal(partial.american), ...partial,
   };
 }

@@ -121,8 +121,8 @@ function lineConsistency(selection: Selection, price: BookPrice): CheckResult {
   };
 }
 
-function freshness(price: Pick<BookPrice, "lastSeenAt" | "bookUpdatedAt">, now: number, config: ValidationConfig): CheckResult {
-  const seen = ageSeconds(price.lastSeenAt, now);
+function freshness(price: Pick<BookPrice, "observedAt" | "bookUpdatedAt">, now: number, config: ValidationConfig): CheckResult {
+  const seen = ageSeconds(price.observedAt, now);
   const book = ageSeconds(price.bookUpdatedAt, now);
   if (seen === null || seen > config.maxSeenAgeSeconds) {
     return { check: "freshness", pass: false, detail: `Price last seen ${seen === null ? "never" : `${Math.round(seen / 60)} min ago`} (limit ${Math.round(config.maxSeenAgeSeconds / 60)} min)` };

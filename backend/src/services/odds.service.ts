@@ -93,7 +93,7 @@ interface SportState {
   emptyUntil: number;
   inflight: Map<string, Promise<void>>;
   version: number;
-  computed: { version: number; selections: Array<Selection>; arbitrage: Array<ArbitrageOpportunity>; arbitrageWithAge: Array<ArbitrageWithAge> } | null;
+  computed: { version: number; computedAt: number; selections: Array<Selection>; arbitrage: Array<ArbitrageOpportunity>; arbitrageWithAge: Array<ArbitrageWithAge> } | null;
   closingCaptured: Set<string>;
 }
 
@@ -165,20 +165,27 @@ function mergedQuotes(st: SportState): Array<RawQuote> {
   return [...byLine.values()].map((entry) => entry.quote).filter((quote) => st.games.has(quote.gameId));
 }
 
+/** How often a cached board re-runs signal classification and validation against the clock. */
+const SIGNAL_RECHECK_MS = Math.max(15, Number(process.env.SIGNAL_RECHECK_SECONDS ?? 60) || 60) * 1000;
+
 function compute(sport: OddsSport) {
   const st = state(sport);
-  if (st.computed && st.computed.version === st.version) { return st.computed; }
+  // Steam windows, price freshness and start times depend on the clock, not only on new data: a board
+  // computed right after a refresh must not keep its badges until the next one (hours under credit pacing).
+  const now = Date.now();
+  if (st.computed && st.computed.version === st.version && now - st.computed.computedAt < SIGNAL_RECHECK_MS) { return st.computed; }
   const { selections, arbitrage } = aggregate({
     games: st.games,
     quotes: mergedQuotes(st),
     lineStates: lineStates(),
-    signals: signalsFor(sport, sharpBook(), Date.now(), (gameId, names) => {
+    signals: signalsFor(sport, sharpBook(), now, (gameId, names) => {
       const game = st.games.get(gameId);
-      return hasInjuryNews(sport, game ? [...names, game.homeTeam, game.awayTeam] : names, STEAM_INJURY_LOOKBACK_MS);
+      return hasInjuryNews(sport, game ? [...names, game.homeTeam, game.awayTeam] : names, STEAM_INJURY_LOOKBACK_MS, now);
     }),
     sharpBook: sharpBook(),
+    now,
   });
-  st.computed = { version: st.version, selections, arbitrage, arbitrageWithAge: st.computed?.arbitrageWithAge ?? [] };
+  st.computed = { version: st.version, computedAt: now, selections, arbitrage, arbitrageWithAge: st.computed?.arbitrageWithAge ?? [] };
   return st.computed;
 }
 

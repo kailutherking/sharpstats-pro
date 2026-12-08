@@ -292,6 +292,10 @@ Every Steam and Positive EV badge passes these checks before it is shown. See th
 
 Longest time since SharpStats last received a price from its provider for that price to carry a Positive EV badge. Defaults to `900` (15 minutes). See [Steam and Positive EV badges](./LEARN.md#steam-and-positive-ev-badges).
 
+### `SIGNAL_RECHECK_SECONDS`
+
+Longest time a computed board, with its Steam and Positive EV validation, is reused before it is rechecked against the clock. Defaults to `60`; minimum `15`. Rechecking needs no provider call. See [Steam and Positive EV badges](./LEARN.md#steam-and-positive-ev-badges).
+
 ### `SIGNAL_MAX_BOOK_AGE_SECONDS`
 
 Longest time since the sportsbook itself last updated a price, when the provider reports it. Defaults to `3600`. See [Steam and Positive EV badges](./LEARN.md#steam-and-positive-ev-badges).

@@ -13,9 +13,11 @@
 
 ### Bug fixes
 - Positive EV and Steam could appear for stale prices, games already under way with a stale "pregame" status, or single-book consensus prices. These are now rejected.
+- Badges are rechecked every minute, so a badge disappears when its price goes stale or the game starts, even when odds refreshes are hours apart.
+- A Steam badge is no longer given to a move seen between two refreshes far apart, since its timing can't be confirmed. The evidence dialog shows how far apart the snapshots were.
 
 ### Performance improvements
-- None. Validation is in-memory and runs with each board computation.
+- None. Validation is in-memory; the once-a-minute recheck reuses stored prices and makes no provider calls.
 
 ### Breaking changes
 - None. API responses gain `validation` on selections and EV rows and `steamAssessment` on signals. Fewer badges may appear because more are rejected.

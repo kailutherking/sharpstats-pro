@@ -25,6 +25,8 @@ export type SteamStatus = "steam" | "possible_steam" | "market_adjustment" | "in
 export interface SteamMove {
   book: string; fromAmerican: number; toAmerican: number; fromPoint: number | null; toPoint: number | null;
   cents: number; probabilityDelta: number; direction: 1 | -1; firstAt: string; lastAt: string;
+  /** Widest gap between the two snapshots a move was seen across; null when unknown. */
+  observedGapMinutes?: number | null;
 }
 
 /** The steam classifier's evidence for one side (backend signals/steamClassifier). */
@@ -45,6 +47,8 @@ export interface SideSignals { steam: boolean; sharp: boolean; reverse: boolean;
 export interface Confidence { score: number; label: "high" | "medium" | "low"; reasons: Array<string> }
 
 export interface BookPrice {
+  /** When SharpStats received this price; null when unknown (see backend BookPrice.observedAt). */
+  observedAt?: string | null;
   book: string;
   american: number;
   decimal: number;

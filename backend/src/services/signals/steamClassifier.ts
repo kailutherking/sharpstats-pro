@@ -56,6 +56,8 @@ export interface MoveLike {
   probabilityDelta: number;
   direction: 1 | -1;
   at: number;
+  /** Time since the price was previously observed. A move is only timed to within this gap. */
+  observedGapMs?: number;
 }
 
 /** Net movement at one book across the window. */
@@ -70,6 +72,8 @@ export interface SteamMove {
   direction: 1 | -1;
   firstAt: string;
   lastAt: string;
+  /** Longest gap between observations behind this move, in minutes (null when unknown). */
+  observedGapMinutes: number | null;
 }
 
 export interface SteamAssessment {
@@ -121,6 +125,8 @@ function netByBook(moves: Array<MoveLike>): NetMoves {
     if (new Set(list.map((move) => move.direction)).size > 1) { conflicted.push(book); continue; }
     const [first] = list;
     const last = list.at(-1) ?? first;
+    const gaps = list.map((move) => move.observedGapMs ?? Number.POSITIVE_INFINITY);
+    const gap = Math.max(...gaps);
     net.push({
       book,
       fromAmerican: first.fromAmerican,
@@ -132,6 +138,7 @@ function netByBook(moves: Array<MoveLike>): NetMoves {
       direction: first.direction,
       firstAt: new Date(first.at).toISOString(),
       lastAt: new Date(last.at).toISOString(),
+      observedGapMinutes: Number.isFinite(gap) ? Math.round(gap / 60_000) : null,
     });
   }
   return { net, conflicted };
@@ -191,6 +198,16 @@ export function classifySteam(input: ClassifyInput): SteamAssessment {
 
   if (dominant.length >= config.minBooks && consistent && bigEnough) {
     reasons.push(describe, pointMoved ? "Line (points) moved" : `Median move ${medianCents} cents (threshold ${threshold})`);
+    // A move seen between two snapshots taken longer apart than the window cannot be said to have
+    // happened within the window: under credit pacing, refreshes can be hours apart.
+    const untimed = dominant.filter((move) => move.observedGapMinutes === null || move.observedGapMinutes * 60_000 > config.windowMs);
+    if (untimed.length) {
+      const widest = Math.max(...untimed.map((move) => move.observedGapMinutes ?? Number.POSITIVE_INFINITY));
+      return {
+        ...base, status: "unverified",
+        reasons: [...reasons, `Prices were compared across snapshots ${Number.isFinite(widest) ? `up to ${widest} min` : "an unknown time"} apart, so the move cannot be placed inside the ${windowMinutes}-minute window`],
+      };
+    }
     if (input.injuryNews) {
       return { ...base, status: "injury_related", reasons: [...reasons, "Injury news landed inside the window: the market is reacting to news, not necessarily to sharp money"] };
     }

@@ -47,6 +47,12 @@ export interface BookPrice {
   priced: boolean;
   bookUpdatedAt: string | null;
   lastSeenAt: string;
+  /**
+   * When SharpStats actually received this price (its tracked line state, else the provider's update
+   * time). Unlike lastSeenAt it never defaults to "now", so restored or untracked prices are not
+   * mistaken for fresh ones. Null when unknown.
+   */
+  observedAt: string | null;
   open: { american: number; point: number | null; at: string } | null;
   previous: { american: number; point: number | null } | null;
   high: number | null;
@@ -351,6 +357,7 @@ export function aggregate(input: AggregateInput): { selections: Array<Selection>
             priced: pricedBook,
             bookUpdatedAt: quote.bookUpdatedAt,
             lastSeenAt: state?.lastSeenAt ?? new Date(now).toISOString(),
+            observedAt: state?.lastSeenAt ?? quote.bookUpdatedAt,
             open,
             previous: state && state.prevAmerican !== null ? { american: state.prevAmerican, point: state.prevPoint } : null,
             high: state?.highAmerican ?? null,
