@@ -59,6 +59,7 @@ Start with [how SharpStats works](./docs/LEARN.md), from browser profiles and sp
 - [Manage your browser profile](./docs/MANAGE_PROFILE.md)
 - [Develop and verify changes](./docs/DEVELOPMENT.md)
 - [Deploy and verify production](./docs/DEPLOYMENT.md)
+- [Run the Steam and Positive EV signal agents](./docs/SIGNAL_AGENTS.md)
 - [Access the app from a phone on the LAN](./docs/DEVELOPMENT.md#access-from-a-phone-on-the-lan)
 
 ## Reference

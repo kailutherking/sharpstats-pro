@@ -315,7 +315,14 @@ export default defineConfig({
       rules: { "no-console": ["error", { allow: ["error"] }] },
     },
     {
-      files: ["backend/src/server.ts", "backend/src/db/migrate.cli.ts"],
+      // Agent CLI (npm run agent): prints reports to stdout and usage/errors to stderr.
+      files: [
+        "backend/src/agents/cli.ts",
+      ],
+      rules: { "no-console": ["error", { allow: ["error", "log"] }] },
+    },
+    {
+      files: ["backend/src/server.ts", "backend/src/db/migrate.cli.ts", "backend/src/agents/cli.ts"],
       // These CommonJS entry points cannot use top-level await.
       rules: { "unicorn/prefer-top-level-await": "off" },
     },

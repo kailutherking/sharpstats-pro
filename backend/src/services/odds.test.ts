@@ -24,7 +24,8 @@ function q(partial: Partial<RawQuote> & Pick<RawQuote, "market" | "book" | "sele
 }
 
 function run(quotes: Array<RawQuote>, sharpBook: string | null = null) {
-  return aggregate({ games: new Map([["g1", game]]), quotes, lineStates: new Map(), signals: noSignals, sharpBook });
+  // Pin the clock before the fixture's tip-off so the validation gate sees a fresh, pregame market.
+  return aggregate({ games: new Map([["g1", game]]), quotes, lineStates: new Map(), signals: noSignals, sharpBook, now: Date.parse("2026-11-08T19:00:00Z") });
 }
 
 describe("odds math", () => {

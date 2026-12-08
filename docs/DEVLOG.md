@@ -2,6 +2,14 @@
 
 One entry per completed task, newest first. Commit hashes refer to the feature branch commit; see `git log` for merges.
 
+## 2026-12-07 — Steam and Positive EV agent team (3.5.0)
+
+- **Feature:** Signal agent team, steam classifier, signal validation gate, explainable badges, agent CLI
+- **Description:** Added nine Claude Code subagents and a `/signal-ops` coordinator skill for Steam and Positive EV. Steam is now classified from per-book net moves (cents, direction, window, injury news, game-wide re-pricing), and only `steam` can show a badge. Every Positive EV and Steam badge passes a validation gate whose per-check results ship on each selection. The EV scanner, history and alerts use only validated prices. STEAM and +EV badges open evidence dialogs. `npm run agent` provides read-only health, board audit and closing-line-value commands. Verified with 27 new backend tests (classifier, validator, Over 15.5 versus 17.5, EV formula, agents), 3 frontend tests, the full suite, lint, typecheck, build, the docs checker and a local CLI run.
+- **Files changed:** New: `.claude/agents/*.md` (9), `.claude/skills/signal-ops/SKILL.md`, `backend/src/services/signals/{steamClassifier,signalValidator,injuryNews}.ts`, `backend/src/services/signals/signals.test.ts`, `backend/src/agents/{cli,healthCheck,signalAudit,signalPerformance}.ts`, `backend/src/agents/agents.test.ts`, `frontend/src/components/odds/SignalExplainer.tsx`, `frontend/src/components/odds/SignalExplainer.test.tsx`, `docs/SIGNAL_AGENTS.md`. Modified: `oddsAggregator.service.ts`, `lineMovement.service.ts`, `odds.service.ts`, `oddsAlerts.service.ts`, `injury.service.ts`, `propResearch.service.ts`, `odds.test.ts`, `oddsSignals.test.ts`, `OddsUi.tsx`, `MarketBoard.tsx`, `Scanners.tsx`, `PropResearch.tsx`, `LineMovement.tsx`, `oddsTypes.ts`, `lucideMock.tsx`, `oxlint.config.mts`, `.env.example`, `README.md`, `docs/{API,CONFIGURATION,LEARN}.md`, `docs/urls.txt`, `frontend/scripts/build-docs.mjs`, CHANGELOG, RELEASE_NOTES, the three `package.json` files and `package-lock.json`.
+- **Commit hash:** see the `feat(signals): Steam and Positive EV agent team` commit on `feature/signal-agents`
+- **Version:** 3.5.0
+
 ## 2026-12-06 — Restore the odds board at startup (3.4.1)
 
 - **Feature:** Odds board restore after restart

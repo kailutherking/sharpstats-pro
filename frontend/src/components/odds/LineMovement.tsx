@@ -66,7 +66,7 @@ export function LineHistoryDrawer({ sport, selection, books, onClose }: { sport:
         <div>
           <p className="mb-1 text-[10px] font-bold tracking-[0.17em] text-accent">LINE MOVEMENT</p>
           <h3 className="font-display text-lg font-bold wrap-anywhere">{selection.label}</h3>
-          <p className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-muted">{selection.marketLabel}<SignalBadges signals={selection.signals} /></p>
+          <p className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-muted">{selection.marketLabel}<SignalBadges signals={selection.signals} explain={{ title: selection.label, subtitle: selection.marketLabel, validation: selection.validation?.steam, spread: selection.type === "spread" }} /></p>
         </div>
         <ModalCloseButton onClose={onClose} />
       </div>
@@ -221,7 +221,7 @@ export function MovementView({ data, books, onOpen, loading }: { data: MovementD
               <tbody>
                 {data.movers.map((row) => (
                   <tr key={row.selectionId} className="border-t border-line text-xs">
-                    <td className="px-4 py-2.5"><button type="button" onClick={() => onOpen(row.selectionId)} className="text-left font-medium text-foreground hover:text-accent">{row.label}</button><span className="ml-2 text-[10px] text-muted">{row.marketLabel}</span> <SignalBadges signals={row.signals} /></td>
+                    <td className="px-4 py-2.5"><button type="button" onClick={() => onOpen(row.selectionId)} className="text-left font-medium text-foreground hover:text-accent">{row.label}</button><span className="ml-2 text-[10px] text-muted">{row.marketLabel}</span> <SignalBadges signals={row.signals} explain={{ title: row.label, subtitle: `${row.marketLabel} · ${row.game}`, validation: row.validation }} /></td>
                     <td className="px-3 py-2.5 text-muted">{row.game}</td>
                     <td className="px-3 py-2.5 text-right"><MoveIndicator value={row.probabilityMove} /></td>
                     <td className="px-3 py-2.5 text-right tabular-nums text-secondary">{row.pointMove ? `${row.pointMove > 0 ? "+" : ""}${Math.round(row.pointMove * 10) / 10}` : "—"}</td>

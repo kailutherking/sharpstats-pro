@@ -3,6 +3,9 @@ import type { MarketDef, OddsSport } from "./oddsCatalog";
 import { americanToDecimal, average, confidenceRating, evTier, expectedValue, kellyFraction, probabilityToAmerican, removeVig, riskRating } from "./evCalculator.service";
 import type { Confidence, EvTier, RiskRating } from "./evCalculator.service";
 import type { OddsGame, RawQuote } from "./oddsTypes";
+import { validatePositiveEv, validateSteam } from "./signals/signalValidator";
+import type { SignalValidation } from "./signals/signalValidator";
+import type { SteamAssessment } from "./signals/steamClassifier";
 
 /** Tracked history for one price (one book, one side), maintained by lineMovement.service. */
 export interface LineState {
@@ -29,6 +32,8 @@ export interface SideSignals {
   reverse: boolean;
   moves: number;
   lastMoveAt: string | null;
+  /** The classifier's evidence for this side; `steam` is true only when it says "steam" and validation passes. */
+  steamAssessment?: SteamAssessment;
 }
 
 export interface BookPrice {
@@ -93,6 +98,8 @@ export interface Selection {
   confidence: Confidence | null;
   arbitrage: number | null;
   signals: SideSignals;
+  /** Why each badge is (or is not) shown: every check the Signal Validation gate ran. */
+  validation: { ev: SignalValidation | null; steam: SignalValidation | null };
   updatedAt: string;
 }
 
@@ -241,6 +248,27 @@ function fallbackDef(market: string): MarketDef {
 }
 
 /**
+ * Runs the Signal Validation gate. A Positive EV badge (tier) and a Steam badge are shown only when
+ * every check passes; the EV numbers stay on the selection so research views can still show them.
+ */
+export function applyValidation(selection: Selection, game: OddsGame | undefined, now: number): void {
+  if (selection.ev !== null) {
+    selection.validation.ev = validatePositiveEv(selection, game, now);
+    if (!selection.validation.ev.valid) { selection.tier = null; }
+  }
+  const assessment = selection.signals.steamAssessment;
+  if (selection.signals.steam || (assessment && assessment.status !== "none")) {
+    selection.validation.steam = validateSteam(selection, assessment, game, now);
+    selection.signals = { ...selection.signals, steam: selection.validation.steam.valid };
+  }
+}
+
+/** True when this price may carry a Positive EV badge: it has an edge and its selection passed validation. */
+export function hasValidEv(selection: Pick<Selection, "validation">, price: Pick<BookPrice, "ev">, minEv = 0.005): boolean {
+  return price.ev !== null && price.ev >= minEv && selection.validation.ev?.valid === true;
+}
+
+/**
  * Turns raw quotes into comparable selections: groups both sides of each market, finds the main
  * line, the best and average price, a no-vig fair probability (sharp reference book when it hangs
  * the main line, otherwise the consensus of every priced book), EV/Kelly per price and arbitrage.
@@ -349,7 +377,12 @@ export function aggregate(input: AggregateInput): { selections: Array<Selection>
         const seen = input.lineStates.get(lineId(quote, def.category))?.lastSeenAt;
         return seen && seen > latestAt ? seen : latestAt;
       }, "");
-      sideSelections.push({
+      // Steam/sharp/RLM describe pregame markets; in-play prices move on every play.
+      const rawSignals = input.signals(id) ?? NO_SIGNALS;
+      const sideSignals: SideSignals = game?.status === "live"
+        ? { ...NO_SIGNALS, moves: rawSignals.moves, lastMoveAt: rawSignals.lastMoveAt, steamAssessment: rawSignals.steamAssessment }
+        : { ...NO_SIGNALS, ...rawSignals };
+      const selection: Selection = {
         id,
         pairId,
         gameId: sideQuotes[0].gameId,
@@ -380,16 +413,16 @@ export function aggregate(input: AggregateInput): { selections: Array<Selection>
             ev: bestEv, decimal: bestPrice.decimal, fairBooks: fair!.books, sharpReference: fair!.source === "sharp",
             isProp: def.category === "prop", booksAtLine: comparable.length,
             priceAgeSeconds: bestPrice.bookUpdatedAt ? Math.max(0, (now - Date.parse(bestPrice.bookUpdatedAt)) / 1000) : null,
-            steam: input.signals(id)?.steam, live: game?.status === "live",
+            steam: sideSignals.steam, live: game?.status === "live",
           })
           : null,
         arbitrage: null,
-        // Steam/sharp/RLM describe pregame markets; in-play prices move on every play.
-        signals: game?.status === "live"
-          ? { ...NO_SIGNALS, moves: input.signals(id)?.moves ?? 0, lastMoveAt: input.signals(id)?.lastMoveAt ?? null }
-          : { ...NO_SIGNALS, ...(input.signals(id) ?? {}) },
+        signals: sideSignals,
+        validation: { ev: null, steam: null },
         updatedAt: latest || new Date(now).toISOString(),
-      });
+      };
+      applyValidation(selection, game, now);
+      sideSelections.push(selection);
     }
 
     const reverseId = game?.status === "live" ? null : reverseLineSide(sideSelections);
