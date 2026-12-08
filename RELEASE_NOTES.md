@@ -15,7 +15,7 @@
 - None.
 
 ### Breaking changes
-- None. The app, API and badges are unchanged.
+- None. The app, API and badges are unchanged. The icon library moved to `lucide-react` 1.87 with no visible change.
 
 ### Known issues
 - Run the performance report with production's `DATABASE_URL` to measure production; `--api` doesn't apply to it.

@@ -2,6 +2,14 @@
 
 One entry per completed task, newest first. Commit hashes refer to the feature branch commit; see `git log` for merges.
 
+## 2026-12-08 — Merge lucide-react 1.87 (3.5.1)
+
+- **Feature:** Dependency update from Dependabot (#37)
+- **Description:** Remote `develop` gained `lucide-react` 0.469.0 → 1.87.0 after the 3.5.0 push. Merged into local `develop` before pushing; lint, typecheck (all icon imports resolve), 287 tests, build and the docs checker pass.
+- **Files changed:** `frontend/package.json`, `package-lock.json`, CHANGELOG, RELEASE_NOTES, DEVLOG.
+- **Commit hash:** bd24e69 (Dependabot), merged into `develop`
+- **Version:** 3.5.1
+
 ## 2026-12-08 — Agent CLI database error (3.5.1)
 
 - **Feature:** Readable failure from `npm run agent -- performance`
@@ -9,6 +17,14 @@ One entry per completed task, newest first. Commit hashes refer to the feature b
 - **Files changed:** Modified: `backend/src/agents/{cli,healthCheck}.ts`, `backend/src/agents/agents.test.ts`, `docs/SIGNAL_AGENTS.md`, CHANGELOG, RELEASE_NOTES, DEVLOG, the three `package.json` files and `package-lock.json`.
 - **Commit hash:** see the `fix(agents): explain database failures` commit on `fix/agent-cli-error`
 - **Version:** 3.5.1
+
+## 2026-12-08 — Release 3.5.0 and production check
+
+- **Feature:** Release 3.5.0 to production
+- **Description:** Merged Dependabot's `concurrently` 9.2.5 → 10.1.0 (#36) from remote `develop`, then merged `develop` into `main` as the 3.5.0 release (05251d3). Railway deployed it on 2026-12-08 at 04:22 UTC, and the API served 3.5.0 about 105 seconds after the push. Production check: the audit found 0 defects in 362 selections across NBA, NFL, NHL and NCAAB (MLB had none). Every +EV candidate was rejected for freshness because prices were 83 to 518 minutes old, and validation had been rechecked 21 seconds earlier. Health passed for the backend, all five league provider statuses, CORS and the frontend. The performance report was not run: it needs production's `DATABASE_URL`.
+- **Files changed:** `package.json`, `package-lock.json` (from #36); release merge only.
+- **Commit hash:** 05251d3 (release merge on `main`)
+- **Version:** 3.5.0
 
 ## 2026-12-07 — Live signal recheck (3.5.0, unreleased)
 

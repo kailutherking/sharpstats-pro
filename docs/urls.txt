@@ -209,6 +209,7 @@
 /docs/changelog#changed-13
 /docs/changelog#changed-14
 /docs/changelog#changed-15
+/docs/changelog#changed-16
 /docs/changelog#changed-2
 /docs/changelog#changed-3
 /docs/changelog#changed-4
@@ -369,6 +370,8 @@
 /docs/devlog#2026-12-07--live-signal-recheck-350-unreleased
 /docs/devlog#2026-12-07--steam-and-positive-ev-agent-team-350
 /docs/devlog#2026-12-08--agent-cli-database-error-351
+/docs/devlog#2026-12-08--merge-lucide-react-187-351
+/docs/devlog#2026-12-08--release-350-and-production-check
 /docs/devlog#development-log
 /docs/gamification
 /docs/gamification#1-audit-before-320
@@ -640,6 +643,7 @@ CHANGELOG.md#changed-12
 CHANGELOG.md#changed-13
 CHANGELOG.md#changed-14
 CHANGELOG.md#changed-15
+CHANGELOG.md#changed-16
 CHANGELOG.md#changed-2
 CHANGELOG.md#changed-3
 CHANGELOG.md#changed-4
@@ -1114,6 +1118,8 @@ docs/DEVLOG.md#2026-12-07--agent-cli-device-header-350-unreleased
 docs/DEVLOG.md#2026-12-07--live-signal-recheck-350-unreleased
 docs/DEVLOG.md#2026-12-07--steam-and-positive-ev-agent-team-350
 docs/DEVLOG.md#2026-12-08--agent-cli-database-error-351
+docs/DEVLOG.md#2026-12-08--merge-lucide-react-187-351
+docs/DEVLOG.md#2026-12-08--release-350-and-production-check
 docs/DEVLOG.md#development-log
 docs/GAMIFICATION.md
 docs/GAMIFICATION.md#1-audit-before-320
