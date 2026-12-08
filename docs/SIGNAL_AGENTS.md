@@ -33,6 +33,10 @@ Every recorded price change is a move. For each side, `classifySteam` takes the 
 | `price_move` | One book moved | No |
 | `unverified` | Books moved in conflicting directions | No |
 
+SharpStats only sees a price when it refreshes, so a move is timed by the two snapshots it was seen between. If any book in the steam group was last seen more than the window before its new price (or never), the side is `unverified`: the move may have happened at any point in that gap, so it cannot be placed inside the window. The dialog shows each move's snapshot gap.
+
+Signals and validation are recomputed at least every `SIGNAL_RECHECK_SECONDS` (default 60), even when no new prices arrive, so a badge that ages past the freshness limit or a game that reaches its start time loses the badge without waiting for the next paid refresh. Freshness uses when SharpStats last received the price; a price restored from the database after a restart keeps its original receive time.
+
 Movement is measured in cents of American odds, with -100 and +100 as the same point. In the example below, the median move is 25 cents, so the side is classified `steam`:
 
 ```text

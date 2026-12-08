@@ -113,7 +113,7 @@ export function SteamDetails({ explain, onClose }: { explain: SteamExplain; onCl
                     <td className="py-1.5 pe-3 tabular-nums">{linePrice(move.fromAmerican, move.fromPoint, explain.spread === true)}</td>
                     <td className="py-1.5 pe-3 tabular-nums">{linePrice(move.toAmerican, move.toPoint, explain.spread === true)}</td>
                     <td className={`py-1.5 pe-3 tabular-nums ${assessment.books.includes(move.book) ? "text-foreground" : "text-danger"}`}>{move.cents}¢ {move.direction === 1 ? "toward" : "away"}</td>
-                    <td className="py-1.5 tabular-nums text-muted"><time dateTime={move.lastAt}>{timeAgo(move.lastAt)}</time></td>
+                    <td className="py-1.5 tabular-nums text-muted"><time dateTime={move.lastAt}>{timeAgo(move.lastAt)}</time>{move.observedGapMinutes !== undefined && <span className="block text-[10px]">{move.observedGapMinutes === null ? "gap unknown" : `seen ${move.observedGapMinutes} min apart`}</span>}</td>
                   </tr>
                 ))}
               </tbody>

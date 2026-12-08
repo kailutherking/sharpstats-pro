@@ -2,6 +2,14 @@
 
 One entry per completed task, newest first. Commit hashes refer to the feature branch commit; see `git log` for merges.
 
+## 2026-12-07 — Live signal recheck (3.5.0, unreleased)
+
+- **Feature:** Fix stale Steam and Positive EV badges between refreshes
+- **Description:** The production audit (3.4.1 data) showed that validation ran once per refresh while credit pacing spaces refreshes hours apart, so badges outlived their freshness limit. Three fixes: `compute()` now also expires its cache after `SIGNAL_RECHECK_SECONDS` (default 60, no provider call); freshness uses each price's real receive time (`BookPrice.observedAt`) instead of a "last seen" that defaulted to now; and each move records the gap between the snapshots it was seen across, so steam with a gap wider than the window is `unverified`. Verified with a new end-to-end test (restore an NHL board, then 20 minutes later the tier is withdrawn by `freshness`), three classifier gap tests, the full suite, lint, typecheck and build.
+- **Files changed:** New: `backend/src/services/oddsRecheck.test.ts`. Modified: `backend/src/services/{odds,oddsAggregator,lineMovement}.service.ts`, `backend/src/services/signals/{steamClassifier,signalValidator}.ts`, `backend/src/services/{odds,oddsSignals}.test.ts`, `backend/src/services/signals/signals.test.ts`, `frontend/src/lib/oddsTypes.ts`, `frontend/src/components/odds/SignalExplainer.tsx`, `.env.example`, `docs/{CONFIGURATION,LEARN,SIGNAL_AGENTS}.md`, `docs/urls.txt`, CHANGELOG, RELEASE_NOTES, DEVLOG.
+- **Commit hash:** see the `fix(signals): recheck signals between refreshes` commit on `fix/live-signal-recheck`
+- **Version:** 3.5.0 (unreleased, so no separate bump)
+
 ## 2026-12-07 — Agent CLI device header (3.5.0, unreleased)
 
 - **Feature:** Fix for `npm run agent` against a real API

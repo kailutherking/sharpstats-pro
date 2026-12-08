@@ -38,6 +38,8 @@ export interface MoveEvent {
   /** +1 when the market moved toward this side (shorter price or worse number), -1 away from it. */
   direction: 1 | -1;
   at: number;
+  /** Time since this price was previously observed: the move happened somewhere inside this gap. */
+  observedGapMs: number;
 }
 
 const states = new Map<string, LineState & { sideId: string }>();
@@ -167,6 +169,7 @@ export async function recordQuotes(sport: OddsSport, quotes: Array<RawQuote>, no
       changedLines.push({ quote, id, sideId, state: created });
       continue;
     }
+    const previousSeenAt = Date.parse(state.lastSeenAt);
     state.lastSeenAt = nowIso;
     const current = currentPrices.get(id) ?? null;
     if (current && current.american === quote.american && current.point === quote.point) { continue; }
@@ -180,6 +183,7 @@ export async function recordQuotes(sport: OddsSport, quotes: Array<RawQuote>, no
           probabilityDelta: 1 / quote.decimal - 1 / americanToDecimal(current.american),
           direction: score > 0 ? 1 : -1,
           at: now,
+          observedGapMs: Number.isFinite(previousSeenAt) ? Math.max(0, now - previousSeenAt) : Number.POSITIVE_INFINITY,
         });
       }
       state.prevAmerican = current.american;

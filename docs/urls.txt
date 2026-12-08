@@ -307,6 +307,7 @@
 /docs/configuration#signal_max_plausible_ev
 /docs/configuration#signal_max_seen_age_seconds
 /docs/configuration#signal_min_fair_books
+/docs/configuration#signal_recheck_seconds
 /docs/configuration#signal_start_grace_minutes
 /docs/configuration#sim_auto_grading
 /docs/configuration#sim_grading_minutes
@@ -363,6 +364,7 @@
 /docs/devlog#2026-12-06--production-audit-331
 /docs/devlog#2026-12-06--restore-the-odds-board-at-startup-341
 /docs/devlog#2026-12-07--agent-cli-device-header-350-unreleased
+/docs/devlog#2026-12-07--live-signal-recheck-350-unreleased
 /docs/devlog#2026-12-07--steam-and-positive-ev-agent-team-350
 /docs/devlog#development-log
 /docs/gamification
@@ -1035,6 +1037,7 @@ docs/CONFIGURATION.md#signal_max_book_age_seconds
 docs/CONFIGURATION.md#signal_max_plausible_ev
 docs/CONFIGURATION.md#signal_max_seen_age_seconds
 docs/CONFIGURATION.md#signal_min_fair_books
+docs/CONFIGURATION.md#signal_recheck_seconds
 docs/CONFIGURATION.md#signal_start_grace_minutes
 docs/CONFIGURATION.md#sim_auto_grading
 docs/CONFIGURATION.md#sim_grading_minutes
@@ -1091,6 +1094,7 @@ docs/DEVLOG.md#2026-12-06--official-mlb-and-nhl-feeds-340
 docs/DEVLOG.md#2026-12-06--production-audit-331
 docs/DEVLOG.md#2026-12-06--restore-the-odds-board-at-startup-341
 docs/DEVLOG.md#2026-12-07--agent-cli-device-header-350-unreleased
+docs/DEVLOG.md#2026-12-07--live-signal-recheck-350-unreleased
 docs/DEVLOG.md#2026-12-07--steam-and-positive-ev-agent-team-350
 docs/DEVLOG.md#development-log
 docs/GAMIFICATION.md

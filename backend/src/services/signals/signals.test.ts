@@ -19,7 +19,8 @@ function move(book: string, from: number, to: number, minutesAgo: number, extra:
   return {
     sideId: "g1|player_points|Dillon Brooks|Over", gameId: "g1", market: "player_points", book, participant: "Dillon Brooks",
     fromAmerican: from, toAmerican: to, fromPoint: 15.5, toPoint: 15.5,
-    probabilityDelta: 1 / americanToDecimal(to) - 1 / americanToDecimal(from), direction: 1, at: NOW - minutesAgo * 60_000, ...extra,
+    probabilityDelta: 1 / americanToDecimal(to) - 1 / americanToDecimal(from), direction: 1, at: NOW - minutesAgo * 60_000,
+    observedGapMs: 60_000, ...extra,
   };
 }
 
@@ -75,6 +76,29 @@ describe("steam classifier", () => {
     expect(result.status).toBe("unverified");
   });
 
+  it("does not claim steam when snapshots were too far apart to time the move", () => {
+    const result = classify([
+      move("draftkings", -110, -145, 2, { observedGapMs: 8 * 60 * 60_000 }),
+      move("fanduel", -115, -140, 2, { observedGapMs: 8 * 60 * 60_000 }),
+      move("betmgm", -110, -135, 2, { observedGapMs: 60_000 }),
+    ]);
+    expect(result.status).toBe("unverified");
+    expect(result.badge).toBe(false);
+    expect(result.reasons.join(" ")).toMatch(/snapshots up to 480 min apart/);
+    expect(result.moves.find((item) => item.book === "draftkings")?.observedGapMinutes).toBe(480);
+  });
+
+  it("treats an unknown snapshot gap as untimed", () => {
+    const moves = ["draftkings", "fanduel", "betmgm"].map((book) => move(book, -110, -145, 2, { observedGapMs: undefined }));
+    expect(classify(moves).status).toBe("unverified");
+  });
+
+  it("expires steam once the window passes after the refresh", () => {
+    const moves = ["draftkings", "fanduel", "betmgm"].map((book) => move(book, -110, -145, 2));
+    expect(classify(moves).status).toBe("steam");
+    expect(classifySteam({ moves, gameMoves: moves, isProp: true, injuryNews: false, now: NOW + 60 * 60_000, config: CONFIG }).status).toBe("none");
+  });
+
   it("ignores moves outside the window", () => {
     expect(classify([move("draftkings", -110, -145, 30)]).status).toBe("none");
   });
@@ -82,7 +106,7 @@ describe("steam classifier", () => {
 
 function q(partial: Partial<RawQuote> & Pick<RawQuote, "book" | "selection" | "american">): RawQuote {
   return {
-    gameId: "g1", sport: "nba", market: "h2h", participant: "", point: null, bookUpdatedAt: null,
+    gameId: "g1", sport: "nba", market: "h2h", participant: "", point: null, bookUpdatedAt: new Date(NOW).toISOString(),
     decimal: americanToDecimal(partial.american), ...partial,
   };
 }
