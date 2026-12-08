@@ -5,6 +5,7 @@ import type { LineState, Selection, SideSignals } from "./oddsAggregator.service
 import { marketDef } from "./oddsCatalog";
 import type { OddsSport } from "./oddsCatalog";
 import type { RawQuote } from "./oddsTypes";
+import { classifySteam, STEAM_CONFIG } from "./signals/steamClassifier";
 
 /**
  * Tracks every price over time: opening, previous, peak and lowest price/line per book, a change-only
@@ -12,8 +13,10 @@ import type { RawQuote } from "./oddsTypes";
  * State lives in memory for fast reads and is persisted so restarts keep openers and history.
  */
 
-export const STEAM_WINDOW_MS = Math.max(1, Number(process.env.ODDS_STEAM_WINDOW_MINUTES ?? 10) || 10) * 60_000;
-export const STEAM_MIN_BOOKS = Math.max(2, Number(process.env.ODDS_STEAM_MIN_BOOKS ?? 3) || 3);
+export const STEAM_WINDOW_MS = STEAM_CONFIG.windowMs;
+export const STEAM_MIN_BOOKS = STEAM_CONFIG.minBooks;
+/** How far back injury news still explains a move (news often lands before books finish re-pricing). */
+export const STEAM_INJURY_LOOKBACK_MS = Math.max(5, Number(process.env.ODDS_STEAM_INJURY_LOOKBACK_MINUTES ?? 60) || 60) * 60_000;
 const SIGNAL_RETENTION_MS = 60 * 60_000;
 /** One point of spread/total is worth roughly three points of win probability in the major US sports. */
 const POINT_WEIGHT = 0.03;
@@ -35,6 +38,8 @@ export interface MoveEvent {
   /** +1 when the market moved toward this side (shorter price or worse number), -1 away from it. */
   direction: 1 | -1;
   at: number;
+  /** Time since this price was previously observed: the move happened somewhere inside this gap. */
+  observedGapMs: number;
 }
 
 const states = new Map<string, LineState & { sideId: string }>();
@@ -164,6 +169,7 @@ export async function recordQuotes(sport: OddsSport, quotes: Array<RawQuote>, no
       changedLines.push({ quote, id, sideId, state: created });
       continue;
     }
+    const previousSeenAt = Date.parse(state.lastSeenAt);
     state.lastSeenAt = nowIso;
     const current = currentPrices.get(id) ?? null;
     if (current && current.american === quote.american && current.point === quote.point) { continue; }
@@ -177,6 +183,7 @@ export async function recordQuotes(sport: OddsSport, quotes: Array<RawQuote>, no
           probabilityDelta: 1 / quote.decimal - 1 / americanToDecimal(current.american),
           direction: score > 0 ? 1 : -1,
           at: now,
+          observedGapMs: Number.isFinite(previousSeenAt) ? Math.max(0, now - previousSeenAt) : Number.POSITIVE_INFINITY,
         });
       }
       state.prevAmerican = current.american;
@@ -251,23 +258,43 @@ async function persist(lines: Array<{ quote: RawQuote; id: string; sideId: strin
   }
 }
 
-/** Steam: several books moving the same side the same way inside the window. Sharp: the reference book leads or joins it. */
-export function signalsFor(sport: OddsSport, sharpBook: string | null, now = Date.now()): (sideId: string) => SideSignals {
+/**
+ * Steam: the classifier grades each side's recent moves (see signals/steamClassifier). `steam` here is the
+ * classifier's verdict; the aggregator's validation gate decides whether the badge is finally shown.
+ * Sharp: the reference book leads or joins the move.
+ */
+export function signalsFor(
+  sport: OddsSport,
+  sharpBook: string | null,
+  now = Date.now(),
+  injuryNews: (gameId: string, names: Array<string>) => boolean = () => false,
+): (sideId: string) => SideSignals {
   const bySide = new Map<string, Array<MoveEvent>>();
+  const byGame = new Map<string, Array<MoveEvent>>();
   for (const move of recentMoves.get(sport) ?? []) {
     if (now - move.at > STEAM_WINDOW_MS) { continue; }
     bySide.set(move.sideId, [...(bySide.get(move.sideId) ?? []), move]);
+    byGame.set(move.gameId, [...(byGame.get(move.gameId) ?? []), move]);
   }
   return (sideId: string) => {
     const moves = bySide.get(sideId) ?? [];
     if (!moves.length) { return { steam: false, sharp: false, reverse: false, moves: 0, lastMoveAt: null }; }
-    const up = new Set(moves.filter((move) => move.direction > 0).map((move) => move.book));
-    const down = new Set(moves.filter((move) => move.direction < 0).map((move) => move.book));
-    const dominant = up.size >= down.size ? up : down;
-    const steam = dominant.size >= STEAM_MIN_BOOKS;
+    const first = moves[0];
+    const assessment = classifySteam({
+      moves,
+      gameMoves: byGame.get(first.gameId) ?? [],
+      isProp: marketDef(sport, first.market)?.category === "prop",
+      injuryNews: injuryNews(first.gameId, [...new Set(moves.flatMap((move) => [move.participant, move.selection]))]),
+      now,
+    });
+    const dominant = new Set(assessment.books);
     const sharpMoves = sharpBook ? moves.filter((move) => move.book === sharpBook) : [];
     const sharp = sharpMoves.some((move) => Math.abs(move.probabilityDelta) >= 0.02 || (dominant.has(move.book) && dominant.size >= 2));
-    return { steam, sharp, reverse: false, moves: moves.length, lastMoveAt: new Date(Math.max(...moves.map((move) => move.at))).toISOString() };
+    return {
+      steam: assessment.badge, sharp, reverse: false, moves: moves.length,
+      lastMoveAt: new Date(Math.max(...moves.map((move) => move.at))).toISOString(),
+      steamAssessment: assessment,
+    };
   };
 }
 

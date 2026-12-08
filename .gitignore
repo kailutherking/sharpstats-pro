@@ -10,3 +10,4 @@ backend/src/generated/prisma
 frontend/dist
 *.log
 .vercel
+.agent-device-id

@@ -182,6 +182,7 @@
 /docs/changelog#332---2026-12-06
 /docs/changelog#340---2026-12-06
 /docs/changelog#341---2026-12-06
+/docs/changelog#350---2026-12-07
 /docs/changelog#added
 /docs/changelog#added-1
 /docs/changelog#added-10
@@ -190,6 +191,7 @@
 /docs/changelog#added-13
 /docs/changelog#added-14
 /docs/changelog#added-15
+/docs/changelog#added-16
 /docs/changelog#added-2
 /docs/changelog#added-3
 /docs/changelog#added-4
@@ -205,6 +207,7 @@
 /docs/changelog#changed-12
 /docs/changelog#changed-13
 /docs/changelog#changed-14
+/docs/changelog#changed-15
 /docs/changelog#changed-2
 /docs/changelog#changed-3
 /docs/changelog#changed-4
@@ -223,6 +226,7 @@
 /docs/changelog#fixed-13
 /docs/changelog#fixed-14
 /docs/changelog#fixed-15
+/docs/changelog#fixed-16
 /docs/changelog#fixed-2
 /docs/changelog#fixed-3
 /docs/changelog#fixed-4
@@ -242,6 +246,10 @@
 /docs/changelog#unchanged-on-purpose
 /docs/changelog#unreleased
 /docs/configuration
+/docs/configuration#agent_api_url
+/docs/configuration#agent_device_id
+/docs/configuration#agent_frontend_origin
+/docs/configuration#agent_frontend_url
 /docs/configuration#api_rate_limit
 /docs/configuration#client_origin
 /docs/configuration#configuration-reference
@@ -283,12 +291,24 @@
 /docs/configuration#odds_provider_timeout_ms
 /docs/configuration#odds_refresh_seconds
 /docs/configuration#odds_sharp_book
+/docs/configuration#odds_steam_injury_lookback_minutes
+/docs/configuration#odds_steam_market_wide
 /docs/configuration#odds_steam_min_books
+/docs/configuration#odds_steam_min_cents
+/docs/configuration#odds_steam_min_prop_cents
 /docs/configuration#odds_steam_window_minutes
 /docs/configuration#port
 /docs/configuration#provider-credentials-and-feeds
 /docs/configuration#request-handling
 /docs/configuration#runtime-and-database
+/docs/configuration#signal-agents
+/docs/configuration#signal-validation
+/docs/configuration#signal_max_book_age_seconds
+/docs/configuration#signal_max_plausible_ev
+/docs/configuration#signal_max_seen_age_seconds
+/docs/configuration#signal_min_fair_books
+/docs/configuration#signal_recheck_seconds
+/docs/configuration#signal_start_grace_minutes
 /docs/configuration#sim_auto_grading
 /docs/configuration#sim_grading_minutes
 /docs/configuration#sportradar_api_key
@@ -343,6 +363,9 @@
 /docs/devlog#2026-12-06--official-mlb-and-nhl-feeds-340
 /docs/devlog#2026-12-06--production-audit-331
 /docs/devlog#2026-12-06--restore-the-odds-board-at-startup-341
+/docs/devlog#2026-12-07--agent-cli-device-header-350-unreleased
+/docs/devlog#2026-12-07--live-signal-recheck-350-unreleased
+/docs/devlog#2026-12-07--steam-and-positive-ev-agent-team-350
 /docs/devlog#development-log
 /docs/gamification
 /docs/gamification#1-audit-before-320
@@ -366,6 +389,7 @@
 /docs/learn#research-tools
 /docs/learn#shared-picks
 /docs/learn#sports-data-providers
+/docs/learn#steam-and-positive-ev-badges
 /docs/manage-profile
 /docs/manage-profile#change-your-community-visibility
 /docs/manage-profile#manage-your-browser-profile
@@ -406,6 +430,7 @@
 /docs/release-notes#breaking-changes-20
 /docs/release-notes#breaking-changes-21
 /docs/release-notes#breaking-changes-22
+/docs/release-notes#breaking-changes-23
 /docs/release-notes#breaking-changes-3
 /docs/release-notes#breaking-changes-4
 /docs/release-notes#breaking-changes-5
@@ -429,6 +454,7 @@
 /docs/release-notes#bug-fixes-20
 /docs/release-notes#bug-fixes-21
 /docs/release-notes#bug-fixes-22
+/docs/release-notes#bug-fixes-23
 /docs/release-notes#bug-fixes-3
 /docs/release-notes#bug-fixes-4
 /docs/release-notes#bug-fixes-5
@@ -453,6 +479,7 @@
 /docs/release-notes#features-added-20
 /docs/release-notes#features-added-21
 /docs/release-notes#features-added-22
+/docs/release-notes#features-added-23
 /docs/release-notes#features-added-3
 /docs/release-notes#features-added-4
 /docs/release-notes#features-added-5
@@ -476,6 +503,7 @@
 /docs/release-notes#known-issues-20
 /docs/release-notes#known-issues-21
 /docs/release-notes#known-issues-22
+/docs/release-notes#known-issues-23
 /docs/release-notes#known-issues-3
 /docs/release-notes#known-issues-4
 /docs/release-notes#known-issues-5
@@ -499,6 +527,7 @@
 /docs/release-notes#performance-improvements-20
 /docs/release-notes#performance-improvements-21
 /docs/release-notes#performance-improvements-22
+/docs/release-notes#performance-improvements-23
 /docs/release-notes#performance-improvements-3
 /docs/release-notes#performance-improvements-4
 /docs/release-notes#performance-improvements-5
@@ -532,9 +561,18 @@
 /docs/release-notes#sharpstats-pro-332
 /docs/release-notes#sharpstats-pro-340
 /docs/release-notes#sharpstats-pro-341
+/docs/release-notes#sharpstats-pro-350
 /docs/release-notes#suggested-commit-messages
 /docs/share-a-pick
 /docs/share-a-pick#share-a-pending-bet-as-a-pick
+/docs/signal-agents
+/docs/signal-agents#agent-commands
+/docs/signal-agents#how-performance-is-measured
+/docs/signal-agents#run-the-steam-and-positive-ev-signal-agents
+/docs/signal-agents#safety-rules
+/docs/signal-agents#signal-validation-gate
+/docs/signal-agents#steam-classification
+/docs/signal-agents#the-agent-team
 /docs/vercel-docs-research
 /docs/vercel-docs-research#build-and-routing
 /docs/vercel-docs-research#production-verification
@@ -566,6 +604,7 @@ CHANGELOG.md#331---2026-12-06
 CHANGELOG.md#332---2026-12-06
 CHANGELOG.md#340---2026-12-06
 CHANGELOG.md#341---2026-12-06
+CHANGELOG.md#350---2026-12-07
 CHANGELOG.md#added
 CHANGELOG.md#added-1
 CHANGELOG.md#added-10
@@ -574,6 +613,7 @@ CHANGELOG.md#added-12
 CHANGELOG.md#added-13
 CHANGELOG.md#added-14
 CHANGELOG.md#added-15
+CHANGELOG.md#added-16
 CHANGELOG.md#added-2
 CHANGELOG.md#added-3
 CHANGELOG.md#added-4
@@ -589,6 +629,7 @@ CHANGELOG.md#changed-11
 CHANGELOG.md#changed-12
 CHANGELOG.md#changed-13
 CHANGELOG.md#changed-14
+CHANGELOG.md#changed-15
 CHANGELOG.md#changed-2
 CHANGELOG.md#changed-3
 CHANGELOG.md#changed-4
@@ -607,6 +648,7 @@ CHANGELOG.md#fixed-12
 CHANGELOG.md#fixed-13
 CHANGELOG.md#fixed-14
 CHANGELOG.md#fixed-15
+CHANGELOG.md#fixed-16
 CHANGELOG.md#fixed-2
 CHANGELOG.md#fixed-3
 CHANGELOG.md#fixed-4
@@ -658,6 +700,7 @@ RELEASE_NOTES.md#breaking-changes-2
 RELEASE_NOTES.md#breaking-changes-20
 RELEASE_NOTES.md#breaking-changes-21
 RELEASE_NOTES.md#breaking-changes-22
+RELEASE_NOTES.md#breaking-changes-23
 RELEASE_NOTES.md#breaking-changes-3
 RELEASE_NOTES.md#breaking-changes-4
 RELEASE_NOTES.md#breaking-changes-5
@@ -681,6 +724,7 @@ RELEASE_NOTES.md#bug-fixes-2
 RELEASE_NOTES.md#bug-fixes-20
 RELEASE_NOTES.md#bug-fixes-21
 RELEASE_NOTES.md#bug-fixes-22
+RELEASE_NOTES.md#bug-fixes-23
 RELEASE_NOTES.md#bug-fixes-3
 RELEASE_NOTES.md#bug-fixes-4
 RELEASE_NOTES.md#bug-fixes-5
@@ -705,6 +749,7 @@ RELEASE_NOTES.md#features-added-2
 RELEASE_NOTES.md#features-added-20
 RELEASE_NOTES.md#features-added-21
 RELEASE_NOTES.md#features-added-22
+RELEASE_NOTES.md#features-added-23
 RELEASE_NOTES.md#features-added-3
 RELEASE_NOTES.md#features-added-4
 RELEASE_NOTES.md#features-added-5
@@ -728,6 +773,7 @@ RELEASE_NOTES.md#known-issues-2
 RELEASE_NOTES.md#known-issues-20
 RELEASE_NOTES.md#known-issues-21
 RELEASE_NOTES.md#known-issues-22
+RELEASE_NOTES.md#known-issues-23
 RELEASE_NOTES.md#known-issues-3
 RELEASE_NOTES.md#known-issues-4
 RELEASE_NOTES.md#known-issues-5
@@ -751,6 +797,7 @@ RELEASE_NOTES.md#performance-improvements-2
 RELEASE_NOTES.md#performance-improvements-20
 RELEASE_NOTES.md#performance-improvements-21
 RELEASE_NOTES.md#performance-improvements-22
+RELEASE_NOTES.md#performance-improvements-23
 RELEASE_NOTES.md#performance-improvements-3
 RELEASE_NOTES.md#performance-improvements-4
 RELEASE_NOTES.md#performance-improvements-5
@@ -784,6 +831,7 @@ RELEASE_NOTES.md#sharpstats-pro-331
 RELEASE_NOTES.md#sharpstats-pro-332
 RELEASE_NOTES.md#sharpstats-pro-340
 RELEASE_NOTES.md#sharpstats-pro-341
+RELEASE_NOTES.md#sharpstats-pro-350
 RELEASE_NOTES.md#suggested-commit-messages
 docs/API.md
 docs/API.md#analytics-and-odds
@@ -928,6 +976,10 @@ docs/APP_AUDIT.md#sharpstats-pro-application-audit-180
 docs/APP_AUDIT.md#summary
 docs/APP_AUDIT.md#unused-features
 docs/CONFIGURATION.md
+docs/CONFIGURATION.md#agent_api_url
+docs/CONFIGURATION.md#agent_device_id
+docs/CONFIGURATION.md#agent_frontend_origin
+docs/CONFIGURATION.md#agent_frontend_url
 docs/CONFIGURATION.md#api_rate_limit
 docs/CONFIGURATION.md#client_origin
 docs/CONFIGURATION.md#configuration-reference
@@ -969,12 +1021,24 @@ docs/CONFIGURATION.md#odds_provider
 docs/CONFIGURATION.md#odds_provider_timeout_ms
 docs/CONFIGURATION.md#odds_refresh_seconds
 docs/CONFIGURATION.md#odds_sharp_book
+docs/CONFIGURATION.md#odds_steam_injury_lookback_minutes
+docs/CONFIGURATION.md#odds_steam_market_wide
 docs/CONFIGURATION.md#odds_steam_min_books
+docs/CONFIGURATION.md#odds_steam_min_cents
+docs/CONFIGURATION.md#odds_steam_min_prop_cents
 docs/CONFIGURATION.md#odds_steam_window_minutes
 docs/CONFIGURATION.md#port
 docs/CONFIGURATION.md#provider-credentials-and-feeds
 docs/CONFIGURATION.md#request-handling
 docs/CONFIGURATION.md#runtime-and-database
+docs/CONFIGURATION.md#signal-agents
+docs/CONFIGURATION.md#signal-validation
+docs/CONFIGURATION.md#signal_max_book_age_seconds
+docs/CONFIGURATION.md#signal_max_plausible_ev
+docs/CONFIGURATION.md#signal_max_seen_age_seconds
+docs/CONFIGURATION.md#signal_min_fair_books
+docs/CONFIGURATION.md#signal_recheck_seconds
+docs/CONFIGURATION.md#signal_start_grace_minutes
 docs/CONFIGURATION.md#sim_auto_grading
 docs/CONFIGURATION.md#sim_grading_minutes
 docs/CONFIGURATION.md#sportradar_api_key
@@ -1029,6 +1093,9 @@ docs/DEVLOG.md#2026-12-06--odds-feed-visibility-odds-api-fallback-and-diagnostic
 docs/DEVLOG.md#2026-12-06--official-mlb-and-nhl-feeds-340
 docs/DEVLOG.md#2026-12-06--production-audit-331
 docs/DEVLOG.md#2026-12-06--restore-the-odds-board-at-startup-341
+docs/DEVLOG.md#2026-12-07--agent-cli-device-header-350-unreleased
+docs/DEVLOG.md#2026-12-07--live-signal-recheck-350-unreleased
+docs/DEVLOG.md#2026-12-07--steam-and-positive-ev-agent-team-350
 docs/DEVLOG.md#development-log
 docs/GAMIFICATION.md
 docs/GAMIFICATION.md#1-audit-before-320
@@ -1052,6 +1119,7 @@ docs/LEARN.md#research-credits
 docs/LEARN.md#research-tools
 docs/LEARN.md#shared-picks
 docs/LEARN.md#sports-data-providers
+docs/LEARN.md#steam-and-positive-ev-badges
 docs/MANAGE_PROFILE.md
 docs/MANAGE_PROFILE.md#change-your-community-visibility
 docs/MANAGE_PROFILE.md#manage-your-browser-profile
@@ -1077,6 +1145,14 @@ docs/REAL_COMPETITIVE_ANALYSIS.md#what-real-does-well
 docs/REAL_COMPETITIVE_ANALYSIS.md#where-sharpstats-was-already-ahead
 docs/SHARE_A_PICK.md
 docs/SHARE_A_PICK.md#share-a-pending-bet-as-a-pick
+docs/SIGNAL_AGENTS.md
+docs/SIGNAL_AGENTS.md#agent-commands
+docs/SIGNAL_AGENTS.md#how-performance-is-measured
+docs/SIGNAL_AGENTS.md#run-the-steam-and-positive-ev-signal-agents
+docs/SIGNAL_AGENTS.md#safety-rules
+docs/SIGNAL_AGENTS.md#signal-validation-gate
+docs/SIGNAL_AGENTS.md#steam-classification
+docs/SIGNAL_AGENTS.md#the-agent-team
 docs/VERCEL_DOCS_RESEARCH.md
 docs/VERCEL_DOCS_RESEARCH.md#build-and-routing
 docs/VERCEL_DOCS_RESEARCH.md#production-verification

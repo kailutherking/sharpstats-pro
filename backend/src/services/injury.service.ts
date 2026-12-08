@@ -1,4 +1,5 @@
 import { pool } from "../db/pool";
+import { noteInjuryNews } from "./signals/injuryNews";
 import { fetchAthleteNews, fetchLeagueInjuries, INJURY_STATUSES } from "../providers/espnInjuries";
 import type { AthleteNews, InjuryStatus, ProviderInjury } from "../providers/espnInjuries";
 import type { League } from "../providers/espnStats";
@@ -170,6 +171,7 @@ async function raiseAlerts(league: League, rows: Array<InjuryRow>, before: Map<s
   for (const row of rows) {
     const change = classifyChange(before.get(row.athleteId)?.status ?? null, row.status);
     if (!change || row.impact.importance < 30) { continue; }
+    noteInjuryNews(league, [row.name, row.teamName]);
     const spec = ALERT_FOR[change];
     const prior = before.get(row.athleteId)?.status;
     drafts.push({
@@ -181,6 +183,7 @@ async function raiseAlerts(league: League, rows: Array<InjuryRow>, before: Map<s
   }
   for (const row of cleared) {
     if (classifyChange(row.status, null) !== "returned" || (row.importance ?? 0) < 30) { continue; }
+    noteInjuryNews(league, [row.player_name, row.team_name]);
     drafts.push({
       signature: `injury:${league}:${row.athlete_id}:cleared:${bucket}`, type: "injury_return", sport: league, gameId: `team:${row.team_name}`, game: row.team_name, market: "injury",
       sideId: row.athlete_id, book: null, title: `${row.player_name} off the injury report`, message: `${row.player_name} (${row.position}) was removed from the ${row.team_name} injury report (was ${row.status}).`,

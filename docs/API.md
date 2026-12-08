@@ -639,7 +639,7 @@ Send the [device header](#profiles-no-accounts) on these routes. `sport` is `nba
 
 Provider selection and fallback are described under [`ODDS_PROVIDER`](./CONFIGURATION.md#odds_provider).
 
-Signals: steam = 3+ books moving the same side within 10 minutes; sharp = the reference book (Pinnacle) leads or joins the move; reverse line movement (estimated) = a 2.5%+ implied move (about a point) since open toward the underdog or under, backed by most books with history. Public ticket and handle percentages are not available from the providers, so the favorite and the over are treated as the public side.
+Signals: steam = 3+ books moving the same side the same way within 10 minutes by at least 10 cents (15 for props), with no injury news and no game-wide re-pricing (see [steam classification](./SIGNAL_AGENTS.md#steam-classification)). `signals.steamAssessment` carries the evidence: `status` (`steam`, `possible_steam`, `market_adjustment`, `injury_related`, `price_move`, `unverified`), per-book moves with previous and current prices and timestamps, and reasons; sharp = the reference book (Pinnacle) leads or joins the move; reverse line movement (estimated) = a 2.5%+ implied move (about a point) since open toward the underdog or under, backed by most books with history. Public ticket and handle percentages are not available from the providers, so the favorite and the over are treated as the public side.
 
 During [credit pacing](./CONFIGURATION.md#odds_credit_pacing), viewed leagues get the budget first and background refresh pauses when it cannot be afforded. The status response includes `pacing` (`intervalSeconds`, `resetAt`) when pacing is slower than [`ODDS_REFRESH_SECONDS`](./CONFIGURATION.md#odds_refresh_seconds). The last quota reading and refresh times are restored on restart.
 
@@ -649,7 +649,7 @@ The [odds scheduling reference](./CONFIGURATION.md#odds-scheduling) lists refres
 
 ### `GET /api/odds`
 
-Market board: games, selections (every book's price with open/previous/peak/low, best and worst price, implied, no-vig fair, EV, edge, Kelly, confidence, arbitrage, steam/sharp/reverse-line-movement signals), dashboard metrics, markets, books, provider status and bankroll sizing. Filters: `category` (`game`, `period`, `team`, `alternate`, `prop`, `all`), `market`, `book`, `date` + `tzOffset`, `q`, `evOnly`, `arbOnly`, `live`, `pregame`, `gameId`, `limit`.
+Market board: games, selections (every book's price with open/previous/peak/low, best and worst price, implied, no-vig fair, EV, edge, Kelly, confidence, arbitrage, steam/sharp/reverse-line-movement signals), `validation` (`ev` and `steam`: every check of the [signal validation gate](./SIGNAL_AGENTS.md#signal-validation-gate) with `pass` and `detail`; `tier` and `signals.steam` are set only when validation passes), dashboard metrics, markets, books, provider status and bankroll sizing. Filters: `category` (`game`, `period`, `team`, `alternate`, `prop`, `all`), `market`, `book`, `date` + `tzOffset`, `q`, `evOnly`, `arbOnly`, `live`, `pregame`, `gameId`, `limit`.
 
 [Research tools](./LEARN.md#research-tools)
 

@@ -38,6 +38,7 @@ const menu = [
     ["docs/MANAGE_PROFILE.md"],
     ["docs/DEVELOPMENT.md"],
     ["docs/DEPLOYMENT.md"],
+    ["docs/SIGNAL_AGENTS.md"],
   ]],
   ["Reference", [["docs/API.md"], ["docs/CONFIGURATION.md"]]],
 ];

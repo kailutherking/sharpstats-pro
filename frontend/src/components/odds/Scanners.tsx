@@ -59,7 +59,7 @@ export function EvScanner({ data, books, loading, keyless, onOpen }: { data: EvD
                       <td className="px-3 py-2.5 text-end tabular-nums text-foreground">{stake ? money(stake) : "—"}</td>
                       <td className="px-3 py-2.5"><ConfidenceBadge confidence={row.confidence} /></td>
                       <td className="px-3 py-2.5"><RiskBadge risk={row.risk} /></td>
-                      <td className="px-4 py-2.5"><TierBadge tier={row.tier} /></td>
+                      <td className="px-4 py-2.5"><TierBadge tier={row.tier} explain={{ title: row.label, subtitle: `${row.marketLabel} · ${row.game}`, book: row.book, american: row.american, decimal: row.decimal, fairProbability: row.noVigProbability, fairSource: row.fairSource, ev: row.ev, validation: row.validation }} /></td>
                     </tr>
                   );
                 })}

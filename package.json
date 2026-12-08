@@ -1,12 +1,13 @@
 {
   "name": "sharpstats-pro",
   "private": true,
-  "version": "3.4.1",
+  "version": "3.5.0",
   "scripts": {
     "dev": "concurrently -k -n api,web -c yellow,cyan \"npm run dev --workspace backend\" \"npm run dev --workspace frontend\"",
     "build": "npm run build --workspace backend && npm run build --workspace frontend",
     "typecheck": "npm run typecheck --workspace backend && npm run typecheck --workspace frontend",
     "test": "npm test --workspace backend && npm test --workspace frontend",
+    "agent": "npm run agent --workspace backend --",
     "lint": "oxlint . --deny-warnings && npm run lint:eslint",
     "lint:eslint": "eslint . --max-warnings 0"
   },
@@ -16,7 +17,7 @@
   ],
   "devDependencies": {
     "@cloudflare/oxlint-config": "^0.2.0",
-    "concurrently": "^9.1.0",
+    "concurrently": "^10.1.0",
     "eslint": "^10.16.0",
     "oxlint": "^1.96.0",
     "tsrs": "^7.1.0-beta.tsrs9",

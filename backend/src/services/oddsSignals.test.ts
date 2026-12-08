@@ -14,7 +14,7 @@ const game: OddsGame = {
 };
 
 function q(partial: Partial<RawQuote> & Pick<RawQuote, "market" | "book" | "selection" | "american">): RawQuote {
-  return { gameId: "g1", sport: "nba", participant: "", point: null, bookUpdatedAt: null, decimal: americanToDecimal(partial.american), ...partial };
+  return { gameId: "g1", sport: "nba", participant: "", point: null, bookUpdatedAt: "2026-11-08T19:00:00Z", decimal: americanToDecimal(partial.american), ...partial };
 }
 
 function opened(quote: RawQuote, openAmerican: number, openPoint: number | null = quote.point): [string, LineState] {
@@ -139,10 +139,21 @@ describe("live games", () => {
     q({ market: "h2h", book: "draftkings", selection: "Boston Celtics", american: -110 }),
     q({ market: "h2h", book: "draftkings", selection: "New York Knicks", american: 100 }),
   ];
-  const signals = (): SideSignals => ({ steam: true, sharp: true, reverse: false, moves: 4, lastMoveAt: "2026-11-08T19:00:00Z" });
+  const now = Date.parse("2026-11-08T19:05:00Z");
+  const steamMoves = ["fanduel", "betmgm", "caesars"].map((book) => ({
+    book, fromAmerican: -130, toAmerican: -150, fromPoint: null, toPoint: null, cents: 20, probabilityDelta: 0.03, direction: 1 as const,
+    firstAt: "2026-11-08T19:00:00Z", lastAt: "2026-11-08T19:00:00Z", observedGapMinutes: 1,
+  }));
+  const signals = (): SideSignals => ({
+    steam: true, sharp: true, reverse: false, moves: 4, lastMoveAt: "2026-11-08T19:00:00Z",
+    steamAssessment: {
+      status: "steam", badge: true, direction: 1, books: ["betmgm", "caesars", "fanduel"], opposingBooks: [], medianCents: 20, windowMinutes: 10,
+      firstMoveAt: "2026-11-08T19:00:00Z", lastMoveAt: "2026-11-08T19:00:00Z", moves: steamMoves, reasons: ["3 books moved toward this side in 10 min"],
+    },
+  });
   const build = (status: OddsGame["status"]) => {
     const games = new Map([["g1", { ...game, status }]]);
-    const { selections } = aggregate({ games, quotes, lineStates: new Map(), signals, sharpBook: "pinnacle" });
+    const { selections } = aggregate({ games, quotes, lineStates: new Map(), signals, sharpBook: "pinnacle", now });
     const celtics = selections.find((selection) => selection.selection === "Boston Celtics")!;
     const alerts = buildAlerts({
       sport: "nba", games, selections, moves: [], openedArbitrage: [],

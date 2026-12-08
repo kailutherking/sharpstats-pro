@@ -166,6 +166,7 @@ export interface PropSide {
   tier: Selection["tier"];
   books: Array<Pick<BookPrice, "book" | "american" | "point" | "atLine" | "isBest" | "priced" | "probabilityMove" | "pointMove" | "open" | "lastChangeAt">>;
   signals: Selection["signals"];
+  validation: Selection["validation"];
 }
 
 export interface PropRow {
@@ -200,6 +201,7 @@ function side(selection: Selection | undefined): PropSide | null {
     tier: selection.tier,
     books: selection.books.map(({ book, american, point, atLine, isBest, priced, probabilityMove, pointMove, open, lastChangeAt }) => ({ book, american, point, atLine, isBest, priced, probabilityMove, pointMove, open, lastChangeAt })),
     signals: selection.signals,
+    validation: selection.validation,
   };
 }
 

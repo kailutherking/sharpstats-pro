@@ -2,6 +2,30 @@
 
 One entry per completed task, newest first. Commit hashes refer to the feature branch commit; see `git log` for merges.
 
+## 2026-12-07 — Live signal recheck (3.5.0, unreleased)
+
+- **Feature:** Fix stale Steam and Positive EV badges between refreshes
+- **Description:** The production audit (3.4.1 data) showed that validation ran once per refresh while credit pacing spaces refreshes hours apart, so badges outlived their freshness limit. Three fixes: `compute()` now also expires its cache after `SIGNAL_RECHECK_SECONDS` (default 60, no provider call); freshness uses each price's real receive time (`BookPrice.observedAt`) instead of a "last seen" that defaulted to now; and each move records the gap between the snapshots it was seen across, so steam with a gap wider than the window is `unverified`. Verified with a new end-to-end test (restore an NHL board, then 20 minutes later the tier is withdrawn by `freshness`), three classifier gap tests, the full suite, lint, typecheck and build.
+- **Files changed:** New: `backend/src/services/oddsRecheck.test.ts`. Modified: `backend/src/services/{odds,oddsAggregator,lineMovement}.service.ts`, `backend/src/services/signals/{steamClassifier,signalValidator}.ts`, `backend/src/services/{odds,oddsSignals}.test.ts`, `backend/src/services/signals/signals.test.ts`, `frontend/src/lib/oddsTypes.ts`, `frontend/src/components/odds/SignalExplainer.tsx`, `.env.example`, `docs/{CONFIGURATION,LEARN,SIGNAL_AGENTS}.md`, `docs/urls.txt`, CHANGELOG, RELEASE_NOTES, DEVLOG.
+- **Commit hash:** see the `fix(signals): recheck signals between refreshes` commit on `fix/live-signal-recheck`
+- **Version:** 3.5.0 (unreleased, so no separate bump)
+
+## 2026-12-07 — Agent CLI device header (3.5.0, unreleased)
+
+- **Feature:** Fix for `npm run agent` against a real API
+- **Description:** The first production run returned HTTP 400 on every `/api` route: the API requires `X-SharpStats-Device`, and the CLI tests used fake responses. The CLI now sends a stable agent device ID (`AGENT_DEVICE_ID`, or one generated once into the gitignored `backend/.agent-device-id`, mode 600). Verified against production (3.4.1): health passes for the backend, all five provider statuses, CORS and the frontend. The audit read 588 selections.
+- **Files changed:** New: `backend/src/agents/deviceId.ts`. Modified: `backend/src/agents/{cli,healthCheck}.ts`, `backend/src/agents/agents.test.ts`, `.gitignore`, `.env.example`, `docs/CONFIGURATION.md`, `docs/urls.txt`, CHANGELOG, DEVLOG.
+- **Commit hash:** see the `fix(agents): send the device header` commit on `fix/agent-device-header`
+- **Version:** 3.5.0 (unreleased, so no separate bump)
+
+## 2026-12-07 — Steam and Positive EV agent team (3.5.0)
+
+- **Feature:** Signal agent team, steam classifier, signal validation gate, explainable badges, agent CLI
+- **Description:** Added nine Claude Code subagents and a `/signal-ops` coordinator skill for Steam and Positive EV. Steam is now classified from per-book net moves (cents, direction, window, injury news, game-wide re-pricing), and only `steam` can show a badge. Every Positive EV and Steam badge passes a validation gate whose per-check results ship on each selection. The EV scanner, history and alerts use only validated prices. STEAM and +EV badges open evidence dialogs. `npm run agent` provides read-only health, board audit and closing-line-value commands. Verified with 27 new backend tests (classifier, validator, Over 15.5 versus 17.5, EV formula, agents), 3 frontend tests, the full suite, lint, typecheck, build, the docs checker and a local CLI run.
+- **Files changed:** New: `.claude/agents/*.md` (9), `.claude/skills/signal-ops/SKILL.md`, `backend/src/services/signals/{steamClassifier,signalValidator,injuryNews}.ts`, `backend/src/services/signals/signals.test.ts`, `backend/src/agents/{cli,healthCheck,signalAudit,signalPerformance}.ts`, `backend/src/agents/agents.test.ts`, `frontend/src/components/odds/SignalExplainer.tsx`, `frontend/src/components/odds/SignalExplainer.test.tsx`, `docs/SIGNAL_AGENTS.md`. Modified: `oddsAggregator.service.ts`, `lineMovement.service.ts`, `odds.service.ts`, `oddsAlerts.service.ts`, `injury.service.ts`, `propResearch.service.ts`, `odds.test.ts`, `oddsSignals.test.ts`, `OddsUi.tsx`, `MarketBoard.tsx`, `Scanners.tsx`, `PropResearch.tsx`, `LineMovement.tsx`, `oddsTypes.ts`, `lucideMock.tsx`, `oxlint.config.mts`, `.env.example`, `README.md`, `docs/{API,CONFIGURATION,LEARN}.md`, `docs/urls.txt`, `frontend/scripts/build-docs.mjs`, CHANGELOG, RELEASE_NOTES, the three `package.json` files and `package-lock.json`.
+- **Commit hash:** see the `feat(signals): Steam and Positive EV agent team` commit on `feature/signal-agents`
+- **Version:** 3.5.0
+
 ## 2026-12-06 — Restore the odds board at startup (3.4.1)
 
 - **Feature:** Odds board restore after restart

@@ -1,7 +1,9 @@
 import type { ReactNode } from "react";
 import { ArrowDownRight, ArrowUpRight, Flame, Minus, Repeat, Zap } from "lucide-react";
-import type { BookInfo, Confidence, EvTier, RiskRating, SideSignals } from "../../lib/oddsTypes";
+import type { BookInfo, Confidence, EvTier, RiskRating, SideSignals, SignalValidation } from "../../lib/oddsTypes";
 import { bookShort, pct, TIER_LABELS } from "../../lib/oddsFormat";
+import { EvDetails, ExplainButton, SteamButton } from "./SignalExplainer";
+import type { EvExplain } from "./SignalExplainer";
 
 export function bookName(books: Array<BookInfo> | undefined, key: string): string {
   return books?.find((book) => book.key === key)?.name ?? key;
@@ -31,11 +33,14 @@ export function MoveIndicator({ value, points }: { value: number | null; points?
   );
 }
 
-export function SignalBadges({ signals }: { signals: SideSignals }) {
+/** Pass `explain` to make the Steam badge open its evidence (market, books, prices, timestamps, checks). */
+export function SignalBadges({ signals, explain }: { signals: SideSignals; explain?: { title: string; subtitle?: string; validation?: SignalValidation | null; spread?: boolean } }) {
   if (!signals.steam && !signals.sharp && !signals.reverse) { return null; }
   return (
     <span className="inline-flex items-center gap-1">
-      {signals.steam && <span title="Steam move: several books moved this side within minutes" className="inline-flex items-center gap-0.5 rounded-md bg-caution-subtle px-1.5 py-0.5 text-[9px] font-bold text-caution"><Flame size={10} />STEAM</span>}
+      {signals.steam && (explain
+        ? <SteamButton explain={{ ...explain, signals }} />
+        : <span title="Steam move: several books moved this side within minutes" className="inline-flex items-center gap-0.5 rounded-md bg-caution-subtle px-1.5 py-0.5 text-[9px] font-bold text-caution"><Flame size={10} />STEAM</span>)}
       {signals.sharp && <span title="Sharp action: the sharp reference market moved this side" className="inline-flex items-center gap-0.5 rounded-md bg-special-subtle px-1.5 py-0.5 text-[9px] font-bold text-special"><Zap size={10} />SHARP</span>}
       {signals.reverse && <span title="Reverse line movement (estimated): the line moved toward the underdog or under, the side the public usually avoids" className="inline-flex items-center gap-0.5 rounded-md bg-info-subtle px-1.5 py-0.5 text-[9px] font-bold text-info"><Repeat size={10} />RLM</span>}
     </span>
@@ -48,9 +53,12 @@ const TIER_STYLE: Record<EvTier, string> = {
   elite: "bg-accent-solid text-on-accent",
 };
 
-export function TierBadge({ tier }: { tier: EvTier | null }) {
+/** Pass `explain` to make the badge open the EV math and its validation checks. */
+export function TierBadge({ tier, explain }: { tier: EvTier | null; explain?: EvExplain }) {
   if (!tier) { return null; }
-  return <span className={`whitespace-nowrap rounded-md px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide ${TIER_STYLE[tier]}`}>{TIER_LABELS[tier]}</span>;
+  const className = `whitespace-nowrap rounded-md px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide ${TIER_STYLE[tier]}`;
+  if (!explain) { return <span className={className}>{TIER_LABELS[tier]}</span>; }
+  return <ExplainButton label={`${TIER_LABELS[tier]}: show the EV calculation`} className={className} render={(close) => <EvDetails explain={explain} onClose={close} />}>{TIER_LABELS[tier]}</ExplainButton>;
 }
 
 export function RiskBadge({ risk }: { risk: RiskRating | null }) {

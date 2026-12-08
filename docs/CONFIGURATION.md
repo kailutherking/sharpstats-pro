@@ -263,10 +263,74 @@ Minimum number of books moving together to qualify as steam. Defaults to `3`, wi
 
 [Research tools](./LEARN.md#research-tools)
 
+### `ODDS_STEAM_MIN_CENTS`
+
+Median move, in cents of American odds, that game-market steam needs. -110 to -145 is 35 cents; -105 to +105 is 10. Defaults to `10`. A point (line) move also qualifies. See [Steam and Positive EV badges](./LEARN.md#steam-and-positive-ev-badges).
+
+### `ODDS_STEAM_MIN_PROP_CENTS`
+
+Median move that player-prop steam needs. Props are thinner, so the default is larger: `15`. See [Steam and Positive EV badges](./LEARN.md#steam-and-positive-ev-badges).
+
+### `ODDS_STEAM_MARKET_WIDE`
+
+When most of the moving books changed at least this many markets of the same game within the window, the move is labelled a market-wide adjustment instead of steam. Defaults to `4`. See [Steam and Positive EV badges](./LEARN.md#steam-and-positive-ev-badges).
+
+### `ODDS_STEAM_INJURY_LOOKBACK_MINUTES`
+
+How far back an injury status change for the team or player still explains a move. The move is then labelled injury-related instead of steam. Defaults to `60`. See [Steam and Positive EV badges](./LEARN.md#steam-and-positive-ev-badges).
+
 ### `ODDS_KELLY_MULTIPLIER`
 
 Fraction of the full Kelly stake used for odds-board sizing. Defaults to `0.25` and is clamped to `0.05` through `1`. See [Research Bankroll](./LEARN.md#research-bankroll).
 
+
+## Signal validation
+
+Every Steam and Positive EV badge passes these checks before it is shown. See the [signal agents guide](./SIGNAL_AGENTS.md#signal-validation-gate).
+
+### `SIGNAL_MAX_SEEN_AGE_SECONDS`
+
+Longest time since SharpStats last received a price from its provider for that price to carry a Positive EV badge. Defaults to `900` (15 minutes). See [Steam and Positive EV badges](./LEARN.md#steam-and-positive-ev-badges).
+
+### `SIGNAL_RECHECK_SECONDS`
+
+Longest time a computed board, with its Steam and Positive EV validation, is reused before it is rechecked against the clock. Defaults to `60`; minimum `15`. Rechecking needs no provider call. See [Steam and Positive EV badges](./LEARN.md#steam-and-positive-ev-badges).
+
+### `SIGNAL_MAX_BOOK_AGE_SECONDS`
+
+Longest time since the sportsbook itself last updated a price, when the provider reports it. Defaults to `3600`. See [Steam and Positive EV badges](./LEARN.md#steam-and-positive-ev-badges).
+
+### `SIGNAL_START_GRACE_MINUTES`
+
+Minutes after the listed start time that a game may still report "pregame" before its status is treated as stale and its signals are rejected. Defaults to `10`. See [Steam and Positive EV badges](./LEARN.md#steam-and-positive-ev-badges).
+
+### `SIGNAL_MAX_PLAUSIBLE_EV`
+
+Edges above this fraction (default `0.25`, meaning 25%) are almost always stale or mismatched lines, so they get no badge. See [Steam and Positive EV badges](./LEARN.md#steam-and-positive-ev-badges).
+
+### `SIGNAL_MIN_FAIR_BOOKS`
+
+Books needed in the no-vig consensus when the sharp reference book does not price the line. Defaults to `2` (minimum `2`). See [Steam and Positive EV badges](./LEARN.md#steam-and-positive-ev-badges).
+
+## Signal agents
+
+Read by `npm run agent` only; the API does not use them. See the [signal agents guide](./SIGNAL_AGENTS.md#agent-commands).
+
+### `AGENT_API_URL`
+
+Backend URL that `npm run agent -- health` and `audit` check. Defaults to `http://localhost:` plus `PORT`. `--api` overrides it. See [Deployments](./LEARN.md#deployments).
+
+### `AGENT_DEVICE_ID`
+
+Device ID that `npm run agent` sends as `X-SharpStats-Device`, which every API request needs. When unset, the CLI generates a random ID once and keeps it in `backend/.agent-device-id`, which git ignores, so every run uses the same anonymous profile. Treat it like a session credential. See [Anonymous profiles](./LEARN.md#anonymous-profiles).
+
+### `AGENT_FRONTEND_ORIGIN`
+
+Origin used for the CORS preflight check. Defaults to the first `CLIENT_ORIGIN`. `--origin` overrides it. See [Deployments](./LEARN.md#deployments).
+
+### `AGENT_FRONTEND_URL`
+
+Frontend URL the health check loads. Defaults to the CORS origin. `--frontend` overrides it. See [Deployments](./LEARN.md#deployments).
 
 ## Stats, injuries, and grading
 

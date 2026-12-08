@@ -110,7 +110,10 @@ export function MarketBoard({ selections, games, books, sizing, bookFilter, onHi
                     <td className={`${tdClass} whitespace-nowrap text-secondary`}>{game ? startTime(game.commenceTime) : "—"}</td>
                     <td className={`${tdClass} whitespace-nowrap text-muted`}>{selection.marketLabel}</td>
                     <td className={tdClass}>
-                      <span className="flex flex-wrap items-center gap-1.5"><span className="font-medium text-foreground">{selection.label}</span><TierBadge tier={price.ev !== null && price.ev >= 0.005 ? (price.ev >= 0.06 ? "elite" : price.ev >= 0.03 ? "strong" : "positive") : null} /><SignalBadges signals={selection.signals} /></span>
+                      <span className="flex flex-wrap items-center gap-1.5"><span className="font-medium text-foreground">{selection.label}</span><TierBadge
+                        tier={price.ev !== null && price.ev >= 0.005 && selection.validation?.ev?.valid !== false ? (price.ev >= 0.06 ? "elite" : price.ev >= 0.03 ? "strong" : "positive") : null}
+                        explain={{ title: selection.label, subtitle: `${selection.marketLabel}${game ? ` · ${game.label}` : ""}`, book: price.book, american: price.american, decimal: price.decimal, fairProbability: selection.fair?.probability ?? null, fairSource: selection.fair?.sourceLabel ?? null, ev: price.ev, validation: selection.validation?.ev }}
+                      /><SignalBadges signals={selection.signals} explain={{ title: selection.label, subtitle: `${selection.marketLabel}${game ? ` · ${game.label}` : ""}`, validation: selection.validation?.steam, spread: selection.type === "spread" }} /></span>
                       {!price.atLine && <span className="mt-0.5 block text-[10px] text-warning">Different number: {priceLine(selection, price)}</span>}
                     </td>
                     <td className={tdClass}><BookTag book={price.book} books={books} /></td>
