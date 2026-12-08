@@ -17,7 +17,7 @@
   ],
   "devDependencies": {
     "@cloudflare/oxlint-config": "^0.2.0",
-    "concurrently": "^9.1.0",
+    "concurrently": "^10.1.0",
     "eslint": "^10.16.0",
     "oxlint": "^1.96.0",
     "tsrs": "^7.1.0-beta.tsrs9",
