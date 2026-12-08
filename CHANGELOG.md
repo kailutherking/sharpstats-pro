@@ -23,6 +23,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Steam now also requires a minimum move size and consistent direction. Moves that follow injury news or come from game-wide re-pricing no longer count as steam, and a bare `steam: true` without evidence is rejected.
 - Market board per-book +EV badges respect the selection's validation.
 
+### Fixed
+- `npm run agent -- health` and `audit` got HTTP 400 from every `/api` route because they didn't send the required `X-SharpStats-Device` header. The CLI now uses one stable anonymous profile: `AGENT_DEVICE_ID`, or a random ID generated once into the gitignored `backend/.agent-device-id`.
+
 ## [3.4.1] - 2026-12-06
 
 ### Fixed

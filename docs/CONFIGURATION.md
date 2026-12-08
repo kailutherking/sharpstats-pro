@@ -316,6 +316,10 @@ Read by `npm run agent` only; the API does not use them. See the [signal agents 
 
 Backend URL that `npm run agent -- health` and `audit` check. Defaults to `http://localhost:` plus `PORT`. `--api` overrides it. See [Deployments](./LEARN.md#deployments).
 
+### `AGENT_DEVICE_ID`
+
+Device ID that `npm run agent` sends as `X-SharpStats-Device`, which every API request needs. When unset, the CLI generates a random ID once and keeps it in `backend/.agent-device-id`, which git ignores, so every run uses the same anonymous profile. Treat it like a session credential. See [Anonymous profiles](./LEARN.md#anonymous-profiles).
+
 ### `AGENT_FRONTEND_ORIGIN`
 
 Origin used for the CORS preflight check. Defaults to the first `CLIENT_ORIGIN`. `--origin` overrides it. See [Deployments](./LEARN.md#deployments).

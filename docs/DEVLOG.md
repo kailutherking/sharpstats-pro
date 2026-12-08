@@ -2,6 +2,14 @@
 
 One entry per completed task, newest first. Commit hashes refer to the feature branch commit; see `git log` for merges.
 
+## 2026-12-07 — Agent CLI device header (3.5.0, unreleased)
+
+- **Feature:** Fix for `npm run agent` against a real API
+- **Description:** The first production run returned HTTP 400 on every `/api` route: the API requires `X-SharpStats-Device`, and the CLI tests used fake responses. The CLI now sends a stable agent device ID (`AGENT_DEVICE_ID`, or one generated once into the gitignored `backend/.agent-device-id`, mode 600). Verified against production (3.4.1): health passes for the backend, all five provider statuses, CORS and the frontend. The audit read 588 selections.
+- **Files changed:** New: `backend/src/agents/deviceId.ts`. Modified: `backend/src/agents/{cli,healthCheck}.ts`, `backend/src/agents/agents.test.ts`, `.gitignore`, `.env.example`, `docs/CONFIGURATION.md`, `docs/urls.txt`, CHANGELOG, DEVLOG.
+- **Commit hash:** see the `fix(agents): send the device header` commit on `fix/agent-device-header`
+- **Version:** 3.5.0 (unreleased, so no separate bump)
+
 ## 2026-12-07 — Steam and Positive EV agent team (3.5.0)
 
 - **Feature:** Signal agent team, steam classifier, signal validation gate, explainable badges, agent CLI
