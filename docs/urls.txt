@@ -183,6 +183,7 @@
 /docs/changelog#340---2026-12-06
 /docs/changelog#341---2026-12-06
 /docs/changelog#350---2026-12-07
+/docs/changelog#351---2026-12-08
 /docs/changelog#added
 /docs/changelog#added-1
 /docs/changelog#added-10
@@ -208,6 +209,7 @@
 /docs/changelog#changed-13
 /docs/changelog#changed-14
 /docs/changelog#changed-15
+/docs/changelog#changed-16
 /docs/changelog#changed-2
 /docs/changelog#changed-3
 /docs/changelog#changed-4
@@ -227,6 +229,7 @@
 /docs/changelog#fixed-14
 /docs/changelog#fixed-15
 /docs/changelog#fixed-16
+/docs/changelog#fixed-17
 /docs/changelog#fixed-2
 /docs/changelog#fixed-3
 /docs/changelog#fixed-4
@@ -366,6 +369,9 @@
 /docs/devlog#2026-12-07--agent-cli-device-header-350-unreleased
 /docs/devlog#2026-12-07--live-signal-recheck-350-unreleased
 /docs/devlog#2026-12-07--steam-and-positive-ev-agent-team-350
+/docs/devlog#2026-12-08--agent-cli-database-error-351
+/docs/devlog#2026-12-08--merge-lucide-react-187-351
+/docs/devlog#2026-12-08--release-350-and-production-check
 /docs/devlog#development-log
 /docs/gamification
 /docs/gamification#1-audit-before-320
@@ -431,6 +437,7 @@
 /docs/release-notes#breaking-changes-21
 /docs/release-notes#breaking-changes-22
 /docs/release-notes#breaking-changes-23
+/docs/release-notes#breaking-changes-24
 /docs/release-notes#breaking-changes-3
 /docs/release-notes#breaking-changes-4
 /docs/release-notes#breaking-changes-5
@@ -455,6 +462,7 @@
 /docs/release-notes#bug-fixes-21
 /docs/release-notes#bug-fixes-22
 /docs/release-notes#bug-fixes-23
+/docs/release-notes#bug-fixes-24
 /docs/release-notes#bug-fixes-3
 /docs/release-notes#bug-fixes-4
 /docs/release-notes#bug-fixes-5
@@ -480,6 +488,7 @@
 /docs/release-notes#features-added-21
 /docs/release-notes#features-added-22
 /docs/release-notes#features-added-23
+/docs/release-notes#features-added-24
 /docs/release-notes#features-added-3
 /docs/release-notes#features-added-4
 /docs/release-notes#features-added-5
@@ -504,6 +513,7 @@
 /docs/release-notes#known-issues-21
 /docs/release-notes#known-issues-22
 /docs/release-notes#known-issues-23
+/docs/release-notes#known-issues-24
 /docs/release-notes#known-issues-3
 /docs/release-notes#known-issues-4
 /docs/release-notes#known-issues-5
@@ -528,6 +538,7 @@
 /docs/release-notes#performance-improvements-21
 /docs/release-notes#performance-improvements-22
 /docs/release-notes#performance-improvements-23
+/docs/release-notes#performance-improvements-24
 /docs/release-notes#performance-improvements-3
 /docs/release-notes#performance-improvements-4
 /docs/release-notes#performance-improvements-5
@@ -562,6 +573,7 @@
 /docs/release-notes#sharpstats-pro-340
 /docs/release-notes#sharpstats-pro-341
 /docs/release-notes#sharpstats-pro-350
+/docs/release-notes#sharpstats-pro-351
 /docs/release-notes#suggested-commit-messages
 /docs/share-a-pick
 /docs/share-a-pick#share-a-pending-bet-as-a-pick
@@ -605,6 +617,7 @@ CHANGELOG.md#332---2026-12-06
 CHANGELOG.md#340---2026-12-06
 CHANGELOG.md#341---2026-12-06
 CHANGELOG.md#350---2026-12-07
+CHANGELOG.md#351---2026-12-08
 CHANGELOG.md#added
 CHANGELOG.md#added-1
 CHANGELOG.md#added-10
@@ -630,6 +643,7 @@ CHANGELOG.md#changed-12
 CHANGELOG.md#changed-13
 CHANGELOG.md#changed-14
 CHANGELOG.md#changed-15
+CHANGELOG.md#changed-16
 CHANGELOG.md#changed-2
 CHANGELOG.md#changed-3
 CHANGELOG.md#changed-4
@@ -649,6 +663,7 @@ CHANGELOG.md#fixed-13
 CHANGELOG.md#fixed-14
 CHANGELOG.md#fixed-15
 CHANGELOG.md#fixed-16
+CHANGELOG.md#fixed-17
 CHANGELOG.md#fixed-2
 CHANGELOG.md#fixed-3
 CHANGELOG.md#fixed-4
@@ -701,6 +716,7 @@ RELEASE_NOTES.md#breaking-changes-20
 RELEASE_NOTES.md#breaking-changes-21
 RELEASE_NOTES.md#breaking-changes-22
 RELEASE_NOTES.md#breaking-changes-23
+RELEASE_NOTES.md#breaking-changes-24
 RELEASE_NOTES.md#breaking-changes-3
 RELEASE_NOTES.md#breaking-changes-4
 RELEASE_NOTES.md#breaking-changes-5
@@ -725,6 +741,7 @@ RELEASE_NOTES.md#bug-fixes-20
 RELEASE_NOTES.md#bug-fixes-21
 RELEASE_NOTES.md#bug-fixes-22
 RELEASE_NOTES.md#bug-fixes-23
+RELEASE_NOTES.md#bug-fixes-24
 RELEASE_NOTES.md#bug-fixes-3
 RELEASE_NOTES.md#bug-fixes-4
 RELEASE_NOTES.md#bug-fixes-5
@@ -750,6 +767,7 @@ RELEASE_NOTES.md#features-added-20
 RELEASE_NOTES.md#features-added-21
 RELEASE_NOTES.md#features-added-22
 RELEASE_NOTES.md#features-added-23
+RELEASE_NOTES.md#features-added-24
 RELEASE_NOTES.md#features-added-3
 RELEASE_NOTES.md#features-added-4
 RELEASE_NOTES.md#features-added-5
@@ -774,6 +792,7 @@ RELEASE_NOTES.md#known-issues-20
 RELEASE_NOTES.md#known-issues-21
 RELEASE_NOTES.md#known-issues-22
 RELEASE_NOTES.md#known-issues-23
+RELEASE_NOTES.md#known-issues-24
 RELEASE_NOTES.md#known-issues-3
 RELEASE_NOTES.md#known-issues-4
 RELEASE_NOTES.md#known-issues-5
@@ -798,6 +817,7 @@ RELEASE_NOTES.md#performance-improvements-20
 RELEASE_NOTES.md#performance-improvements-21
 RELEASE_NOTES.md#performance-improvements-22
 RELEASE_NOTES.md#performance-improvements-23
+RELEASE_NOTES.md#performance-improvements-24
 RELEASE_NOTES.md#performance-improvements-3
 RELEASE_NOTES.md#performance-improvements-4
 RELEASE_NOTES.md#performance-improvements-5
@@ -832,6 +852,7 @@ RELEASE_NOTES.md#sharpstats-pro-332
 RELEASE_NOTES.md#sharpstats-pro-340
 RELEASE_NOTES.md#sharpstats-pro-341
 RELEASE_NOTES.md#sharpstats-pro-350
+RELEASE_NOTES.md#sharpstats-pro-351
 RELEASE_NOTES.md#suggested-commit-messages
 docs/API.md
 docs/API.md#analytics-and-odds
@@ -1096,6 +1117,9 @@ docs/DEVLOG.md#2026-12-06--restore-the-odds-board-at-startup-341
 docs/DEVLOG.md#2026-12-07--agent-cli-device-header-350-unreleased
 docs/DEVLOG.md#2026-12-07--live-signal-recheck-350-unreleased
 docs/DEVLOG.md#2026-12-07--steam-and-positive-ev-agent-team-350
+docs/DEVLOG.md#2026-12-08--agent-cli-database-error-351
+docs/DEVLOG.md#2026-12-08--merge-lucide-react-187-351
+docs/DEVLOG.md#2026-12-08--release-350-and-production-check
 docs/DEVLOG.md#development-log
 docs/GAMIFICATION.md
 docs/GAMIFICATION.md#1-audit-before-320

@@ -77,7 +77,9 @@ async function performance(): Promise<number> {
   const days = Math.max(1, Math.min(90, Number(flag("days") ?? 14) || 14));
   const { pool } = await import("../db/pool.js");
   try {
-    const report = await loadReport(pool, days);
+    const report = await loadReport(pool, days).catch((error: unknown) => {
+      throw new Error(`Cannot read signal history from DATABASE_URL: ${describeError(error)}`, { cause: error });
+    });
     print(() => JSON.stringify(report, null, 2), formatReport(report));
   } finally {
     await pool.end();
@@ -91,7 +93,7 @@ const isCommand = (value: string | undefined): value is keyof typeof commands =>
 const command = process.argv[2];
 if (isCommand(command)) {
   commands[command]().then((code) => { process.exitCode = code; }, (error: unknown) => {
-    console.error(error instanceof Error ? error.message : error);
+    console.error(describeError(error));
     process.exitCode = 1;
   });
 } else {

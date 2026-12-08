@@ -1,6 +1,6 @@
 import { auditBoard } from "./signalAudit";
 import type { AuditSelection } from "./signalAudit";
-import { envChecks, overall, probe } from "./healthCheck";
+import { describeError, envChecks, overall, probe } from "./healthCheck";
 import { buildReport, closingEv } from "./signalPerformance";
 import { agentDeviceId } from "./deviceId";
 import { mkdtempSync, readFileSync, statSync } from "node:fs";
@@ -78,6 +78,16 @@ describe("system health", () => {
 function row(peakEv: number, american: number, closeFair: number | null): EvSignalRow {
   return { sport: "nba", book: "draftkings", market: "h2h", american, peakEv, openFair: 0.5, closeFair, durationSeconds: 600 };
 }
+
+describe("CLI errors", () => {
+  it("names the cause when pg throws an error with an empty message", () => {
+    // pg surfaces a refused connection as an AggregateError whose message is "" and whose code is ECONNREFUSED.
+    const refused = Object.assign(new AggregateError([new Error("connect ECONNREFUSED 127.0.0.1:5432")], ""), { code: "ECONNREFUSED" });
+    expect(describeError(refused)).toBe("ECONNREFUSED");
+    expect(describeError(new Error(`Cannot read signal history: ${describeError(refused)}`, { cause: refused }))).toBe("Cannot read signal history: ECONNREFUSED");
+    expect(describeError(new Error("fetch failed", { cause: Object.assign(new Error(""), { code: "ENOTFOUND" }) }))).toBe("fetch failed: ENOTFOUND");
+  });
+});
 
 describe("signal performance", () => {
   it("measures closing line value, not win rate", () => {

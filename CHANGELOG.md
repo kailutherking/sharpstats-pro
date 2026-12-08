@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [3.5.1] - 2026-12-08
+
+### Changed
+- Dependencies: `lucide-react` 0.469.0 → 1.87.0 (Dependabot #37). Icons render unchanged; typecheck, tests and build pass.
+
+### Fixed
+- `npm run agent -- performance` exited 1 with a blank line when it could not reach the database: `pg` reports a refused connection as an error with an empty message. The CLI now prints the cause (for example `Cannot read signal history from DATABASE_URL: ECONNREFUSED`), and error descriptions no longer repeat a cause the message already contains.
+
 ## [3.5.0] - 2026-12-07
 
 ### Added
@@ -19,6 +27,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Docs: `docs/SIGNAL_AGENTS.md`, a Learn section on the badges, configuration entries and API fields.
 
 ### Changed
+- Dependencies: `concurrently` 9.2.5 → 10.1.0 (Dependabot #36), used only by `npm run dev`.
 - The Positive EV badge (`tier`), the EV scanner, EV history and +EV alerts now include only prices that pass validation. EV numbers stay on each selection for research.
 - Steam now also requires a minimum move size and consistent direction. Moves that follow injury news or come from game-wide re-pricing no longer count as steam, and a bare `steam: true` without evidence is rejected.
 - Market board per-book +EV badges respect the selection's validation.
