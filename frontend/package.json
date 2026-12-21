@@ -12,8 +12,8 @@
     "build:docs": "node scripts/build-docs.mjs"
   },
   "dependencies": {
-    "@tanstack/react-query": "^5.108.7",
-    "lucide-react": "^1.89.0",
+    "@tanstack/react-query": "^5.108.8",
+    "lucide-react": "^1.94.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "recharts": "^2.15.0",
@@ -24,17 +24,17 @@
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
     "@types/jest": "^30.0.0",
-    "@types/react": "^19.3.3",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
     "jest": "^30.5.2",
     "jest-environment-jsdom": "^30.5.2",
-    "markdown-it": "15.0.3",
-    "postcss": "^8.5.34",
+    "markdown-it": "15.1.0",
+    "postcss": "^8.5.35",
     "tailwindcss": "^4.3.5",
     "ts-jest": "^29.4.15",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
     "typescript-native": "npm:typescript@^7.0.2",
-    "vite": "^8.4.2"
+    "vite": "^8.4.4"
   }
 }
