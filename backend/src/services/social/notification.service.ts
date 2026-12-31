@@ -1,15 +1,49 @@
 import { pool } from "../../db/pool";
 import { linkedPostVisibleTo } from "./postVisibility";
 import { publishToUser } from "./realtime.service";
+import { appUrl, emailConfigured, sendEmail } from "../marketplace/email.service";
 
 export const NOTIFICATION_TYPES = [
   "prop_hit", "bet_result", "injury", "line_move", "odds_change", "positive_ev", "arbitrage",
   "follower", "following_pick", "reaction", "comment", "streak", "achievement", "news",
+  "premium_pick", "pick_settled", "comment_reply", "subscription", "payment_failed", "creator_status",
 ] as const;
 export type NotificationType = typeof NOTIFICATION_TYPES[number];
 
 /** Defaults: everything on except general news, which is noisy. */
 export const DEFAULT_PREFERENCES: Record<NotificationType, boolean> = Object.fromEntries(NOTIFICATION_TYPES.map((type) => [type, type !== "news"])) as Record<NotificationType, boolean>;
+
+/** Types that can also go to a verified email address. Billing messages are on by default; the rest are opt-in. */
+export const EMAIL_TYPES = ["premium_pick", "following_pick", "follower", "comment", "comment_reply", "pick_settled", "subscription", "payment_failed", "creator_status"] as const satisfies ReadonlyArray<NotificationType>;
+export type EmailType = typeof EMAIL_TYPES[number];
+const EMAIL_ON = new Set<NotificationType>(["subscription", "payment_failed", "creator_status"]);
+
+export async function emailPreferences(userId: number): Promise<Record<string, boolean>> {
+  const result = await pool.query<{ email: Partial<Record<EmailType, boolean>> }>("SELECT email FROM user_preferences WHERE user_id=$1", [userId]);
+  return Object.fromEntries(EMAIL_TYPES.map((type) => [type, result.rows[0]?.email[type] ?? EMAIL_ON.has(type)]));
+}
+
+export async function setEmailPreferences(userId: number, changes: Partial<Record<EmailType, boolean>>): Promise<Record<string, boolean>> {
+  await pool.query(
+    `INSERT INTO user_preferences(user_id, email, updated_at) VALUES($1, $2, NOW())
+     ON CONFLICT (user_id) DO UPDATE SET email=user_preferences.email || EXCLUDED.email, updated_at=NOW()`, [userId, JSON.stringify(changes)]);
+  return emailPreferences(userId);
+}
+
+/** Repeats the in-app text, which never contains premium pick details. */
+async function emailCopies(created: Array<{ userId: number; notification: Notification }>): Promise<void> {
+  const eligible = created.filter((item) => (EMAIL_TYPES as ReadonlyArray<string>).includes(item.notification.type));
+  if (!emailConfigured() || !eligible.length) { return; }
+  const users = await pool.query<{ id: number; email: string; prefs: Partial<Record<string, boolean>> | null }>(
+    "SELECT u.id, u.email, p.email AS prefs FROM users u LEFT JOIN user_preferences p ON p.user_id=u.id WHERE u.id = ANY($1::int[]) AND u.email IS NOT NULL AND u.email_verified_at IS NOT NULL", [eligible.map((item) => item.userId)]);
+  const byId = new Map(users.rows.map((row) => [row.id, row]));
+  for (const { userId, notification } of eligible) {
+    const user = byId.get(userId);
+    if (user && (user.prefs?.[notification.type] ?? EMAIL_ON.has(notification.type))) {
+      await sendEmail(user.email, notification.title, `${notification.title}\n${notification.body ? `\n${notification.body}\n` : ""}\n${appUrl()}\n\nChoose which emails you get in SharpStats Settings.`);
+    }
+  }
+}
 
 export interface NotificationLink { page?: string; league?: string; gameId?: string; handle?: string; postId?: number; athleteId?: string }
 
@@ -40,7 +74,9 @@ export async function notify(drafts: Array<NotificationDraft>): Promise<Array<No
   if (!drafts.length) { return []; }
   try {
     const prefs = await preferencesFor([...new Set(drafts.map((draft) => draft.userId))]);
-    const allowed = drafts.filter((draft) => prefs.get(draft.userId)?.[draft.type] !== false).slice(0, 500);
+    const allowed = drafts.filter((draft) => prefs.get(draft.userId)?.[draft.type] !== false);
+    // One statement per 500, so a creator with a large audience still reaches everyone.
+    if (allowed.length > 500) { return [...await notify(allowed.slice(0, 500)), ...await notify(allowed.slice(500))]; }
     if (!allowed.length) { return []; }
     const result = await pool.query<{ id: string; user_id: number; type: NotificationType; title: string; body: string; link: NotificationLink; read_at: Date | null; created_at: Date }>(
       `INSERT INTO notifications(user_id, type, title, body, link, dedupe_key)
@@ -53,6 +89,7 @@ export async function notify(drafts: Array<NotificationDraft>): Promise<Array<No
         allowed.map((d) => JSON.stringify(d.link ?? {})), allowed.map((d) => d.dedupeKey ?? null)],
     );
     const created = result.rows.map((row) => ({ userId: row.user_id, notification: fromRow(row) }));
+    void emailCopies(created).catch((error: unknown) => console.warn("Notification email failed", error instanceof Error ? error.message : error));
     for (const { userId, notification } of created) { publishToUser(userId, "notification", notification); }
     return created.map((item) => item.notification);
   } catch (error) {

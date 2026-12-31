@@ -28,7 +28,7 @@ export async function leaderboard(viewerId: number, options: { metric: LeaderMet
          COUNT(*) FILTER (WHERE p.result='push') AS pushes, COALESCE(SUM(p.result_units), 0) AS units,
          COALESCE(SUM(p.units) FILTER (WHERE p.result <> 'push'), 0) AS risked,
          COUNT(*) FILTER (WHERE p.locked AND p.auto_graded) AS verified
-       FROM posts p WHERE p.kind='pick' AND p.visibility='public' AND p.result IN ('win','loss','push') ${PERIOD_SQL[options.period]} ${propFilter}
+       FROM posts p WHERE p.kind='pick' AND NOT p.self_reported AND p.visibility='public' AND p.result IN ('win','loss','push') ${PERIOD_SQL[options.period]} ${propFilter}
        GROUP BY p.user_id)
      SELECT a.*, pr.handle, u.username, pr.avatar_url, pr.xp,
        CASE WHEN a.risked > 0 THEN a.units / a.risked END AS roi,
@@ -85,7 +85,7 @@ export async function sportsbookLeaderboard(period: LeaderPeriod): Promise<Array
     `SELECT p.sportsbook, COUNT(*) AS picks, COUNT(*) FILTER (WHERE p.result='win') AS wins, COUNT(*) FILTER (WHERE p.result='loss') AS losses,
        COALESCE(SUM(p.result_units), 0) AS units, COALESCE(SUM(p.units) FILTER (WHERE p.result <> 'push'), 0) AS risked, COUNT(DISTINCT p.user_id) AS bettors
      FROM posts p JOIN user_profiles pr ON pr.user_id=p.user_id
-     WHERE p.kind='pick' AND p.visibility='public' AND pr.is_public AND p.result IN ('win','loss','push') AND p.sportsbook IS NOT NULL ${PERIOD_SQL[period]}
+     WHERE p.kind='pick' AND NOT p.self_reported AND p.visibility='public' AND pr.is_public AND p.result IN ('win','loss','push') AND p.sportsbook IS NOT NULL ${PERIOD_SQL[period]}
      GROUP BY p.sportsbook HAVING COUNT(*) >= 3 ORDER BY SUM(p.result_units) DESC`);
   return rows.rows.map((row) => ({
     sportsbook: row.sportsbook, picks: Number(row.picks), wins: Number(row.wins), losses: Number(row.losses), units: Math.round(Number(row.units) * 100) / 100,

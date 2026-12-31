@@ -143,7 +143,7 @@ export async function bettingFacts(userId: number): Promise<BettingFacts> {
          GROUP BY 1, 2 HAVING COUNT(DISTINCT lower(COALESCE(NULLIF(selection, ''), team_player))) >= 2 AND COUNT(DISTINCT lower(sportsbook)) >= 2
        ) pairs`, [userId]),
     pool.query<Record<string, string>>(
-      `SELECT (SELECT COUNT(*) FROM posts WHERE user_id=$1 AND kind='pick') AS picks,
+      `SELECT (SELECT COUNT(*) FROM posts WHERE user_id=$1 AND kind='pick' AND NOT self_reported) AS picks,
          (SELECT COUNT(*) FROM reactions r JOIN posts p ON p.id=r.post_id WHERE p.user_id=$1 AND r.reaction='tail' AND r.user_id<>$1) AS tails,
          (SELECT COUNT(*) FROM reactions r JOIN posts p ON p.id=r.post_id WHERE p.user_id=$1 AND r.user_id<>$1) AS reactions,
          (SELECT COUNT(*) FROM comments c JOIN posts p ON p.id=c.post_id WHERE p.user_id=$1 AND c.user_id<>$1) AS comments`, [userId]),
