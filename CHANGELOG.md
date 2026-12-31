@@ -26,6 +26,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Security
 - The terms of a published board pick can't be changed: a database trigger rejects the update.
+- Dependencies: `mysql2` 3.27.0 (Prisma CLI), `parse5` 8.1.1 (test environment), `js-yaml` 3.15.3 and `ws` 8.23.4, which clear every high-severity `npm audit` advisory. 18 moderate ones remain.
 
 ## [3.5.1] - 2026-12-08
 
