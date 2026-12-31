@@ -6,6 +6,10 @@ Comparing sportsbook prices takes more than finding a line. You also need to kno
 
 To return to your activity without signing in, use the same browser and origin. The browser saves a random device ID in local storage. It sends the ID in the [`X-SharpStats-Device` header](./API.md#x-sharpstats-device), and the server uses its hash to find your anonymous profile. Treat the ID like a session credential. Another browser or cleared site data starts a new profile. See [Manage your browser profile](./MANAGE_PROFILE.md) to change your settings or delete your data.
 
+## Accounts
+
+You don't need an account to research. You need one to subscribe to a creator or to sell premium picks, because both have to survive a cleared browser. Creating an account keeps everything in your current profile and lets you open it on another device. The server stores a hash of the password and of each session, never the originals. See the [account routes](./API.md#accounts) for limits and sessions.
+
 ## Research tools
 
 A single game can have different prices at different books. On [Odds screen](https://sharpstats-pro.vercel.app/odds), select a league and open a game to compare prices for the same selection. Market lab measures prices against a multi-book consensus when the provider supplies those lines. Stats, Injury report, and Live games give you context for the comparison. Games of the Day ranks games and selections and reports which inputs it used. See the [odds](./API.md#odds-intelligence-platform) and [Games of the Day](./API.md#games-of-the-day) reference for coverage and refresh behavior.
@@ -34,6 +38,20 @@ Research credits add to the Research Bankroll when qualifying research data load
 ## Shared picks
 
 Use a pick to discuss a pending bet while keeping your dollar stake private. Community stores the price, line, and size in units when you share. A pick shared before its known start time becomes verified when the grader settles it from the final score. See [Share a pending bet as a pick](./SHARE_A_PICK.md) and the [pick creation entry](./API.md#post-apisocialpicks).
+
+## Creators and premium picks
+
+Anyone with a public profile can publish **free picks**. Approved creators can also publish **premium picks**, which only their subscribers can read. A locked premium pick shows who published it and when, plus whichever details the creator chose to preview. The selection, line and analysis never leave the server for someone without access, including in share cards, links and notifications. See [what a preview can contain](./API.md#premium-pick-previews) and the [creator guide](./CREATOR_MARKETPLACE.md).
+
+Picks are opinions. Paying for one doesn't make it more likely to win, and past results don't predict future ones. SharpStats Pro isn't a sportsbook and takes no bets.
+
+## Verified records
+
+A record is only useful if it can't be edited afterwards. A pick published from the odds board, before the start, has its selection, line, price and units fixed in the database at that moment, and it's graded from the final score. The author can revise the written analysis, but [earlier versions stay readable](./API.md#get-apipicksidrevisions). Hiding a pick doesn't remove it from the record, so losses still count. Picks typed in by hand are labelled self-reported and stay out of verified numbers. Small samples are marked, because a short winning run says little.
+
+## Creator payments
+
+Creators set a monthly price, SharpStats keeps a commission, and Stripe handles cards and bank details. Access follows what Stripe reports, so a failed or refunded payment can end it and nothing a browser sends can start it. Real earnings are separate from the virtual [Research Bankroll](#research-bankroll) and [research credits](#research-credits): neither can be turned into the other. Payments are off until an operator [turns them on](./CONFIGURATION.md#payments_enabled) and Stripe has approved the business. See the [payments and compliance guide](./PAYMENTS_AND_COMPLIANCE.md).
 
 ## Community audience
 

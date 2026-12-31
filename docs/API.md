@@ -32,13 +32,15 @@ Same response on the API base path.
 
 [Deployments](./LEARN.md#deployments)
 
-## Profiles (no accounts)
+<a name="profiles-no-accounts"></a>
+
+## Profiles
 
 ### `X-SharpStats-Device`
 
 Send `X-SharpStats-Device: <id>` on profile-scoped routes, including streams. The ID must be 22–64 characters from `[A-Za-z0-9_-]`. A missing or malformed ID returns 400. Creating more than 30 profiles per client IP per hour returns 429. The [`API_RATE_LIMIT`](./CONFIGURATION.md#api_rate_limit) setting controls the request limit across `/api`. See [Anonymous profiles](./LEARN.md#anonymous-profiles) for how the browser keeps access to a profile.
 
-Removed in 3.0.0: `POST /auth/register`, `/auth/login`, `/auth/refresh`, `/auth/logout`, `GET /auth/me`, the `Authorization: Bearer` header and the refresh cookie.
+Signed-in browsers send `Authorization: Bearer <session>` instead, which takes precedence over the device header. An invalid or expired session returns 401. See [Accounts](#accounts).
 
 ### `GET /api/profile`
 
@@ -54,7 +56,7 @@ This profile: `{ user: { id, username, created_at } }`.
 
 ### `DELETE /api/profile`
 
-Deletes this anonymous profile and its data, including bets, preferences, and Community posts and picks. Returns 204. The browser also clears its local ID and preferences when you use **Reset Application Data**.
+Deletes this profile, and its account if it has one, with its data, including bets, preferences, and Community posts and picks. Returns 409 while a subscription you pay for, or one paid to you, is still active. Returns 204. The browser also clears its local ID and preferences when you use **Reset Application Data**.
 
 [Anonymous profiles](./LEARN.md#anonymous-profiles)
 
@@ -63,6 +65,64 @@ Deletes this anonymous profile and its data, including bets, preferences, and Co
 Restores the $500 balance. Deletes all bets, including pending bets, along with bet slips, bankroll transactions, and research credits. Research level, streak, badges, favorites, and preferences are retained. Shared picks keep their audience and snapshot and lose their link to the original bet.
 
 [Research Bankroll](./LEARN.md#research-bankroll)
+
+## Accounts
+
+Accounts are optional. Sign-in, registration and password routes allow 20 attempts per IP per 15 minutes; sign-in and reset requests also allow 10 per email. Passwords need 10–200 characters. Sessions last 30 days.
+
+### `GET /api/account`
+
+Whether this request is signed in, the account's email and verification state, its role, and which optional features (email, payments) this server has turned on.
+
+[Accounts](./LEARN.md#accounts)
+
+### `POST /api/account/register`
+
+`{ email, password, over21: true }`. Turns the current anonymous profile into an account, keeping its data, and returns a session token. The device ID stops working for that profile. Returns 201.
+
+[Accounts](./LEARN.md#accounts)
+
+### `POST /api/account/login`
+
+`{ email, password }`. Returns a session token. Wrong details return the same 401 whether or not the email exists.
+
+[Accounts](./LEARN.md#accounts)
+
+### `POST /api/account/logout`
+
+Ends the session sent in `Authorization`. Returns 204.
+
+[Accounts](./LEARN.md#accounts)
+
+### `POST /api/account/password`
+
+`{ current, next }`. Changes the password, ends every other session and returns a new session token. Needs an account.
+
+[Accounts](./LEARN.md#accounts)
+
+### `POST /api/account/forgot`
+
+`{ email }`. Sends a reset link when the account exists and [email is configured](./CONFIGURATION.md#resend_api_key). Always returns 202, so it doesn't reveal who has an account.
+
+[Accounts](./LEARN.md#accounts)
+
+### `POST /api/account/reset`
+
+`{ token, password }`. Sets a new password from an emailed link and ends existing sessions.
+
+[Accounts](./LEARN.md#accounts)
+
+### `POST /api/account/verify-email`
+
+`{ token }`. Confirms the address from an emailed link.
+
+[Accounts](./LEARN.md#accounts)
+
+### `POST /api/account/resend-verification`
+
+Sends a new confirmation link. `sent` is false when email isn't configured or the address is already confirmed. Needs an account.
+
+[Accounts](./LEARN.md#accounts)
 
 ## Games of the Day
 
@@ -438,6 +498,24 @@ Update `handle`, `bio`, `avatarUrl`, `favoriteSports`, `isPublic`, or `onboardin
 
 [Community audience](./LEARN.md#community-audience)
 
+### `GET /api/social/links`
+
+Your social links, including hidden ones.
+
+[Community audience](./LEARN.md#community-audience)
+
+### `PUT /api/social/links`
+
+`{ links: [{ platform, url, username, isPublic }] }`. Replaces your links. Platforms: `instagram`, `x`, `discord`, `tiktok`, `youtube`, `twitch`, `facebook`, `threads`, `website`. Links must be `https` and, except for `website`, on that platform's own domain.
+
+[Community audience](./LEARN.md#community-audience)
+
+### `POST /api/social/reports`
+
+`{ targetType, targetId, reason, details }`. Report a `post`, `comment` or `profile` for `spam`, `impersonation`, `harassment`, `fraud`, `misleading` or `other`. Returns 201.
+
+[Community audience](./LEARN.md#community-audience)
+
 ### `GET /api/social/achievements`
 
 Research level, XP, streak, and badge progress.
@@ -506,7 +584,7 @@ Read a visible post.
 
 ### `DELETE /api/social/posts/:id`
 
-Delete your post. Returns 204.
+Delete your post. A pick published from the odds board, or a shared bet with locked terms, is hidden instead: its result still counts in your verified record. Returns 204.
 
 [Community audience](./LEARN.md#community-audience)
 
@@ -570,6 +648,18 @@ Update preferences using an object of notification types mapped to booleans.
 
 [Community audience](./LEARN.md#community-audience)
 
+### `GET /api/notifications/email-preferences`
+
+Which notifications also go to your confirmed email address.
+
+[Community audience](./LEARN.md#community-audience)
+
+### `PUT /api/notifications/email-preferences`
+
+Turn email on or off per type: `premium_pick`, `following_pick`, `follower`, `comment`, `comment_reply`, `pick_settled`, `subscription`, `payment_failed`, `creator_status`. Billing and creator-status emails start on; the rest start off.
+
+[Community audience](./LEARN.md#community-audience)
+
 ### `GET /api/realtime/stream`
 
 Server-Sent Events. Omit `topic` for personal updates or use `topic=game:<league>:<id>` for a game.
@@ -619,16 +709,252 @@ Changing a profile to private hides its existing posts and picks from other view
 - **Picks.** Pick views include a `tail` bet slip leg for eligible open, single-leg picks before their start. Tail adds the same selection to the viewer's slip at a price the server requotes. See [Shared picks](./LEARN.md#shared-picks) for the shared snapshot and verification.
 - **Leaderboards.** Rankings use public, settled picks from public profiles at the shared odds. ROI is net units won divided by units risked. Rate leaderboards need 5 settled picks for 7 days or 10 for 30 days or all time. The units leaderboard needs 3. Rank change compares against a snapshot from about a day earlier. Profile pick records use the picks visible to the viewer.
 - **Feed:** `GET /social/feed?scope=all|following&filter=all|picks|wins|injuries|market|news`. Injury items for `scope=following` are limited to players and teams in your Stats favorites. Market items are steam, sharp, reverse and arbitrage alerts above info severity. Headlines come from ESPN (cached 10 minutes), for your favorite sports or all four.
-- **Notifications:** types `prop_hit`, `bet_result`, `injury`, `line_move`, `odds_change`, `positive_ev`, `arbitrage`, `follower`, `following_pick`, `reaction`, `comment`, `streak`, `achievement`, `news`. Odds types come from your alert rules; injury notifications come from your rules and your followed players/teams. Each notification is deduplicated per user. Read notifications older than 60 days are pruned.
+- **Notifications:** types `prop_hit`, `bet_result`, `injury`, `line_move`, `odds_change`, `positive_ev`, `arbitrage`, `follower`, `following_pick`, `reaction`, `comment`, `streak`, `achievement`, `news`, `premium_pick`, `pick_settled`, `comment_reply`, `subscription`, `payment_failed`, `creator_status`. A `premium_pick` notification names only the creator and league. Odds types come from your alert rules; injury notifications come from your rules and your followed players/teams. Each notification is deduplicated per user. Read notifications older than 60 days are pruned.
 - **Realtime.** Personal streams emit `notification`, `post`, and `reward`. Game topics emit `chat`, `chat_deleted`, `reaction`, and `presence`. Both send heartbeats every 20 seconds, with up to 6 streams per user.
 - **Live game chat:** messages are up to 280 characters (10 per minute). Reactions: `fire`, `money`, `shock`, `clap`, `cold`, `lock` (40 per minute), one per user per play, or per 15 minutes for the game.
 - **Rate limits:** posting, reacting and commenting are limited to 30 actions per minute per user.
+
+## Picks and creators
+
+Every read applies the paywall in the database query. A premium pick the viewer can't read has `unlocked: false`. Its selection, line and analysis, and any field the creator didn't choose to preview, are returned as `null` or empty text. See [the preview fields](#premium-pick-previews).
+
+Publishing, saving and studio changes allow 20 actions per minute per profile.
+
+### `GET /api/picks`
+
+Published picks, 20 per page. Filters: `access` (`free`, `premium`), `scope` (`all`, `following`, `mine`, `saved`), `sport`, `market`, `status` (`pending`, `settled`), `sort` (`recent`, `popular`) and `offset`. Returns `{ picks, nextOffset }`.
+
+[Creators and premium picks](./LEARN.md#creators-and-premium-picks)
+
+### `POST /api/picks`
+
+Publish a pick before the event starts. With `source: "board"`, send `sport`, `gameId`, `selectionId`, `book`, `american`, `units`, `analysis`, and optionally `access: "premium"`, `previewFields` and `revealAfterSettlement`. The server prices the selection again from the odds board and returns 409 if the price moved. With `source: "manual"`, send the event details yourself; the pick is always free, labelled self-reported and left out of verified records. Premium needs an approved creator. Returns 201 with `{ post }`.
+
+[Creators and premium picks](./LEARN.md#creators-and-premium-picks)
+
+### `PUT /api/picks/:id/save`
+
+`{ saved }`. Save a pick you can see, or remove it from your saved picks.
+
+[Creators and premium picks](./LEARN.md#creators-and-premium-picks)
+
+### `GET /api/picks/:id/revisions`
+
+Earlier versions of the analysis, and any result corrections, with reasons and times. Locked picks return no earlier text.
+
+[Verified records](./LEARN.md#verified-records)
+
+### `POST /api/picks/:id/revisions`
+
+`{ analysis, reason }`. Change your analysis. The earlier text is kept. The selection, line, odds, units and start time can't be changed.
+
+[Verified records](./LEARN.md#verified-records)
+
+### `POST /api/picks/:id/result`
+
+`{ result }` (`win`, `loss`, `push`, `void`). Record the result of your own self-reported pick. Board picks are graded only from final scores.
+
+[Verified records](./LEARN.md#verified-records)
+
+### `GET /api/creators`
+
+Discover creators, 24 per page. Filters: `category` (`all`, `trending`, `new`, `free`, `premium`, `followed`), `sport`, `market`, `q`, `maxPriceCents`, `sort` (`trending`, `followers`, `picks`, `roi`, `price`, `recent`) and `offset`. ROI sorting ranks creators with a large enough verified sample first.
+
+[Creators and premium picks](./LEARN.md#creators-and-premium-picks)
+
+### Premium pick previews
+
+A locked pick always shows its creator, sport, league, publication time, status and price to subscribe. The creator chooses which of `event`, `market`, `eventStart`, `odds`, `sportsbook` and `units` also appear; the default is `market` and `eventStart`. The selection, line, player and analysis are never part of a preview. With `revealAfterSettlement`, a pick opens to everyone once it settles.
+
+A pick is readable by its author, by a subscriber whose paid access hasn't ended, and by someone holding a current promotional grant.
+
+[Creators and premium picks](./LEARN.md#creators-and-premium-picks)
+
+## Creator Studio
+
+These routes need an account and act only on that account's own creator profile.
+
+### `GET /api/creator-studio`
+
+Application status and requirements, plan, audience, verified performance, revenue totals and recent activity.
+
+[Creators and premium picks](./LEARN.md#creators-and-premium-picks)
+
+### `POST /api/creator-studio/apply`
+
+`{ headline, application, disclosure, acceptTerms: true }`. Apply to sell premium picks. An administrator decides. Returns 201.
+
+[Creators and premium picks](./LEARN.md#creators-and-premium-picks)
+
+### `PUT /api/creator-studio/profile`
+
+`{ headline, disclosure }`.
+
+[Creators and premium picks](./LEARN.md#creators-and-premium-picks)
+
+### `PUT /api/creator-studio/plan`
+
+`{ plan: { name, description, priceCents, trialDays } }`, or `{ plan: null }` to stop selling. Prices must fall inside the platform limits. Existing subscribers keep the price they agreed to.
+
+[Creators and premium picks](./LEARN.md#creators-and-premium-picks)
+
+### `GET /api/creator-studio/subscribers`
+
+Paying subscribers and promotional grants. Never includes email addresses or payment details.
+
+[Creators and premium picks](./LEARN.md#creators-and-premium-picks)
+
+### `GET /api/creator-studio/earnings`
+
+Payments, refunds, commission, your share and payouts, from Stripe's records.
+
+[Creator payments](./LEARN.md#creator-payments)
+
+### `POST /api/creator-studio/grants`
+
+`{ handle, days }` (1–90, within the platform limit). Give someone free access to your premium picks. Returns 201.
+
+[Creators and premium picks](./LEARN.md#creators-and-premium-picks)
+
+### `DELETE /api/creator-studio/grants/:handle`
+
+End a promotional grant. Returns 204.
+
+[Creators and premium picks](./LEARN.md#creators-and-premium-picks)
+
+### `POST /api/creator-studio/payout-account`
+
+Returns a Stripe onboarding URL. Returns 503 while payments are off.
+
+[Creator payments](./LEARN.md#creator-payments)
+
+## Subscriptions and payments
+
+Access is decided only by what Stripe reports in signed webhooks. No request from a browser can grant it. These routes return 503 while [payments are off](./CONFIGURATION.md#payments_enabled).
+
+### `GET /api/subscriptions`
+
+Your subscriptions, access dates and payment history. Works while payments are off.
+
+[Creator payments](./LEARN.md#creator-payments)
+
+### `POST /api/subscriptions/checkout`
+
+`{ planId, acceptRecurring: true }`. Returns a Stripe Checkout URL. The price comes from the plan, not the request.
+
+[Creator payments](./LEARN.md#creator-payments)
+
+### `POST /api/subscriptions/portal`
+
+Returns a Stripe customer portal URL for cards and receipts.
+
+[Creator payments](./LEARN.md#creator-payments)
+
+### `PUT /api/subscriptions/:id/cancellation`
+
+`{ cancel }`. Cancel at the end of the paid period, or undo that before it ends.
+
+[Creator payments](./LEARN.md#creator-payments)
+
+### `POST /api/payments/webhook`
+
+Stripe events. Needs a valid signature from [`STRIPE_WEBHOOK_SECRET`](./CONFIGURATION.md#stripe_webhook_secret) or [`STRIPE_CONNECT_WEBHOOK_SECRET`](./CONFIGURATION.md#stripe_connect_webhook_secret). Each event is processed once; a failure returns 500 so Stripe sends it again.
+
+[Creator payments](./LEARN.md#creator-payments)
+
+## Administration
+
+These routes need an account with the `admin` role; everyone else gets 404. Every change is written to the audit log. The role is [granted from the command line](./PAYMENTS_AND_COMPLIANCE.md#create-the-first-administrator), never through the API.
+
+### `GET /api/admin/revenue`
+
+Payments, refunds, platform commission, creator share, disputes, active subscriptions and monthly totals.
+
+[Creator payments](./LEARN.md#creator-payments)
+
+### `GET /api/admin/users`
+
+Search users with `q`, paged by `offset`.
+
+[Creator payments](./LEARN.md#creator-payments)
+
+### `PUT /api/admin/users/:id/restriction`
+
+`{ reason }` stops the account publishing, commenting and subscribing; `{ reason: null }` lifts it.
+
+[Creator payments](./LEARN.md#creator-payments)
+
+### `GET /api/admin/creators`
+
+Creators and applications, filtered by `status`.
+
+[Creator payments](./LEARN.md#creator-payments)
+
+### `PUT /api/admin/creators/:id/status`
+
+`{ status, note }` with `approved`, `rejected` or `suspended`.
+
+[Creator payments](./LEARN.md#creator-payments)
+
+### `GET /api/admin/reports`
+
+Reports by `status` (`open`, `actioned`, `dismissed`), plus accounts with unusual activity.
+
+[Creator payments](./LEARN.md#creator-payments)
+
+### `POST /api/admin/reports/:id/resolve`
+
+`{ action, note }` with `dismiss`, `remove_content` or `none` (actioned without removing anything).
+
+[Creator payments](./LEARN.md#creator-payments)
+
+### `GET /api/admin/picks`
+
+Recent published picks.
+
+[Creator payments](./LEARN.md#creator-payments)
+
+### `POST /api/admin/picks/:id/result`
+
+`{ result, reason }`. Correct a wrong result. The correction appears in the pick's public history.
+
+[Creator payments](./LEARN.md#creator-payments)
+
+### `GET /api/admin/payments`
+
+Payments and webhook events, including failures.
+
+[Creator payments](./LEARN.md#creator-payments)
+
+### `POST /api/admin/payments/:id/refund`
+
+`{ amountCents, endAccess, reason }`. A null amount refunds the full payment.
+
+[Creator payments](./LEARN.md#creator-payments)
+
+### `GET /api/admin/settings`
+
+Commission, price limits, minimum payout, trial and grace limits, refund policy and creator eligibility.
+
+[Creator payments](./LEARN.md#creator-payments)
+
+### `PUT /api/admin/settings`
+
+Change any of those settings. Commission changes apply to new subscriptions.
+
+[Creator payments](./LEARN.md#creator-payments)
+
+### `GET /api/admin/audit`
+
+The audit log, newest first.
+
+[Creator payments](./LEARN.md#creator-payments)
 
 ## Error format
 
 For requests with a JSON body, set `Content-Type: application/json`.
 
-Errors use `{ "error": "..." }`. Validation errors may include a `details` field. Common statuses are 400 (invalid input), 403 (origin or action blocked), 404 (resource missing), 409 (conflict, such as odds changing), and 429 (rate limit).
+Errors use `{ "error": "..." }`. Validation errors may include a `details` field. Common statuses are 400 (invalid input), 401 (sign in needed or session ended), 403 (origin or action blocked), 404 (resource missing), 409 (conflict, such as odds changing), and 429 (rate limit).
 
 
 ## Odds intelligence platform

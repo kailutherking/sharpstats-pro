@@ -361,6 +361,59 @@ Interval between scheduled grading passes for the [Research Bankroll](./LEARN.md
 Enable scheduled grading. Defaults to enabled. Set `false` to disable it. See [Research Bankroll](./LEARN.md#research-bankroll).
 
 
+## Accounts, email and payments
+
+Everything here is optional. Without it, research, free picks and accounts work, and payments and email stay off.
+
+### `APP_URL`
+
+Public frontend origin used in emailed links and Stripe return addresses. Defaults to the first [`CLIENT_ORIGIN`](#client_origin) entry, then `http://localhost:5173`.
+
+[Accounts](./LEARN.md#accounts)
+
+### `RESEND_API_KEY`
+
+[Resend](https://resend.com) key for confirmation, password reset and notification emails. Needs [`EMAIL_FROM`](#email_from) too. Without both, the app says email isn't set up and forgotten passwords can't be reset.
+
+[Accounts](./LEARN.md#accounts)
+
+### `EMAIL_FROM`
+
+Sender address on a domain verified with Resend, such as `SharpStats Pro <hello@example.com>`.
+
+[Accounts](./LEARN.md#accounts)
+
+### `PAYMENTS_ENABLED`
+
+Set to `true` to offer paid subscriptions. Defaults to off. Also needs [`STRIPE_SECRET_KEY`](#stripe_secret_key) and [`STRIPE_WEBHOOK_SECRET`](#stripe_webhook_secret). A Stripe test key gives test mode with no real charges.
+
+[Creator payments](./LEARN.md#creator-payments)
+
+### `PAYMENTS_LIVE_APPROVED`
+
+Second switch for live Stripe keys. Set it to `true` only after Stripe has approved this business in writing. Until then a live key leaves payments off. See the [launch checklist](./PAYMENTS_AND_COMPLIANCE.md#before-live-payments).
+
+[Creator payments](./LEARN.md#creator-payments)
+
+### `STRIPE_SECRET_KEY`
+
+Stripe secret or restricted key. Read only by the backend.
+
+[Creator payments](./LEARN.md#creator-payments)
+
+### `STRIPE_WEBHOOK_SECRET`
+
+Signing secret of the Stripe endpoint for events on your own account.
+
+[Creator payments](./LEARN.md#creator-payments)
+
+### `STRIPE_CONNECT_WEBHOOK_SECRET`
+
+Signing secret of the Stripe endpoint for events on connected accounts, which report creator onboarding and payouts.
+
+[Creator payments](./LEARN.md#creator-payments)
+
+
 ## GitHub deployment
 
 ### `DEPLOY_WEBHOOK_URL`

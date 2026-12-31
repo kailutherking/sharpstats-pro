@@ -1,5 +1,32 @@
 # Release notes
 
+## SharpStats Pro 3.6.0
+
+**Version:** 3.6.0
+**Release date:** 2026-12-31
+
+### Features added
+- **Publish picks.** Share free picks straight from the odds board, follow the people you rate, and see their picks in one feed.
+- **Records you can trust.** Picks are fixed when published and graded from final scores. Losses can't be deleted, and small samples say so.
+- **Creators and premium picks.** Approved creators can offer premium picks to subscribers. Locked picks never reveal the selection, line or analysis.
+- **Creator Studio.** Picks, subscribers, earnings and performance in one place.
+- **Optional accounts.** Keep your profile across devices. Research still needs no sign-in.
+- **Profiles worth sharing.** Social links, public addresses and share cards.
+
+### Bug fixes
+- None.
+
+### Performance improvements
+- None.
+
+### Breaking changes
+- None for existing API clients. Deleting a shared pick with locked terms now hides it instead of removing its result from your record.
+
+### Known issues
+- Paid subscriptions are off. They need Stripe's approval and a legal review before launch, and have been tested only against a stand-in for Stripe.
+- Confirmation and password reset emails need a Resend key. Until one is set, a forgotten password can't be reset.
+- Profile pictures are links, not uploads. Links shared to other sites don't show a picture preview. There are no push notifications.
+
 ## SharpStats Pro 3.5.1
 
 **Version:** 3.5.1

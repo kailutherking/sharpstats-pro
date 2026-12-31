@@ -6,6 +6,27 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [3.6.0] - 2026-12-31
+
+### Added
+- Optional accounts (`/api/account`): register from the current anonymous profile without losing data, sign in on other devices, change or reset the password, confirm an email.
+- Published picks (`/api/picks`): free picks from the odds board with server-checked prices, or self-reported picks entered by hand; saving, analysis revisions with history, and Free Picks, Premium Picks and Following pages.
+- Premium picks behind a server-side paywall. Responses for people without access leave out the selection, line and analysis. Creators choose what a locked preview shows.
+- Creator marketplace: applications, Creator Studio, monthly plans, free trials, promotional access, creator discovery and verified performance with sample-size warnings.
+- Subscriptions through Stripe Checkout and Connect with a configurable commission, signed webhooks, refunds, disputes and daily payouts. Off by default; live keys also need `PAYMENTS_LIVE_APPROVED`.
+- Admin area: revenue, users, creators, reports, picks, payments, settings and an audit log. `npm run admin:grant` assigns the role.
+- Social links, public `/u/:handle` and `/p/:id` addresses, share cards, and reporting of picks, comments and profiles.
+- Notifications for premium picks, settled picks, replies, subscriptions, failed payments and creator decisions, with optional email through Resend.
+- Migration `009_creator_marketplace.sql`, with a rollback script.
+- Settings: `APP_URL`, `RESEND_API_KEY`, `EMAIL_FROM`, `PAYMENTS_ENABLED`, `PAYMENTS_LIVE_APPROVED`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_CONNECT_WEBHOOK_SECRET`.
+
+### Changed
+- Deleting a shared pick whose terms are locked now hides it. Its result still counts in the author's record.
+- **Reset Application Data** also deletes the account when signed in, and is refused while a creator subscription is active.
+
+### Security
+- The terms of a published board pick can't be changed: a database trigger rejects the update.
+
 ## [3.5.1] - 2026-12-08
 
 ### Changed
