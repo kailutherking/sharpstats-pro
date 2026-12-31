@@ -11,6 +11,7 @@ import { ago } from "./socialUi";
 const TYPE_DOT: Record<string, string> = {
   prop_hit: "bg-accent", bet_result: "bg-accent", injury: "bg-danger", line_move: "bg-info", odds_change: "bg-info", positive_ev: "bg-positive", arbitrage: "bg-positive",
   follower: "bg-special", following_pick: "bg-special", reaction: "bg-caution", comment: "bg-caution", streak: "bg-warning", achievement: "bg-warning", news: "bg-muted",
+  premium_pick: "bg-accent", pick_settled: "bg-accent", comment_reply: "bg-caution", subscription: "bg-positive", payment_failed: "bg-danger", creator_status: "bg-special",
 };
 
 export function NotificationCenter({ onNavigate }: { onNavigate: (link: NotificationLink) => void }) {

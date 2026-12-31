@@ -7,6 +7,7 @@ import { PageHeading } from "../components/WorkspacePage";
 import { api } from "../lib/api";
 import { useSetUpdatesPaused, useUpdatesPaused } from "../lib/autoRefresh";
 import type { User } from "../lib/types";
+import { useAccount } from "../lib/useAccount";
 
 function DisplayName({ username }: { username?: string }) {
   const queryClient = useQueryClient();
@@ -32,7 +33,7 @@ function DisplayName({ username }: { username?: string }) {
 
   return <div className="rounded-2xl border border-line bg-panel p-5">
     <h3 className="text-sm font-semibold">Display name</h3>
-    <p className="mt-1 text-xs text-muted">Shown on your bets and picks. There&apos;s no account or password.</p>
+    <p className="mt-1 text-xs text-muted">Shown on your bets and picks.</p>
     <label className="mt-5 block text-xs text-muted">Name
       <input value={name} onChange={(event) => setDraftName(event.target.value)} disabled={saving} autoComplete="name" maxLength={40}
         aria-describedby="display-name-hint" className="mt-2 w-full rounded-lg border border-line bg-surface-sunken px-3 py-2.5 text-sm text-foreground outline-hidden focus:border-focus" />
@@ -85,6 +86,7 @@ function FavoriteSportsbooks() {
 export function SettingsPage({ user, onResetBankroll, onResetAll }: { user: User | null; onResetBankroll: () => void; onResetAll: () => void }) {
   const paused = useUpdatesPaused();
   const setPaused = useSetUpdatesPaused();
+  const signedIn = useAccount().data?.signedIn ?? false;
 
   return <section><PageHeading eyebrow="PREFERENCES" title="Settings" subtitle="Your display name, favorite sportsbooks, community profile and data." />
     <div className="grid gap-4 lg:grid-cols-2">
@@ -96,10 +98,10 @@ export function SettingsPage({ user, onResetBankroll, onResetAll }: { user: User
       <label className="flex min-h-9 items-center gap-2 text-sm"><input type="checkbox" checked={!paused} onChange={(event) => setPaused(!event.target.checked)} aria-describedby="auto-update-hint" />Update automatically</label>
     </div>
     <div id="preferences" tabIndex={-1} className="scroll-mt-4"><SocialSettings /></div>
-    <div className="mt-4 rounded-2xl border border-line bg-panel p-5"><h3 className="text-sm font-semibold">Your data</h3><p className="mt-1 max-w-2xl text-xs leading-relaxed text-muted">SharpStats has no accounts. This browser keeps a private ID that links it to your anonymous profile: Research Bankroll, bets, research log, favorites and preferences. Clearing site data or using another browser starts a new profile.</p>
+    <div className="mt-4 rounded-2xl border border-line bg-panel p-5"><h3 className="text-sm font-semibold">Your data</h3><p className="mt-1 max-w-2xl text-xs leading-relaxed text-muted">{signedIn ? "You’re signed in, so your Research Bankroll, bets, research log, favorites and preferences follow your account to any device." : "This browser keeps a private ID that links it to your anonymous profile: Research Bankroll, bets, research log, favorites and preferences. Clearing site data or using another browser starts a new profile. Create an account to keep it."}</p>
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         <div className="rounded-xl border border-line bg-surface-inset p-4"><p className="text-xs font-semibold text-foreground">Reset Bankroll</p><p className="mt-1 text-[11px] leading-relaxed text-muted">Back to $500. Deletes your bets (open ones too), bankroll history and research credits. Research level, streak, badges, favorites and preferences stay. Shared picks stay published and lose their link to the original bets.</p><button type="button" onClick={onResetBankroll} className="mt-3 flex items-center gap-2 rounded-lg border border-line px-3 py-2 text-xs hover:border-accent-border"><RotateCcw size={13} />Reset Bankroll</button></div>
-        <div className="rounded-xl border border-danger-border bg-danger-subtle p-4"><p className="text-xs font-semibold text-foreground">Reset Application Data</p><p className="mt-1 text-[11px] leading-relaxed text-muted">Deletes everything for this browser, including your community profile and picks, and starts a new $500 profile.</p><button type="button" onClick={onResetAll} className="mt-3 flex items-center gap-2 rounded-lg border border-danger-border px-3 py-2 text-xs text-danger hover:bg-danger-subtle"><Trash2 size={13} />Reset Application Data</button></div>
+        <div className="rounded-xl border border-danger-border bg-danger-subtle p-4"><p className="text-xs font-semibold text-foreground">Reset Application Data</p><p className="mt-1 text-[11px] leading-relaxed text-muted">Deletes your whole profile{signedIn ? " and account" : ""}, including your community profile and picks, and starts a new $500 profile. End any creator subscriptions first.</p><button type="button" onClick={onResetAll} className="mt-3 flex items-center gap-2 rounded-lg border border-danger-border px-3 py-2 text-xs text-danger hover:bg-danger-subtle"><Trash2 size={13} />Reset Application Data</button></div>
       </div>
     </div>
   </section>;

@@ -1,4 +1,5 @@
 import { deviceId } from "./device";
+import { restartAs, sessionToken } from "./session";
 import { resolveApiUrl } from "./apiUrl";
 import type { GamesOfDayResponse } from "./gotdTypes";
 import type { RewardsSummary } from "./rewardTypes";
@@ -18,6 +19,7 @@ import type {
 } from "./oddsTypes";
 import type { LiveGameDetail, LiveGamesResponse, LivePlayer } from "./liveTypes";
 import type { BankrollHistory, BankrollOverview, ConferenceStanding, GradeResult, NcaaFutures, NcaaRankings, NcaaStats, SimAnalytics, SlipQuote, SlipRequest, Wager } from "./simTypes";
+import type { AccountStatus, AdminCreator, AdminPayments, AdminPick, AdminReport, AdminRevenue, AdminUser, AuditEntry, DiscoverPage, DiscoverQuery, MySubscriptions, PicksPage, PicksQuery, PlanView, PlatformSettings, PreferredMarket, PublishPick, ReportInput, Revision, SocialLink, Studio, StudioEarnings, StudioSubscribers } from "./marketTypes";
 import type { InjuryImpactList, InjuryQuery, InjuryReport, PlayerInjuryProfile, TeamInjuries } from "./injuryTypes";
 import type { Achievements, AppNotification, BookRow, ChatMessage, CommentView, FeedFilter, FeedItem, GameChat, LeaderboardData, LeaderMetric, LeaderPeriod, LiveBet, LiveReaction, MyProfile, NotificationType, PostView, ProfileSummary, PublicProfile, Reaction, Visibility } from "./socialTypes";
 
@@ -38,10 +40,11 @@ async function fetchApi(path: string, options: RequestInit): Promise<Response> {
   }
 }
 
-/** Every request identifies this browser's anonymous profile; there is no login or token. */
+/** Requests identify the signed-in account, or this browser's anonymous profile when there isn't one. */
 function profileHeaders(init?: HeadersInit): Headers {
   const headers = new Headers(init);
-  headers.set("X-SharpStats-Device", deviceId());
+  const token = sessionToken();
+  if (token) { headers.set("Authorization", `Bearer ${token}`); } else { headers.set("X-SharpStats-Device", deviceId()); }
   return headers;
 }
 
@@ -50,6 +53,8 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   // oxlint-disable-next-line @nkzw/no-instanceof -- Detect the browser FormData class before setting a JSON header.
   if (!(init.body instanceof FormData)) { headers.set("Content-Type", "application/json"); }
   const response = await fetchApi(path, { ...init, headers });
+  // An ended session can't load anything, so go back to signed out and offer the sign-in form.
+  if (response.status === 401 && headers.has("Authorization") && sessionToken()) { restartAs(null, "/account?ended=1"); }
   if (!response.ok) {
     if (response.status === 429) { throw new Error("Too many requests. Wait a moment and try again."); }
     const body: unknown = await response.json().catch(() => null);
@@ -157,7 +162,7 @@ export const api = {
   injuryPlayer: (league: League, id: string) => request<PlayerInjuryProfile>(`/injuries/player/${encodeURIComponent(id)}${query({ league })}`),
   injuryTeam: (league: League, id: string) => request<TeamInjuries>(`/injuries/team/${encodeURIComponent(id)}${query({ league })}`),
   socialMe: () => request<MyProfile>("/social/me"),
-  updateSocialMe: (changes: Partial<{ handle: string; bio: string; avatarUrl: string | null; favoriteSports: Array<League>; isPublic: boolean; onboardingDismissed: boolean }>) => request<MyProfile>("/social/me", { method: "PUT", body: JSON.stringify(changes) }),
+  updateSocialMe: (changes: Partial<{ handle: string; bio: string; avatarUrl: string | null; favoriteSports: Array<League>; preferredMarkets: Array<PreferredMarket>; isPublic: boolean; onboardingDismissed: boolean }>) => request<MyProfile>("/social/me", { method: "PUT", body: JSON.stringify(changes) }),
   achievements: () => request<Achievements>("/social/achievements"),
   publicProfile: (handle: string) => request<PublicProfile>(`/social/profiles/${encodeURIComponent(handle)}`),
   searchProfiles: (q: string) => request<{ profiles: Array<ProfileSummary> }>(`/social/profiles/search${query({ q })}`),
@@ -186,5 +191,58 @@ export const api = {
   reactLive: (league: League, id: string, reaction: LiveReaction, playId?: string | null) => request<{ added: boolean }>(`/live-games/${encodeURIComponent(id)}/reactions`, { method: "POST", body: JSON.stringify({ league, reaction, playId: playId ?? null }) }),
   deleteChat: (messageId: number) => request<void>(`/live-games/chat/${messageId}`, { method: "DELETE" }),
   myLiveBets: (league: League, id: string) => request<{ bets: Array<LiveBet> }>(`/live-games/${encodeURIComponent(id)}/my-bets${query({ league })}`),
+  // Optional account.
+  account: () => request<AccountStatus>("/account"),
+  register: (email: string, password: string) => request<{ token: string; verificationSent: boolean }>("/account/register", { method: "POST", body: JSON.stringify({ email, password, over21: true }) }),
+  login: (email: string, password: string) => request<{ token: string }>("/account/login", { method: "POST", body: JSON.stringify({ email, password }) }),
+  logout: () => request<void>("/account/logout", { method: "POST" }),
+  forgotPassword: (email: string) => request<{ sent: boolean }>("/account/forgot", { method: "POST", body: JSON.stringify({ email }) }),
+  resetPassword: (token: string, password: string) => request<{ token: string }>("/account/reset", { method: "POST", body: JSON.stringify({ token, password }) }),
+  changePassword: (current: string, next: string) => request<{ token: string }>("/account/password", { method: "POST", body: JSON.stringify({ current, next }) }),
+  verifyEmail: (token: string) => request<{ verified: boolean }>("/account/verify-email", { method: "POST", body: JSON.stringify({ token }) }),
+  resendVerification: () => request<{ sent: boolean }>("/account/resend-verification", { method: "POST" }),
+  // Published picks. Premium contents are only in the response when this viewer has access.
+  publishedPicks: (params: PicksQuery) => request<PicksPage>(`/picks${query({ ...params })}`),
+  publishPick: (pick: PublishPick) => request<{ post: PostView }>("/picks", { method: "POST", body: JSON.stringify(pick) }),
+  savePick: (id: number, saved: boolean) => request<{ post: PostView }>(`/picks/${id}/save`, { method: "PUT", body: JSON.stringify({ saved }) }),
+  pickRevisions: (id: number) => request<{ revisions: Array<Revision> }>(`/picks/${id}/revisions`),
+  revisePick: (id: number, analysis: string, reason: string) => request<{ post: PostView }>(`/picks/${id}/revisions`, { method: "POST", body: JSON.stringify({ analysis, reason }) }),
+  gradeOwnPick: (id: number, result: "win" | "loss" | "push" | "void") => request<{ post: PostView }>(`/picks/${id}/result`, { method: "POST", body: JSON.stringify({ result }) }),
+  // Creators and subscriptions.
+  discoverCreators: (params: DiscoverQuery) => request<DiscoverPage>(`/creators${query({ ...params })}`),
+  socialLinks: () => request<{ links: Array<SocialLink> }>("/social/links"),
+  saveSocialLinks: (links: Array<SocialLink>) => request<{ links: Array<SocialLink> }>("/social/links", { method: "PUT", body: JSON.stringify({ links }) }),
+  report: (input: ReportInput) => request<{ received: boolean }>("/social/reports", { method: "POST", body: JSON.stringify(input) }),
+  emailPreferences: () => request<{ preferences: Partial<Record<NotificationType, boolean>> }>("/notifications/email-preferences"),
+  setEmailPreferences: (changes: Partial<Record<NotificationType, boolean>>) => request<{ preferences: Partial<Record<NotificationType, boolean>> }>("/notifications/email-preferences", { method: "PUT", body: JSON.stringify(changes) }),
+  studio: () => request<Studio>("/creator-studio"),
+  applyAsCreator: (input: { headline: string; application: string; disclosure: string }) => request<Studio>("/creator-studio/apply", { method: "POST", body: JSON.stringify({ ...input, acceptTerms: true }) }),
+  updateCreator: (input: { headline: string; disclosure: string }) => request<Studio>("/creator-studio/profile", { method: "PUT", body: JSON.stringify(input) }),
+  setPlan: (plan: { name: string; description: string; priceCents: number; trialDays: number } | null) => request<{ plan: PlanView | null }>("/creator-studio/plan", { method: "PUT", body: JSON.stringify({ plan }) }),
+  studioSubscribers: (offset = 0) => request<StudioSubscribers>(`/creator-studio/subscribers${query({ offset })}`),
+  studioEarnings: (offset = 0) => request<StudioEarnings>(`/creator-studio/earnings${query({ offset })}`),
+  grantAccess: (handle: string, days: number) => request<StudioSubscribers>("/creator-studio/grants", { method: "POST", body: JSON.stringify({ handle, days }) }),
+  revokeAccess: (handle: string) => request<void>(`/creator-studio/grants/${encodeURIComponent(handle)}`, { method: "DELETE" }),
+  payoutAccount: () => request<{ url: string }>("/creator-studio/payout-account", { method: "POST" }),
+  subscriptions: () => request<MySubscriptions>("/subscriptions"),
+  /** Returns Stripe's hosted checkout page. The price comes from the plan on the server. */
+  startCheckout: (planId: number) => request<{ url: string }>("/subscriptions/checkout", { method: "POST", body: JSON.stringify({ planId, acceptRecurring: true }) }),
+  billingPortal: () => request<{ url: string }>("/subscriptions/portal", { method: "POST" }),
+  setCancellation: (id: number, cancel: boolean) => request<MySubscriptions>(`/subscriptions/${id}/cancellation`, { method: "PUT", body: JSON.stringify({ cancel }) }),
+  // Administration (the API answers 404 to everyone else).
+  adminRevenue: () => request<AdminRevenue>("/admin/revenue"),
+  adminUsers: (q: string, offset = 0) => request<{ users: Array<AdminUser> }>(`/admin/users${query({ q, offset })}`),
+  adminRestrict: (id: number, reason: string | null) => request<void>(`/admin/users/${id}/restriction`, { method: "PUT", body: JSON.stringify({ reason }) }),
+  adminCreators: (status?: string) => request<{ creators: Array<AdminCreator> }>(`/admin/creators${query({ status })}`),
+  adminReviewCreator: (id: number, status: "approved" | "rejected" | "suspended", note: string) => request<void>(`/admin/creators/${id}/status`, { method: "PUT", body: JSON.stringify({ status, note }) }),
+  adminReports: (status: string) => request<{ reports: Array<AdminReport>; suspicious: Array<{ userId: number; handle: string; signal: string; count: number }> }>(`/admin/reports${query({ status })}`),
+  adminResolveReport: (id: number, action: "dismiss" | "remove_content" | "none", note: string) => request<void>(`/admin/reports/${id}/resolve`, { method: "POST", body: JSON.stringify({ action, note }) }),
+  adminPicks: (offset = 0) => request<{ picks: Array<AdminPick> }>(`/admin/picks${query({ offset })}`),
+  adminCorrectResult: (id: number, result: "win" | "loss" | "push" | "void", reason: string) => request<void>(`/admin/picks/${id}/result`, { method: "POST", body: JSON.stringify({ result, reason }) }),
+  adminPayments: (offset = 0) => request<AdminPayments>(`/admin/payments${query({ offset })}`),
+  adminRefund: (id: number, input: { amountCents: number | null; endAccess: boolean; reason: string }) => request<void>(`/admin/payments/${id}/refund`, { method: "POST", body: JSON.stringify(input) }),
+  adminSettings: () => request<{ settings: PlatformSettings }>("/admin/settings"),
+  adminSaveSettings: (settings: PlatformSettings) => request<{ settings: PlatformSettings }>("/admin/settings", { method: "PUT", body: JSON.stringify(settings) }),
+  adminAudit: (offset = 0) => request<{ entries: Array<AuditEntry> }>(`/admin/audit${query({ offset })}`),
   injuryImpact: (league: League, min?: number, limit?: number) => request<InjuryImpactList>(`/injuries/impact${query({ league, min, limit })}`),
 };

@@ -1,13 +1,20 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Flame, UserCheck, UserPlus } from "lucide-react";
+import { ArrowLeft, Crown, Flag, Flame, Share2, UserCheck, UserPlus } from "lucide-react";
 import { Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { api } from "../../lib/api";
 import type { PostView } from "../../lib/socialTypes";
 import { Avatar, EmptyState, LoadingBlock, Panel, StatTile } from "../stats/StatsUi";
 import { QueryError } from "../QueryError";
 import { useNavStore } from "../../lib/navStore";
+import { cents, day } from "../../lib/marketFormat";
+import { quietButton, primaryButton } from "../market/marketUi";
+import { ReportDialog } from "../market/ReportDialog";
+import { SubscribeDialog } from "../market/SubscribeDialog";
+import { VerifiedRecord } from "../market/VerifiedRecord";
 import { PickCard } from "./PickCard";
+import { PlatformIcon } from "./PlatformIcon";
+import { PLATFORM_LABELS } from "./SocialLinksEditor";
 import { BadgeIcon, LevelPill, ratio, units, XpBar } from "./socialUi";
 
 /** Public profile: record from shared picks, followers, badges, favorites, tail/fade results and recent picks. */
@@ -16,7 +23,12 @@ export function ProfileView({ handle, onBack, onProfile, onTail }: { handle: str
   const go = useNavStore((state) => state.go);
   const [busy, setBusy] = useState(false);
   const [followError, setFollowError] = useState("");
-  const query = useQuery({ queryKey: ["profile", handle], queryFn: () => api.publicProfile(handle) });
+  const [dialog, setDialog] = useState<"report" | "subscribe" | null>(null);
+  const [shared, setShared] = useState("");
+  const [justSubscribed] = useState(() => new URLSearchParams(window.location.search).has("subscribed"));
+  const query = useQuery({ queryKey: ["profile", handle], queryFn: () => api.publicProfile(handle),
+    // Stripe can send the buyer back a moment before it tells the API about the payment.
+    refetchInterval: (state) => (justSubscribed && state.state.data?.creator?.hasAccess === false && state.state.dataUpdateCount < 15 ? 2000 : false) });
   const profile = query.data;
   const back = onBack && <button type="button" onClick={onBack} className="flex items-center gap-1.5 text-xs text-muted hover:text-foreground"><ArrowLeft size={14} className="rtl:-scale-x-100" />Back to my profile</button>;
   async function toggleFollow() {
@@ -34,9 +46,17 @@ export function ProfileView({ handle, onBack, onProfile, onTail }: { handle: str
       setBusy(false);
     }
   }
+  async function share() {
+    const url = `${window.location.origin}/u/${handle}`;
+    try {
+      if (navigator.share) { await navigator.share({ title: `${profile?.name} on SharpStats Pro`, url }); }
+      else { await navigator.clipboard.writeText(url); setShared("Profile link copied."); }
+    } catch (error) { if (!(error instanceof DOMException && error.name === "AbortError")) { setShared(`Copy this link: ${url}`); } }
+  }
   if (query.isLoading) { return <LoadingBlock label="Loading profile…" />; }
   if (!profile) { return <div className="space-y-4">{back}<QueryError message="Couldn’t open this profile. It may be private or unavailable." onRetry={() => void query.refetch()} /></div>; }
   const r = profile.record;
+  const { creator, published } = profile;
   return (
     <div className="space-y-4">
       {back}
@@ -50,15 +70,25 @@ export function ProfileView({ handle, onBack, onProfile, onTail }: { handle: str
               <p className="mt-1.5 text-[11px] text-muted"><span className="font-semibold text-foreground">{profile.followers}</span> followers · <span className="font-semibold text-foreground">{profile.following}</span> following · joined {new Date(profile.joinedAt).toLocaleDateString(undefined, { month: "short", year: "numeric" })}</p>
             </div>
           </div>
+          <div className="flex flex-wrap gap-2">
           {!profile.isMe && (
             <button type="button" onClick={() => void toggleFollow()} aria-busy={busy} disabled={busy} className={`flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold disabled:opacity-60 ${profile.isFollowing ? "border border-line text-foreground" : "bg-accent-solid text-on-accent"}`}>
               {profile.isFollowing ? <><UserCheck size={14} />{busy ? "Unfollowing…" : "Unfollow"}</> : <><UserPlus size={14} />{busy ? "Following…" : "Follow"}</>}
             </button>
           )}
+          {creator?.plan && !profile.isMe && !creator.hasAccess && <button type="button" onClick={() => setDialog("subscribe")} className={primaryButton}><Crown size={14} />Subscribe {cents(creator.plan.priceCents, creator.plan.currency)}/mo</button>}
+          <button type="button" onClick={() => void share()} className={quietButton}><Share2 size={14} />Share</button>
+          {!profile.isMe && <button type="button" onClick={() => setDialog("report")} aria-label="Report profile" title="Report profile" className={quietButton}><Flag size={14} /></button>}
+          </div>
         </div>
+        <div role="status">{shared && <p className="mt-3 text-xs text-secondary">{shared}</p>}{justSubscribed && creator && !profile.isMe && <p className="mt-3 rounded-lg border border-accent-border bg-accent-subtle px-3 py-2 text-xs">{creator.hasAccess ? "You’re subscribed. Premium picks are open." : "Waiting for Stripe to confirm your payment…"}</p>}</div>
         {followError && <p role="alert" className="mt-3 text-xs text-danger">{followError}</p>}
+        {creator && <div className="mt-4 rounded-xl border border-accent-border bg-accent-subtle p-3"><p className="flex items-center gap-1.5 text-[10px] font-bold tracking-wider text-accent"><Crown size={12} />PREMIUM CREATOR{creator.hasAccess && !profile.isMe && ` · YOU HAVE ACCESS${creator.accessUntil ? ` UNTIL ${day(creator.accessUntil).toUpperCase()}` : ""}`}</p><p className="mt-1 text-xs font-semibold wrap-anywhere">{creator.headline}</p>{creator.disclosure && <p className="mt-1 text-[11px] text-muted wrap-anywhere">Disclosure: {creator.disclosure}</p>}</div>}
         {profile.bio && <p className="mt-3 text-[13px] leading-relaxed wrap-anywhere text-secondary" dir="auto">{profile.bio}</p>}
         {profile.favoriteSports.length > 0 && <div className="mt-3 flex flex-wrap gap-1.5">{profile.favoriteSports.map((sport) => <span key={sport} className="rounded-md bg-surface-muted px-2 py-0.5 text-[10px] font-bold text-secondary">{sport.toUpperCase()}</span>)}</div>}
+        {profile.preferredMarkets.length > 0 && <p className="mt-3 text-[11px] text-muted">Prefers {profile.preferredMarkets.map((market) => market.replace("_", " ")).join(", ")}</p>}
+        {profile.socialLinks.length > 0 && <div className="mt-3"><div className="flex flex-wrap gap-1.5">{profile.socialLinks.map((link) => link.url ? <a key={link.platform} href={link.url} target="_blank" rel="noopener noreferrer nofollow ugc" aria-label={`${PLATFORM_LABELS[link.platform]} (opens in a new tab)`} title={PLATFORM_LABELS[link.platform]} className="grid size-9 place-items-center rounded-lg border border-line text-secondary hover:text-accent"><PlatformIcon platform={link.platform} size={15} /></a>
+          : <span key={link.platform} className="flex min-h-9 items-center gap-1.5 rounded-lg border border-line px-2.5 text-[11px] text-secondary"><PlatformIcon platform={link.platform} />{link.username}</span>)}</div><p className="mt-1.5 text-[10px] text-muted">Links added by the user. Ownership isn&apos;t verified.</p></div>}
         {profile.isMe && <div className="mt-4"><XpBar current={profile.xp.current} next={profile.xp.next} level={profile.level} /></div>}
       </div>
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
@@ -67,6 +97,7 @@ export function ProfileView({ handle, onBack, onProfile, onTail }: { handle: str
         <StatTile label="ROI" value={ratio(r.roi)} />
         <StatTile label="Win %" value={ratio(r.winRate)} sub={`${r.settled} settled picks`} />
       </div>
+      <Panel title="Verified record" subtitle={`${published.total} published pick${published.total === 1 ? "" : "s"}: ${published.free} free, ${published.premium} premium`}><VerifiedRecord performance={profile.verified} /></Panel>
       <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
         <Panel title="Performance" subtitle="Cumulative units from shared picks">
           {profile.performance.length > 1 ? (
@@ -106,6 +137,8 @@ export function ProfileView({ handle, onBack, onProfile, onTail }: { handle: str
         <p className="text-sm font-semibold">Recent picks</p>
         {profile.recentPicks.length ? profile.recentPicks.map((post) => <PickCard key={post.id} post={post} onProfile={onProfile} onTail={onTail} onChanged={() => void queryClient.invalidateQueries({ queryKey: ["profile", handle] })} />) : <div className="rounded-2xl border border-line bg-panel"><EmptyState>No shared picks yet.{profile.isMe && <> Share a pending bet from <button type="button" onClick={() => go("Make A Bet")} className="font-semibold text-accent underline">Make A Bet</button>.</>}</EmptyState></div>}
       </div>
+      {dialog === "report" && <ReportDialog target={{ targetType: "profile", targetId: profile.userId }} subject={`@${profile.handle}`} onClose={() => setDialog(null)} />}
+      {dialog === "subscribe" && <SubscribeDialog handle={profile.handle} name={profile.name} onClose={() => setDialog(null)} />}
     </div>
   );
 }
