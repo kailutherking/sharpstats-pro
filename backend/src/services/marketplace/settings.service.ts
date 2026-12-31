@@ -31,7 +31,10 @@ export async function getSettings(): Promise<PlatformSettings> {
 export async function saveSettings(changes: unknown): Promise<PlatformSettings> {
   const input = z.record(z.string(), z.unknown()).parse(changes);
   const next = settingsSchema.safeParse({ ...await getSettings(), ...input });
-  if (!next.success) { throw new AppError(next.error.issues[0]?.message ?? "Check the settings and try again."); }
+  if (!next.success) {
+    const issue = next.error.issues[0];
+    throw new AppError(issue ? [issue.path.join("."), issue.message].filter(Boolean).join(": ") : "Check the settings and try again.");
+  }
   await pool.query("INSERT INTO platform_settings(id, settings) VALUES(1, $1) ON CONFLICT (id) DO UPDATE SET settings=EXCLUDED.settings, updated_at=NOW()", [JSON.stringify(next.data)]);
   return next.data;
 }
