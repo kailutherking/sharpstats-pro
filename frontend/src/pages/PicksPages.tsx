@@ -48,7 +48,7 @@ export function FreePicksPage({ onProfile, onTail }: PageProps) {
   const [publishing, setPublishing] = useState(false);
   const canSell = useCanSell();
   return <section>
-    <PageHeading eyebrow="CREATORS" title="Free Picks" subtitle="Open to everyone, graded from final scores." action={<button type="button" onClick={() => setPublishing(true)} className={primaryButton}><Plus size={14} />Publish a pick</button>} />
+    <PageHeading eyebrow="CREATORS" title="Free Picks" subtitle="Open to everyone. Picks from the odds board are graded from final scores." action={<button type="button" onClick={() => setPublishing(true)} className={primaryButton}><Plus size={14} />Publish a pick</button>} />
     <div className="mb-4"><Segmented label="Whose picks" value={scope} onChange={setScope} options={[{ value: "all", label: "Everyone" }, { value: "following", label: "Following" }, { value: "saved", label: "Saved" }, { value: "mine", label: "My picks" }]} /></div>
     <PickList key={scope} base={{ access: "free", scope }} onProfile={onProfile} onTail={onTail}
       empty={scope === "saved" ? "Save a pick to find it here." : scope === "following" ? "No free picks from people you follow." : <>No free picks yet. <button type="button" onClick={() => setPublishing(true)} className={linkButton}>Publish the first one</button></>} />
