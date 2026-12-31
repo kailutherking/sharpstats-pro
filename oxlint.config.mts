@@ -46,6 +46,7 @@ export default defineConfig({
         "backend/src/services/injury.test.ts",
         "backend/src/services/liveGame.service.ts",
         "backend/src/services/liveGame.test.ts",
+        "backend/src/services/marketplace/marketplace.test.ts",
         "backend/src/services/oddsAggregator.service.ts",
         "backend/src/services/oddsCatalog.ts",
         "backend/src/services/propResearch.service.ts",
@@ -268,6 +269,7 @@ export default defineConfig({
         "backend/src/services/lineMovement.service.ts",
         "backend/src/services/liveGame.service.ts",
         "backend/src/services/odds.service.ts",
+        "backend/src/services/marketplace/*.service.ts",
         "backend/src/services/oddsAlerts.service.ts",
         "backend/src/services/social/alertFanout.service.ts",
         "backend/src/services/social/feed.service.ts",
@@ -299,6 +301,7 @@ export default defineConfig({
     {
       // Keep existing startup, provider fallback, and request-error diagnostics.
       files: [
+        "backend/src/db/admin.cli.ts",
         "backend/src/db/migrate.cli.ts",
       ],
       rules: { "no-console": ["error", { allow: ["error", "info"] }] },
