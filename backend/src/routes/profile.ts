@@ -3,6 +3,7 @@ import { asyncHandler } from "../middleware/asyncHandler";
 import { z } from "zod";
 import { pool } from "../db/pool";
 import { profileUser, forgetDevice, requireProfile } from "../middleware/profile";
+import { assertDeletable } from "../services/marketplace/account.service";
 import type { ProfileRequest } from "../types";
 
 const router = Router();
@@ -25,6 +26,7 @@ router.put("/", asyncHandler(async (req: ProfileRequest, res) => {
  */
 router.delete("/", asyncHandler(async (req: ProfileRequest, res) => {
   const { id, deviceHash } = profileUser(req);
+  await assertDeletable(id);
   await pool.query("DELETE FROM users WHERE id=$1", [id]);
   forgetDevice(deviceHash);
   res.status(204).end();
