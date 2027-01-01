@@ -2,6 +2,22 @@
 
 One entry per completed task, newest first. Commit hashes refer to the feature branch commit; see `git log` for merges.
 
+## 2027-01-01 — Free marketplace launch gates (3.6.0, unreleased)
+
+- **Feature:** Premium Picks as Coming Soon, sign-up gated on password recovery
+- **Description:** A production audit found no email settings on Railway and no database backups, so a deploy would have opened sign-up with no way to reset a password. Sign-up now stays closed until email is configured. `PREMIUM_PICKS_ENABLED` is checked in the services, so premium publishing, applications, plans, grants, payout accounts and checkout are refused whatever the payment settings say. Added the notify list, a password-change email, community rules, operator policy links and frontend security headers.
+- **Files changed:** New: `backend/src/services/marketplace/launch.ts`, migration and rollback `010_premium_interest`, `frontend/src/components/market/PremiumComingSoon.tsx`. Modified: account, picks, creators and payments services, `creators.routes.ts`, `server.ts`, `App.tsx`, Picks, Studio and Account pages, `vercel.json`, docs and `.env.example`.
+- **Commit hash:** see the `feat(launch)` commit on `feature/creator-marketplace`
+- **Version:** 3.6.0 (unreleased, so no separate bump)
+
+## 2026-12-31 — Creator marketplace (3.6.0)
+
+- **Feature:** Optional accounts, free and premium picks, creator subscriptions, Creator Studio, administration
+- **Description:** Extended the existing Community, pick and notification services instead of adding parallel ones. The paywall is one SQL rule applied where posts are read, so every route that returns a pick shares it. Paid access is written only from signed Stripe events. Payments stay off by default because Stripe's position on paid picks is unresolved. Verified with database-backed tests using a stand-in Stripe client and signed webhooks, a migration rollback that restored an identical schema, and a browser run covering sign-up, publishing, locked picks, share cards, studio and admin. No request was made to the real Stripe API.
+- **Files changed:** New: `backend/src/db/migrations/009_creator_marketplace.sql`, `backend/src/db/rollback/`, `backend/src/db/admin.cli.ts`, `backend/src/services/marketplace/`, `backend/src/routes/{account,picks,creators,payments,admin}.routes.ts`, `frontend/src/components/market/`, five page files and supporting libraries in `frontend/src`, `docs/{CREATOR_MARKETPLACE,PAYMENTS_AND_COMPLIANCE}.md`. Modified: the social services, profile middleware, `App.tsx`, Community and Settings pages, reference docs, `.env.example` and package files.
+- **Commit hash:** see the commits on `feature/creator-marketplace`
+- **Version:** 3.6.0
+
 ## 2026-12-08 — Merge lucide-react 1.87 (3.5.1)
 
 - **Feature:** Dependency update from Dependabot (#37)

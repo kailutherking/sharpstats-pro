@@ -3,7 +3,7 @@ import { asyncHandler } from "../middleware/asyncHandler";
 import { z } from "zod";
 import { profileUser, requireProfile } from "../middleware/profile";
 import type { ProfileRequest } from "../types";
-import { getPreferences, listNotifications, markRead, NOTIFICATION_TYPES, setPreferences } from "../services/social/notification.service";
+import { EMAIL_TYPES, emailPreferences, getPreferences, listNotifications, markRead, NOTIFICATION_TYPES, setEmailPreferences, setPreferences } from "../services/social/notification.service";
 
 const router = Router();
 router.use(asyncHandler(requireProfile));
@@ -23,8 +23,17 @@ router.get("/preferences", asyncHandler(async (req: ProfileRequest, res) => {
 }));
 
 router.put("/preferences", asyncHandler(async (req: ProfileRequest, res) => {
-  const changes = z.record(z.enum(NOTIFICATION_TYPES), z.boolean()).parse(req.body);
+  const changes = z.partialRecord(z.enum(NOTIFICATION_TYPES), z.boolean()).parse(req.body);
   res.json({ preferences: await setPreferences(profileUser(req).id, changes) });
+}));
+
+router.get("/email-preferences", asyncHandler(async (req: ProfileRequest, res) => {
+  res.json({ preferences: await emailPreferences(profileUser(req).id) });
+}));
+
+router.put("/email-preferences", asyncHandler(async (req: ProfileRequest, res) => {
+  const changes = z.partialRecord(z.enum(EMAIL_TYPES), z.boolean()).parse(req.body);
+  res.json({ preferences: await setEmailPreferences(profileUser(req).id, changes) });
 }));
 
 export default router;

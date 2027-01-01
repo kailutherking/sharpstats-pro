@@ -110,6 +110,10 @@ Betting and community badges (First Pick, Hot Streak, ROI King, Sharp Bettor…)
 - **Never trivialize money:** "no real money" wherever money moves (slip, footer, Help center); results only from final scores.
 - **Quiet celebration:** toasts say what happened ("Research logged", "Objective complete", "Streak milestone") and what it earned.
 
+### Simulated money and creator earnings
+
+Research credits and the bankroll are virtual. Creator earnings are real payments held by Stripe and stored in separate tables. No code path converts one to the other, and subscribing or selling earns no credits.
+
 ## 10. Code map
 
 - `backend/src/services/rewards.service.ts`: credit rules, objectives, session bonus, streak milestones, research summary (objectives, session, streak, progression).

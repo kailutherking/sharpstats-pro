@@ -17,6 +17,11 @@ import notificationRoutes from "./routes/notifications.routes";
 import realtimeRoutes from "./routes/realtime.routes";
 import ncaaRoutes from "./routes/ncaa.routes";
 import { betSlipRouter, openBetsRouter, simRouter } from "./routes/simBetting.routes";
+import accountRoutes from "./routes/account.routes";
+import adminRoutes from "./routes/admin.routes";
+import { creatorsRouter, studioRouter, subscriptionsRouter } from "./routes/creators.routes";
+import paymentsRoutes from "./routes/payments.routes";
+import picksRoutes from "./routes/picks.routes";
 import { errorHandler, notFound } from "./middleware/errors";
 import { corsMiddleware } from "./middleware/cors";
 
@@ -43,8 +48,10 @@ app.disable("x-powered-by");
 app.use(helmet());
 // Production (CLIENT_ORIGIN), localhost and this project's Vercel deployment URLs; see middleware/cors.ts.
 app.use(corsMiddleware);
+// Stripe webhooks need the raw body, so this router comes before the JSON parser.
+app.use("/api/payments", paymentsRoutes);
 app.use(express.json({ limit: "1mb" }));
-// No accounts: the API is public, so every client IP gets a request budget (route limits still apply).
+// The API is public (accounts are optional), so every client IP gets a request budget (route limits still apply).
 app.use("/api", rateLimit({ windowMs: 60 * 1000, limit: () => Number(process.env.API_RATE_LIMIT) || 1200, standardHeaders: true, legacyHeaders: false, message: { error: "Too many requests. Slow down and try again in a minute." } }));
 // /health is for platform health checks (Railway); /api/health stays for existing clients.
 app.get(["/health", "/api/health"], (_req, res) => res.json({ status: "ok", service: "sharpstats-backend" }));
@@ -66,5 +73,11 @@ app.use("/api/injuries", injuryRoutes);
 app.use("/api/social", socialRoutes);
 app.use("/api/notifications", notificationRoutes);
 app.use("/api/realtime", realtimeRoutes);
+app.use("/api/account", accountRoutes);
+app.use("/api/picks", picksRoutes);
+app.use("/api/creators", creatorsRouter);
+app.use("/api/creator-studio", studioRouter);
+app.use("/api/subscriptions", subscriptionsRouter);
+app.use("/api/admin", adminRoutes);
 app.use(notFound);
 app.use(errorHandler);

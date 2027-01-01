@@ -4,7 +4,7 @@ import type { NextFunction, Response } from "express";
 import rateLimit from "express-rate-limit";
 import { z, ZodError } from "zod";
 import { pool } from "../db/pool";
-import { profileUser, requireProfile } from "../middleware/profile";
+import { profileUser, requireProfile, requireUnrestricted } from "../middleware/profile";
 import type { ProfileRequest } from "../types";
 import { LEAGUES } from "../providers/espnStats";
 import { NotFoundError } from "../services/stats.service";
@@ -12,10 +12,14 @@ import { follow, followList, getMe, getProfile, HandleTakenError, searchProfiles
 import { addComment, AlreadySharedError, createPost, deleteComment, deletePost, getPost, listComments, listPosts, react, REACTIONS, sharePick } from "../services/social/pick.service";
 import { getFeed } from "../services/social/feed.service";
 import { leaderboard, sportsbookLeaderboard } from "../services/social/leaderboard.service";
+import { saveSocialLinks, socialLinks, socialLinksSchema } from "../services/marketplace/socialLinks";
+import { reportContent, reportSchema } from "../services/marketplace/admin.service";
 import { achievementsFor } from "../services/social/gamification.service";
 
 const router = Router();
 router.use(asyncHandler(requireProfile));
+// Reading stays open to restricted accounts; anything that changes shared content doesn't.
+router.use((req, res, next) => { if (req.method === "GET") { next(); return; } void requireUnrestricted(req, res, next).catch(next); });
 
 /** Posting, commenting and reacting are rate limited per user to keep spam out. */
 const writeLimit = rateLimit({ windowMs: 60_000, limit: 30, standardHeaders: true, legacyHeaders: false, keyGenerator: (req) => String((req as ProfileRequest).user?.id ?? req.ip), message: { error: "Slow down a little: too many actions in a minute." } });
@@ -45,10 +49,18 @@ router.put("/me", writeLimit, wrap(async (req, res) => {
     bio: z.string().trim().max(280).optional(),
     avatarUrl: z.string().url().max(500).startsWith("https://").nullable().optional(),
     favoriteSports: z.array(z.enum(LEAGUES)).max(LEAGUES.length).optional(),
+    preferredMarkets: z.array(z.enum(["moneyline", "spread", "total", "team_total", "player_prop"])).max(5).optional(),
     isPublic: z.boolean().optional(),
     onboardingDismissed: z.boolean().optional(),
   }).parse(req.body);
   res.json(await updateProfile(profileUser(req).id, body));
+}));
+
+router.get("/links", wrap(async (req, res) => { res.json({ links: await socialLinks(profileUser(req).id, false) }); }));
+router.put("/links", writeLimit, wrap(async (req, res) => { res.json({ links: await saveSocialLinks(profileUser(req).id, socialLinksSchema.parse(req.body).links) }); }));
+router.post("/reports", writeLimit, wrap(async (req, res) => {
+  await reportContent(profileUser(req).id, reportSchema.parse(req.body));
+  res.status(201).json({ received: true });
 }));
 
 router.get("/achievements", wrap(async (req, res) => { res.json(await achievementsFor(profileUser(req).id)); }));

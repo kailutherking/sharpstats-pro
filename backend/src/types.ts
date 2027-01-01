@@ -1,10 +1,13 @@
 import type { Request } from "express";
 
-/** The anonymous local profile behind this request's device ID (see middleware/profile.ts). */
+/** The profile behind this request: a signed-in account, or the anonymous profile for its device ID (see middleware/profile.ts). */
 export interface ProfileUser {
   id: number;
   username: string;
   deviceHash: string;
+  /** True only when the request carried a valid account session. */
+  account: boolean;
+  role: "user" | "admin";
 }
 
 export type ProfileRequest = Request & { user?: ProfileUser };

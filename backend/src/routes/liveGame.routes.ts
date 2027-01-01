@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { asyncHandler } from "../middleware/asyncHandler";
 import rateLimit from "express-rate-limit";
-import { profileUser, requireProfile } from "../middleware/profile";
+import { profileUser, requireProfile, requireUnrestricted } from "../middleware/profile";
 import { liveGame, liveGames, livePlayer } from "../controllers/liveGame.controller";
 import { z, ZodError } from "zod";
 import { LEAGUES } from "../providers/espnStats";
@@ -38,7 +38,7 @@ router.get("/:id/chat", asyncHandler(async (req: ProfileRequest, res, next) => {
     next(error);
   }
 }));
-router.post("/:id/chat", chatLimit, asyncHandler(async (req: ProfileRequest, res, next) => {
+router.post("/:id/chat", chatLimit, asyncHandler(requireUnrestricted), asyncHandler(async (req: ProfileRequest, res, next) => {
   try {
     const body = z.object({ league: leagueSchema, body: z.string().max(280) }).parse(req.body);
     res.status(201).json({ message: await postChat(profileUser(req).id, body.league, eventId.parse(req.params.id), body.body) });

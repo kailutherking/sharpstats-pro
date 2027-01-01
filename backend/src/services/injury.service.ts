@@ -140,7 +140,7 @@ async function syncLeague(league: League, rows: Array<InjuryRow>): Promise<void>
       await pool.query("UPDATE injuries SET active=FALSE, cleared_at=NOW() WHERE league=$1 AND athlete_id = ANY($2::text[])", [league, cleared.map((row) => row.athlete_id)]);
       await pool.query(
         `INSERT INTO injury_history(league, athlete_id, player_name, team_id, status, previous_status, injury_type, comment, reported_at)
-         SELECT $1, athlete_id, player_name, team_id, 'Cleared', status, injury_type, 'Removed from the team injury report', NOW() FROM injuries WHERE league=$1 AND athlete_id = ANY($2::text[])`,
+         SELECT $1::varchar, athlete_id, player_name, team_id, 'Cleared', status, injury_type, 'Removed from the team injury report', NOW() FROM injuries WHERE league=$1::varchar AND athlete_id = ANY($2::text[])`,
         [league, cleared.map((row) => row.athlete_id)],
       );
     }

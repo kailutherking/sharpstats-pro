@@ -2,7 +2,7 @@
 
 **[Read the documentation](https://sharpstats-pro.vercel.app/docs)**
 
-SharpStats Pro is a sports research and analytics app. Use the hosted app, run your own instance, or call its HTTP API.
+SharpStats Pro is a sports research and analytics app with a community where people publish picks and approved creators can offer premium ones. It isn't a sportsbook and takes no bets. Use the hosted app, run your own instance, or call its HTTP API.
 
 ## Start in the browser
 
@@ -56,9 +56,11 @@ Start with [how SharpStats works](./docs/LEARN.md), from browser profiles and sp
 ## Guides
 
 - [Share a pending bet as a pick](./docs/SHARE_A_PICK.md)
-- [Manage your browser profile](./docs/MANAGE_PROFILE.md)
+- [Publish picks and run a subscription](./docs/CREATOR_MARKETPLACE.md)
+- [Manage your profile](./docs/MANAGE_PROFILE.md)
 - [Develop and verify changes](./docs/DEVELOPMENT.md)
 - [Deploy and verify production](./docs/DEPLOYMENT.md)
+- [Operate creator payments](./docs/PAYMENTS_AND_COMPLIANCE.md)
 - [Run the Steam and Positive EV signal agents](./docs/SIGNAL_AGENTS.md)
 - [Access the app from a phone on the LAN](./docs/DEVELOPMENT.md#access-from-a-phone-on-the-lan)
 
@@ -86,6 +88,10 @@ The [application audit](./docs/APP_AUDIT.md), [research progression design](./do
 ### Simulated betting
 
 See [the Research Bankroll](./docs/LEARN.md#research-bankroll) and the [simulated betting endpoints](./docs/API.md#simulated-betting).
+
+### Creator subscriptions
+
+Payments are off by default. [Before live payments](./docs/PAYMENTS_AND_COMPLIANCE.md#before-live-payments) lists what must be settled first, including Stripe's approval.
 
 ### NCAA data sources
 

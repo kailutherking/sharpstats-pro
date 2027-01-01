@@ -6,6 +6,37 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [3.6.0] - 2027-01-01
+
+### Added
+- Optional accounts (`/api/account`): register from the current anonymous profile without losing data, sign in on other devices, change or reset the password, confirm an email.
+- Published picks (`/api/picks`): free picks from the odds board with server-checked prices, or self-reported picks entered by hand; saving, analysis revisions with history, and Free Picks, Premium Picks and Following pages.
+- Premium picks behind a server-side paywall. Responses for people without access leave out the selection, line and analysis. Creators choose what a locked preview shows.
+- Creator marketplace: applications, Creator Studio, monthly plans, free trials, promotional access, creator discovery and verified performance with sample-size warnings.
+- Subscriptions through Stripe Checkout and Connect with a configurable commission, signed webhooks, refunds, disputes and daily payouts. Off by default; live keys also need `PAYMENTS_LIVE_APPROVED`.
+- Admin area: revenue, users, creators, reports, picks, payments, settings and an audit log. `npm run admin:grant` assigns the role.
+- Social links, public `/u/:handle` and `/p/:id` addresses, share cards, and reporting of picks, comments and profiles.
+- Notifications for premium picks, settled picks, replies, subscriptions, failed payments and creator decisions, with optional email through Resend.
+- Migration `009_creator_marketplace.sql`, with a rollback script.
+- Premium Picks launch as Coming Soon: `PREMIUM_PICKS_ENABLED` is off by default and the API refuses every premium and payment action until it's on. People can ask to be notified (`/api/creators/premium-interest`, migration `010_premium_interest.sql`).
+- Sign-up stays closed until password-reset email is configured. Password changes send a security email.
+- Community rules in the Help center, and links to the operator's terms, privacy policy and support address when set.
+- Settings: `PREMIUM_PICKS_ENABLED`, `ACCOUNTS_WITHOUT_EMAIL`, `TERMS_URL`, `PRIVACY_URL`, `SUPPORT_EMAIL`, `APP_URL`, `RESEND_API_KEY`, `EMAIL_FROM`, `PAYMENTS_ENABLED`, `PAYMENTS_LIVE_APPROVED`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_CONNECT_WEBHOOK_SECRET`.
+
+### Changed
+- Deleting a shared pick whose terms are locked now hides it. Its result still counts in the author's record.
+- **Reset Application Data** also deletes the account when signed in, and is refused while a creator subscription is active.
+
+### Fixed
+- Injury report: when a player dropped off the report, saving that league failed with `inconsistent types deduced for parameter $1`, so the cleared player wasn't recorded and injury alerts were skipped.
+- Live update streams stayed open after leaving a page. Over HTTP/1.1, a few page loads used every connection and the app stopped loading.
+
+### Security
+- The limit on new profiles counts an IPv6 subnet as one visitor, so changing address within it no longer avoids the limit.
+- The frontend sends `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy` and `Permissions-Policy` headers.
+- The terms of a published board pick can't be changed: a database trigger rejects the update.
+- Dependencies: `mysql2` 3.27.0 (Prisma CLI), `parse5` 8.1.1 (test environment), `js-yaml` 3.15.3 and `ws` 8.23.4, which clear every high-severity `npm audit` advisory. 18 moderate ones remain.
+
 ## [3.5.1] - 2026-12-08
 
 ### Changed

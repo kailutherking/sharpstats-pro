@@ -1,5 +1,5 @@
 /**
- * Anonymous local profile. SharpStats has no accounts: on first visit the browser creates a random
+ * Anonymous local profile. An account is optional (session.ts): on first visit the browser creates a random
  * device ID and keeps it in localStorage. The API creates a profile ($500 bankroll) for it on the first
  * request, and the ID is what keeps the bankroll, bets, favorites and preferences across visits.
  */

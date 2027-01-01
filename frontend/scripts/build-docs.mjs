@@ -35,9 +35,11 @@ const menu = [
   ["Learn", [["docs/LEARN.md", "How SharpStats works"]]],
   ["Guides", [
     ["docs/SHARE_A_PICK.md"],
+    ["docs/CREATOR_MARKETPLACE.md"],
     ["docs/MANAGE_PROFILE.md"],
     ["docs/DEVELOPMENT.md"],
     ["docs/DEPLOYMENT.md"],
+    ["docs/PAYMENTS_AND_COMPLIANCE.md"],
     ["docs/SIGNAL_AGENTS.md"],
   ]],
   ["Reference", [["docs/API.md"], ["docs/CONFIGURATION.md"]]],

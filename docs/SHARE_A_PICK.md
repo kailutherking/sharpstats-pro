@@ -8,3 +8,5 @@ Share a [pending bet](./LEARN.md#research-bankroll) with Community, limit it to 
 4. Select **Share pick** or **Save privately**. The confirmation beneath **Your bets** identifies the audience you saved. The row in **Bet history** shows **Shared pick**.
 
 If the app can’t check your profile visibility, select **Retry profile check** when it appears, or **Save privately** to keep the pick for yourself. To enable sharing with others, follow [Change your Community visibility](./MANAGE_PROFILE.md#change-your-community-visibility).
+
+To publish a pick without placing a simulated bet, follow [Publish a free pick](./CREATOR_MARKETPLACE.md#publish-a-free-pick).

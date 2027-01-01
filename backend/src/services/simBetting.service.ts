@@ -85,6 +85,8 @@ export interface PricedLeg {
   requestedAmerican: number;
   changed: boolean;
   live: boolean;
+  /** When SharpStats last received this price; null when unknown. */
+  seenAt?: string | null;
 }
 
 export interface PricedWager {
@@ -135,11 +137,11 @@ export interface SlipQuote {
   notes: Array<string>;
 }
 
-const BET_TYPE_LABEL: Record<BetType, string> = {
+export const BET_TYPE_LABEL: Record<BetType, string> = {
   moneyline: "Moneyline", spread: "Spread", total: "Total", team_total: "Team total", player_prop: "Player prop", parlay: "Parlay", sgp: "Same game parlay", future: "Future",
 };
 
-function betTypeOf(type: PricedLeg["marketType"]): BetType {
+export function betTypeOf(type: PricedLeg["marketType"]): BetType {
   if (type === "future") { return "future"; }
   if (type === "moneyline" || type === "spread" || type === "total" || type === "team_total") { return type; }
   return "player_prop";
@@ -186,7 +188,7 @@ async function recordTransaction(db: Queryable, userId: number, kind: "stake" | 
 
 /* ---------- Pricing ---------- */
 
-async function priceMarketLeg(input: Extract<SlipLegInput, { kind: "market" }>, index: number, conferenceOf: (team: string) => string): Promise<PricedLeg> {
+export async function priceMarketLeg(input: Extract<SlipLegInput, { kind: "market" }>, index: number, conferenceOf: (team: string) => string): Promise<PricedLeg> {
   const marketKey = input.selectionId.split("|")[1] ?? "";
   const def = marketDef(input.sport, marketKey);
   if (!def) { throw new SlipError("That market is not supported."); }
@@ -244,6 +246,7 @@ async function priceMarketLeg(input: Extract<SlipLegInput, { kind: "market" }>, 
     requestedAmerican: input.american,
     changed: price.american !== input.american,
     live: started,
+    seenAt: price.observedAt,
   };
 }
 
@@ -610,7 +613,10 @@ export function gameMatchScore(leg: { home: string; away: string; start: number 
   return 0;
 }
 
-async function findGame(leg: LegRow): Promise<ProviderLiveGame | null> {
+/** The parts of a selection that grading reads; a wager leg and a published pick both have them. */
+export type GradeInput = Pick<LegRow, "sport" | "commence_time" | "home_team" | "away_team" | "espn_event_id" | "market_key" | "market_type" | "period" | "selection" | "participant" | "point">;
+
+async function findGame(leg: GradeInput): Promise<ProviderLiveGame | null> {
   if (!isLeague(leg.sport) || !leg.commence_time) { return null; }
   const mine = { home: leg.home_team, away: leg.away_team, start: leg.commence_time.getTime() };
   // The provider files a game under its US Eastern date; a rescheduled game can slip a day either way.
@@ -629,7 +635,7 @@ async function findGame(leg: LegRow): Promise<ProviderLiveGame | null> {
   return null;
 }
 
-async function gradeProp(leg: LegRow, game: ProviderLiveGame): Promise<LegGrade | null> {
+async function gradeProp(leg: GradeInput, game: ProviderLiveGame): Promise<LegGrade | null> {
   const detail = await detailCached(game.league, game.id).then((result) => result.data).catch(() => null);
   if (!detail) { return null; }
   const wanted = normalizePlayer(leg.participant);
@@ -641,7 +647,7 @@ async function gradeProp(leg: LegRow, game: ProviderLiveGame): Promise<LegGrade 
   return gradePropLeg({ marketType: leg.market_type, selection: leg.selection, point: numberOrNull(leg.point) }, player ? stat(player.values) : null, played);
 }
 
-async function gradeLeg(leg: LegRow): Promise<(LegGrade & { espnEventId: string }) | null> {
+export async function gradeLeg(leg: GradeInput): Promise<(LegGrade & { espnEventId: string }) | null> {
   const game = await findGame(leg);
   if (!game) { return null; }
   if (game.status === "postponed") { return { status: "void", value: null, note: "Game postponed or cancelled", espnEventId: game.id }; }
@@ -655,13 +661,17 @@ async function gradeLeg(leg: LegRow): Promise<(LegGrade & { espnEventId: string 
 }
 
 /** The last price a book showed before the game started (from the odds history the board already keeps). */
-async function captureClosing(leg: LegRow): Promise<void> {
-  if (!leg.line_id || !leg.commence_time || leg.closing_american !== null) { return; }
+export async function closingPrice(leg: { line_id: string; commence_time: Date }): Promise<number | null> {
   const history = await pool.query<{ price_american: number }>(
     "SELECT price_american FROM odds_history WHERE line_id=$1 AND observed_at <= $2 ORDER BY observed_at DESC LIMIT 1", [leg.line_id, leg.commence_time],
   ).catch(() => null);
   const current = history?.rows[0] ? null : await pool.query<{ price_american: number }>("SELECT price_american FROM odds_lines WHERE line_id=$1 AND first_seen_at <= $2", [leg.line_id, leg.commence_time]).catch(() => null);
-  const closing = history?.rows[0]?.price_american ?? current?.rows[0]?.price_american ?? null;
+  return history?.rows[0]?.price_american ?? current?.rows[0]?.price_american ?? null;
+}
+
+async function captureClosing(leg: LegRow): Promise<void> {
+  if (!leg.line_id || !leg.commence_time || leg.closing_american !== null) { return; }
+  const closing = await closingPrice({ line_id: leg.line_id, commence_time: leg.commence_time });
   if (closing === null) { return; }
   leg.closing_american = closing;
   await pool.query("UPDATE simulated_bet_legs SET closing_american=$1 WHERE id=$2", [closing, leg.id]);

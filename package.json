@@ -1,7 +1,7 @@
 {
   "name": "sharpstats-pro",
   "private": true,
-  "version": "3.5.1",
+  "version": "3.6.0",
   "scripts": {
     "dev": "concurrently -k -n api,web -c yellow,cyan \"npm run dev --workspace backend\" \"npm run dev --workspace frontend\"",
     "build": "npm run build --workspace backend && npm run build --workspace frontend",
@@ -25,6 +25,8 @@
   },
   "overrides": {
     "effect": "3.22.5",
-    "ws": "^8.23.1"
+    "ws": "^8.23.1",
+    "mysql2": "^3.27.0",
+    "parse5": "^8.1.1"
   }
 }

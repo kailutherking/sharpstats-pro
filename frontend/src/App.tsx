@@ -8,7 +8,7 @@ import "./shell.css";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { QueryStatus } from "@tanstack/react-query";
 import {
-  Activity, ArrowDownRight, ArrowUpRight, BarChart3, Calculator, CircleHelp,
+  Activity, ArrowDownRight, ArrowUpRight, BarChart3, Calculator, CircleHelp, CircleUser,
   Coins, Compass, FileSpreadsheet, Flame, Gauge, HeartPulse, Menu, Moon, Plus, Radio, RotateCcw, Search, Settings2, SlidersHorizontal,
   ShieldAlert, Sun, Target, Trash2, Trophy, Wallet, X,
 } from "lucide-react";
@@ -19,7 +19,7 @@ import type { League } from "./lib/statsTypes";
 import { CurveChart, PerformanceChart } from "./components/Charts";
 import { StatCard } from "./components/StatCard";
 import { MarketLab } from "./components/MarketLab";
-import { normalizePath, pageFromLocation, pageFromPath, pages, resolvePage, routes } from "./lib/appRoutes";
+import { communityTarget, normalizePath, pageFromLocation, pageFromPath, pages, resolvePage, routes } from "./lib/appRoutes";
 import type { Page } from "./lib/appRoutes";
 import { useNavStore } from "./lib/navStore";
 import { useBetSlip } from "./lib/betSlipStore";
@@ -33,8 +33,11 @@ import { BetTable, MakeABetPage } from "./pages/MakeABetPage";
 import { ResearchPage } from "./pages/ResearchPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { BankrollPage } from "./pages/BankrollPage";
+import { AccountPage } from "./pages/AccountPage";
+import { useAccount } from "./lib/useAccount";
 import { MetricTile, PageHeading } from "./components/WorkspacePage";
 import { currency } from "./lib/currency";
+import { errorText } from "./lib/marketFormat";
 
 const StatsPage = lazy(() => import("./pages/StatsPage").then((module) => ({ default: module.StatsPage })));
 const OddsPage = lazy(() => import("./pages/OddsPage").then((module) => ({ default: module.OddsPage })));
@@ -42,6 +45,14 @@ const CommunityPage = lazy(() => import("./pages/CommunityPage").then((module) =
 const InjuryReportPage = lazy(() => import("./pages/InjuryReportPage").then((module) => ({ default: module.InjuryReportPage })));
 const GamesOfDayPage = lazy(() => import("./pages/GamesOfDayPage").then((module) => ({ default: module.GamesOfDayPage })));
 const LiveGamesScreen = lazy(() => import("./pages/LiveGamesPage").then((module) => ({ default: module.LiveGamesScreen })));
+
+const FollowingPage = lazy(() => import("./pages/PicksPages").then((module) => ({ default: module.FollowingPage })));
+const FreePicksPage = lazy(() => import("./pages/PicksPages").then((module) => ({ default: module.FreePicksPage })));
+const PremiumPicksPage = lazy(() => import("./pages/PicksPages").then((module) => ({ default: module.PremiumPicksPage })));
+const CreatorsPage = lazy(() => import("./pages/CreatorsPage").then((module) => ({ default: module.CreatorsPage })));
+const CreatorStudioPage = lazy(() => import("./pages/CreatorStudioPage").then((module) => ({ default: module.CreatorStudioPage })));
+const SubscriptionsPage = lazy(() => import("./pages/SubscriptionsPage").then((module) => ({ default: module.SubscriptionsPage })));
+const AdminPage = lazy(() => import("./pages/AdminPage").then((module) => ({ default: module.AdminPage })));
 
 const LEAGUES: Array<League> = ["nba", "nfl", "mlb", "nhl", "ncaab"];
 const percent = (value: number) => `${value >= 0 ? "+" : ""}${value.toFixed(1)}%`;
@@ -82,20 +93,21 @@ function App() {
     setMenuOpen(false);
     focusRoute();
   }, [focusRoute]);
+  const go = useNavStore((state) => state.go);
   const follow = (event: ReactMouseEvent<HTMLAnchorElement>, target: Page) => {
     if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) { return; }
     event.preventDefault();
-    open(target);
+    if (target === "Community") { go("Community", { community: { tab: "feed" } }); } else { open(target); }
   };
   const navPage = useNavStore((state) => state.page);
   const consumePage = useNavStore((state) => state.consumePage);
-  const go = useNavStore((state) => state.go);
   const addToSlip = useBetSlip((state) => state.add);
   const summaryQuery = useQuery({ queryKey: ["summary"], queryFn: api.summary });
   const performanceQuery = useQuery({ queryKey: ["performance"], queryFn: api.performance });
   const betFilter = page === "Make A Bet" ? search : "";
   const betsQuery = useQuery({ queryKey: ["bets", betFilter], queryFn: () => api.bets(betFilter), enabled: page === "Overview" || page === "Make A Bet" });
   const rewards = useRewards();
+  const account = useAccount();
   const profileQuery = useQuery({ queryKey: ["profile"], queryFn: api.profile, staleTime: 5 * 60_000 });
   const meQuery = useQuery({ queryKey: ["social-me"], queryFn: api.socialMe, staleTime: 60_000 });
   const displayName = profileQuery.data?.user.username ?? "";
@@ -112,9 +124,9 @@ function App() {
     const path = routes[page].path;
     const current = normalizePath(window.location.pathname);
     document.title = page === "Overview" ? "SharpStats Pro" : `${page} · SharpStats Pro`;
-    if (current === path && !window.location.hash) { return; }
+    if ((current === path || (page === "Community" && communityTarget(current))) && !window.location.hash) { return; }
     // "/", unknown paths and old hash links are rewritten in place; real navigation adds a history entry.
-    const known = pageFromPath(current) && !window.location.hash;
+    const known = (pageFromPath(current) ?? communityTarget(current)) && !window.location.hash;
     if (known) { window.history.pushState(null, "", path); }
     else { window.history.replaceState(null, "", path); }
   }, [page]);
@@ -187,8 +199,8 @@ function App() {
         open("Overview");
       }
       setReset(null);
-    } catch {
-      setResetError(reset === "all" ? "SharpStats data couldn’t be reset. Try again." : "The bankroll couldn’t be reset. Try again.");
+    } catch (error) {
+      setResetError(reset === "all" ? errorText(error, "SharpStats data couldn’t be reset. Try again.") : "The bankroll couldn’t be reset. Try again.");
     }
   }
   const promptReset = (target: "bankroll" | "all") => {
@@ -200,13 +212,16 @@ function App() {
   const growth = balance && balance.startingBankroll ? (balance.currentBankroll / balance.startingBankroll - 1) * 100 : 0;
   const lazyFallback = <p role="status" className="grid min-h-[240px] place-items-center text-sm text-muted">Loading {page}…</p>;
 
+  const visiblePages = pages.filter((name) => (name !== "Admin" || account.data?.isAdmin) && (name !== "Subscriptions" || account.data?.features.premium));
+  const openProfile = (handle: string) => go("Community", { community: { handle } });
+
   function sidebar(mobile: boolean) {
     return <>
       <div className="flex items-center justify-between px-1"><Brand />{mobile && <ModalCloseButton onClose={() => setMenuOpen(false)} label="Close navigation" />}</div>
       <button type="button" onClick={() => open("Bankroll")} className="mt-8 rounded-xl border border-line bg-surface-inset p-3 text-left"><div className="flex items-center justify-between"><div><p className="text-[10px] text-muted">RESEARCH BANKROLL</p><p className="mt-1.5 font-display text-xl font-bold tabular-nums">{balance ? currency(balance.currentBankroll) : "—"}</p></div><div className="rounded-lg bg-accent-subtle p-2 text-accent"><Wallet size={17} /></div></div><p className="mt-3 text-[10px] text-muted">{balance ? `${currency(balance.available)} available` : rewards.isError ? "Bankroll unavailable" : "Loading…"}</p></button>
-      <nav aria-label="Main navigation" className="sidebar-navigation mt-2 min-h-0 flex-1 overflow-y-auto overscroll-contain px-1">{pages.map((name, index) => {
+      <nav aria-label="Main navigation" className="sidebar-navigation mt-2 min-h-0 flex-1 overflow-y-auto overscroll-contain px-1">{visiblePages.map((name, index) => {
         const { icon: Icon, path, section } = routes[name];
-        const previousSection = index > 0 ? routes[pages[index - 1]].section : undefined;
+        const previousSection = index > 0 ? routes[visiblePages[index - 1]].section : undefined;
         const active = page === name;
         return <div key={name}>
           {section !== previousSection && <p className="mb-2 mt-7 px-3 text-[9px] font-bold tracking-[0.18em] text-muted">{section}</p>}
@@ -230,12 +245,12 @@ function App() {
     </Modal>}
     <main className="min-h-screen min-w-0 lg:ms-[248px]">
       <header className="app-header sticky top-0 z-20 flex items-center justify-between gap-1 border-b border-line bg-canvas px-4 sm:px-7 lg:px-9">
-        <div className="flex min-w-0 items-center gap-2 sm:gap-3"><button type="button" onClick={() => setMenuOpen(true)} className="grid size-9 shrink-0 place-items-center rounded-md text-muted lg:hidden" aria-haspopup="dialog" aria-label="Open navigation"><Menu size={20} /></button><span aria-hidden="true" className="hidden shrink-0 text-xs text-muted sm:inline">{section === "RESEARCH" ? "Research" : section === "TOOLS" ? "Tools" : "Workspace"} /</span><h1 className="sr-only">{page}</h1><span aria-hidden="true" className="font-display text-sm leading-tight font-bold text-foreground sm:text-xs">{page}</span></div>
+        <div className="flex min-w-0 items-center gap-2 sm:gap-3"><button type="button" onClick={() => setMenuOpen(true)} className="grid size-9 shrink-0 place-items-center rounded-md text-muted lg:hidden" aria-haspopup="dialog" aria-label="Open navigation"><Menu size={20} /></button><span aria-hidden="true" className="hidden shrink-0 text-xs text-muted sm:inline">{section.charAt(0) + section.slice(1).toLowerCase()} /</span><h1 className="sr-only">{page}</h1><span aria-hidden="true" className="font-display text-sm leading-tight font-bold text-foreground sm:text-xs">{page}</span></div>
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">
           <div className="relative hidden w-52 md:block"><Search className="absolute start-3 top-2.5 text-muted" size={15} /><input ref={searchRef} value={search} onChange={(e) => { setSearch(e.target.value); if (e.target.value && page !== "Make A Bet") { setPage("Make A Bet"); } }} placeholder="Search your bets" aria-label="Search your bets" className="w-full rounded-lg border border-line bg-panel py-2 ps-9 pe-12 text-xs outline-hidden focus:border-accent-border" /><kbd className="absolute end-2 top-2 rounded-sm border border-line px-1 text-[9px] text-muted">⌘ K</kbd></div>
           <button type="button" onClick={() => setDark(!dark)} className="rounded-lg p-2 text-muted hover:bg-surface-hover hover:text-foreground" aria-label="Light theme" aria-pressed={!dark}>{dark ? <Sun size={17} /> : <Moon size={17} />}</button>
           <NotificationCenter onNavigate={navigate} />
-          <ProfileMenu initial={(displayName || "S").slice(0, 1).toUpperCase()} label={meQuery.data ? `@${meQuery.data.handle}` : displayName} dark={dark} onTheme={() => setDark(!dark)} onGo={open} onCommunity={() => go("Community", { community: { tab: "profile" } })} onResetBankroll={() => promptReset("bankroll")} onResetAll={() => promptReset("all")} />
+          <ProfileMenu signedIn={account.data?.signedIn ?? false} initial={(displayName || "S").slice(0, 1).toUpperCase()} label={meQuery.data ? `@${meQuery.data.handle}` : displayName} dark={dark} onTheme={() => setDark(!dark)} onGo={open} onCommunity={() => go("Community", { community: { tab: "profile" } })} onResetBankroll={() => promptReset("bankroll")} onResetAll={() => promptReset("all")} />
         </div>
       </header>
       {deviceIsEphemeral && <div className="mx-4 mt-4 rounded-xl border border-warning-border bg-warning-subtle px-4 py-3 text-xs text-warning sm:mx-8">This browser isn&apos;t saving site data (private window or blocked storage), so your bankroll and bets last only until you close this tab.</div>}
@@ -245,6 +260,14 @@ function App() {
         {page === "Make A Bet" && <MakeABetPage bets={bets} profilePublic={meQuery.data?.isPublic} checkingProfile={meQuery.isFetching} onRetryProfile={() => void meQuery.refetch()} betsStatus={betsQuery.status} onRetryBets={() => void betsQuery.refetch()} search={search} setSearch={setSearch} />}
         {page === "Analytics" && <Analytics performance={performance} summary={summary} loading={summaryQuery.isPending} performanceLoading={performanceQuery.isPending} onRetryPerformance={() => void performanceQuery.refetch()} onGo={open} />}
         {page === "Community" && <Suspense fallback={lazyFallback}><CommunityPage myHandle={meQuery.data?.handle ?? null} onTail={tail} /></Suspense>}
+        {page === "Following" && <Suspense fallback={lazyFallback}><FollowingPage onProfile={openProfile} onTail={tail} onGo={open} /></Suspense>}
+        {page === "Free Picks" && <Suspense fallback={lazyFallback}><FreePicksPage onProfile={openProfile} onTail={tail} onGo={open} /></Suspense>}
+        {page === "Premium Picks" && <Suspense fallback={lazyFallback}><PremiumPicksPage onProfile={openProfile} onTail={tail} onGo={open} /></Suspense>}
+        {page === "Discover Creators" && <Suspense fallback={lazyFallback}><CreatorsPage onProfile={openProfile} /></Suspense>}
+        {page === "Creator Studio" && <Suspense fallback={lazyFallback}><CreatorStudioPage onProfile={openProfile} onGo={open} /></Suspense>}
+        {page === "Subscriptions" && <Suspense fallback={lazyFallback}><SubscriptionsPage onProfile={openProfile} onGo={open} /></Suspense>}
+        {page === "Account" && <AccountPage />}
+        {page === "Admin" && <Suspense fallback={lazyFallback}><AdminPage onProfile={openProfile} /></Suspense>}
         {page === "Research" && <ResearchPage onGo={open} />}
         {page === "Odds screen" && <Suspense fallback={lazyFallback}><OddsPage /></Suspense>}
         {page === "Stats" && <Suspense fallback={lazyFallback}><StatsPage /></Suspense>}
@@ -256,7 +279,7 @@ function App() {
         {page === "Pick analysis" && <PickAnalysis bankroll={balance?.available} bankrollFailed={rewards.isError} onRetryBankroll={() => void rewards.refetch()} />}
         {page === "Bankroll" && <BankrollPage summary={summary} refresh={refresh} />}
         {page === "Settings" && <SettingsPage user={profileQuery.data?.user ?? null} onResetBankroll={() => promptReset("bankroll")} onResetAll={() => promptReset("all")} />}
-        <footer className="mt-10 flex flex-wrap items-center justify-between gap-2 border-t border-line py-5 text-[10px] text-muted sm:pe-32"><span>© {new Date().getFullYear()} SharpStats Pro · Sports research and betting intelligence. The Research Bankroll is a virtual balance for tracking decisions: no real money, no withdrawals.</span><span className="flex min-w-0 flex-wrap items-center gap-3 text-xs"><button type="button" onClick={() => setHelpOpen(true)} className="hover:text-foreground"><CircleHelp size={13} className="inline" /> Help center</button><button type="button" onClick={() => open("Settings")} className="hover:text-foreground">Preferences</button></span></footer>
+        <footer className="mt-10 flex flex-wrap items-center justify-between gap-2 border-t border-line py-5 text-[10px] text-muted sm:pe-32"><span>© {new Date().getFullYear()} SharpStats Pro · Sports research and betting intelligence. The Research Bankroll is a virtual balance for tracking decisions: no real money, no withdrawals. Picks are opinions, not guarantees. SharpStats isn&apos;t a sportsbook and takes no bets. 21+. Gambling problem? Call 1-800-GAMBLER.</span><span className="flex min-w-0 flex-wrap items-center gap-3 text-xs"><button type="button" onClick={() => setHelpOpen(true)} className="hover:text-foreground"><CircleHelp size={13} className="inline" /> Help center</button><button type="button" onClick={() => open("Settings")} className="hover:text-foreground">Preferences</button></span></footer>
       </div>
     </main>
     <nav aria-label="Quick navigation" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-[repeat(4,minmax(0,1fr))_minmax(4.5rem,1.1fr)] border-t border-line bg-surface-raised/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden">
@@ -269,7 +292,7 @@ function App() {
     <RewardToasts />
     {helpOpen && <HelpCenter onClose={() => setHelpOpen(false)} onGo={(target) => { setHelpOpen(false); open(target); }} />}
     {reset && <ConfirmAction title={reset === "all" ? "Reset all SharpStats data?" : "Reset your bankroll to $500?"} confirmLabel={reset === "all" ? "Reset all data" : "Reset bankroll"} onClose={() => setReset(null)} onConfirm={performReset}>
-      <p>{reset === "all" ? "This permanently deletes this browser’s profile, including your bets, research, preferences, and community picks. A new profile starts with $500." : "This permanently deletes your bets, bankroll history, and research credits. You keep your research level, streak, badges, favorites, and preferences. Shared picks stay published and lose their link to the original bets."}</p>
+      <p>{reset === "all" ? "This permanently deletes your profile (and your account, if you’re signed in), including your bets, research, preferences, and community picks. A new profile starts with $500." : "This permanently deletes your bets, bankroll history, and research credits. You keep your research level, streak, badges, favorites, and preferences. Shared picks stay published and lose their link to the original bets."}</p>
       {resetError && <p role="alert" className="mt-2 text-danger">{resetError}</p>}
     </ConfirmAction>}
   </div>;
@@ -524,6 +547,18 @@ const HELP_TOPICS: Array<{ page: Page; title: string; body: string }> = [
   { page: "Community", title: "Share picks", body: "Share pending bets as picks, tail other bettors onto your slip, follow and climb leaderboards." },
 ];
 
+/** Policies and support, once the operator has published them. */
+function PolicyLinks({ className }: { className: string }) {
+  const policies = useAccount().data?.features.policies;
+  if (!policies || !(policies.terms || policies.privacy || policies.supportEmail)) { return null; }
+  const link = "text-accent underline";
+  return <p className={`flex flex-wrap gap-x-4 gap-y-1 text-[11px] ${className}`}>
+    {policies.terms && <a href={policies.terms} target="_blank" rel="noreferrer" className={link}>Terms of Service</a>}
+    {policies.privacy && <a href={policies.privacy} target="_blank" rel="noreferrer" className={link}>Privacy Policy</a>}
+    {policies.supportEmail && <a href={`mailto:${policies.supportEmail}`} className={link}>Contact support</a>}
+  </p>;
+}
+
 function HelpCenter({ onClose, onGo }: { onClose: () => void; onGo: (page: Page) => void }) {
   return <Modal onClose={onClose} aria-labelledby="help-title" className="w-full max-w-2xl rounded-2xl border border-line bg-panel p-5 text-foreground sm:p-7">
       <div className="mb-5 flex items-center justify-between"><div><h2 id="help-title" className="font-display text-xl font-bold">How SharpStats works</h2></div><ModalCloseButton onClose={onClose} label="Close help center" /></div>
@@ -531,12 +566,14 @@ function HelpCenter({ onClose, onGo }: { onClose: () => void; onGo: (page: Page)
       <div className="grid gap-2 sm:grid-cols-2">{HELP_TOPICS.map((topic) => <button key={topic.page} type="button" onClick={() => onGo(topic.page)} className="rounded-xl border border-line bg-surface-inset p-3 text-left hover:border-accent-border"><p className="text-xs font-semibold text-foreground">{topic.title}</p><p className="mt-1 text-[11px] leading-relaxed text-muted">{topic.body}</p><p className="mt-2 text-[10px] font-semibold text-accent">Open {topic.page} <span aria-hidden="true" className="inline-block rtl:-scale-x-100">→</span></p></button>)}</div>
       <div className="mt-4 rounded-xl border border-line bg-surface-inset p-3 text-[11px] text-muted"><p className="font-semibold text-foreground">Shortcuts</p><p className="mt-1"><kbd className="rounded-sm border border-line px-1">⌘ K</kbd> / <kbd className="rounded-sm border border-line px-1">Ctrl K</kbd> search your bets · <kbd className="rounded-sm border border-line px-1">Esc</kbd> close dialogs</p></div>
       <div className="mt-3 rounded-xl border border-warning-border bg-warning-subtle p-3 text-[11px] leading-relaxed text-muted"><p className="font-semibold text-warning">If you bet for real</p><p className="mt-1">SharpStats is a research tool, not financial advice. If gambling stops being fun, call or text 1-800-GAMBLER (US) or visit <a href="https://www.ncpgambling.org" target="_blank" rel="noreferrer" className="text-accent underline">ncpgambling.org</a>.</p></div>
+      <div className="mt-3 rounded-xl border border-line bg-surface-inset p-3 text-[11px] leading-relaxed text-muted"><p className="font-semibold text-foreground">Community rules</p><ul className="mt-1 list-disc space-y-0.5 ps-4"><li>Be honest about your record. Don&apos;t promise wins or profits.</li><li>Say when someone pays you to recommend a sportsbook or product.</li><li>No harassment, spam, scams or pretending to be someone else.</li><li>Report anything that breaks these rules. Moderators can remove content and restrict accounts.</li></ul></div>
+      <PolicyLinks className="mt-3" />
   </Modal>;
 }
 
-/** Avatar menu: there are no accounts, so it holds settings, theme and the two reset actions. */
-function ProfileMenu({ initial, label, dark, onTheme, onGo, onCommunity, onResetBankroll, onResetAll }: {
-  initial: string; label: string; dark: boolean; onTheme: () => void; onGo: (page: string) => void; onCommunity: () => void; onResetBankroll: () => void; onResetAll: () => void;
+/** Avatar menu: account, settings, theme and the two reset actions. */
+function ProfileMenu({ signedIn, initial, label, dark, onTheme, onGo, onCommunity, onResetBankroll, onResetAll }: {
+  signedIn: boolean; initial: string; label: string; dark: boolean; onTheme: () => void; onGo: (page: string) => void; onCommunity: () => void; onResetBankroll: () => void; onResetAll: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const paused = useUpdatesPaused();
@@ -563,7 +600,8 @@ function ProfileMenu({ initial, label, dark, onTheme, onGo, onCommunity, onReset
   return <div ref={ref} className="relative ml-1">
     <button ref={trigger} type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-controls={open ? "profile-actions" : undefined} aria-label="Profile menu" className="flex h-8 w-8 items-center justify-center rounded-full bg-accent-selected text-xs font-bold text-accent">{initial}</button>
     {open && <div id="profile-actions" className="elevated-popover absolute end-0 top-10 z-50 max-h-[calc(100dvh-5rem)] w-60 max-w-[calc(100vw-2rem)] overflow-y-auto overscroll-contain rounded-xl border border-transparent bg-panel py-1">
-      {label && <button type="button" onClick={run(onCommunity)} className="block w-full border-b border-line px-3 py-2.5 text-left"><span className="block truncate text-xs font-semibold text-foreground">{label}</span><span className="block text-[10px] text-muted">Anonymous profile in this browser</span></button>}
+      {label && <button type="button" onClick={run(onCommunity)} className="block w-full border-b border-line px-3 py-2.5 text-left"><span className="block truncate text-xs font-semibold text-foreground">{label}</span><span className="block text-[10px] text-muted">{signedIn ? "Signed in" : "Anonymous profile in this browser"}</span></button>}
+      <button type="button" onClick={run(() => onGo("Account"))} className={item}><CircleUser size={14} />{signedIn ? "Account" : "Sign in or create an account"}</button>
       <button type="button" onClick={run(() => onGo("Settings"))} className={item}><Settings2 size={14} />Settings</button>
       <button type="button" onClick={run(() => { onGo("Settings"); requestAnimationFrame(() => {
         const preferences = document.getElementById("preferences");

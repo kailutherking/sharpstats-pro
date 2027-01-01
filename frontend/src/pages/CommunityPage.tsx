@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../lib/api";
 import type { PostView } from "../lib/socialTypes";
+import { communityTarget, normalizePath, routes } from "../lib/appRoutes";
 import { useNavStore } from "../lib/navStore";
 import { Avatar, EmptyState, LoadingBlock, Segmented } from "../components/stats/StatsUi";
 import { ActivityFeed } from "../components/social/ActivityFeed";
@@ -39,23 +40,46 @@ function PeopleSearch({ onProfile }: { onProfile: (handle: string) => void }) {
 
 }
 
+/** What the address bar asks for: /u/handle, /p/123, or the feed. */
+function fromLocation(): { tab: Tab; handle: string | null; postId: number | null } {
+  const target = communityTarget(window.location.pathname);
+  return { tab: target && "handle" in target ? "profile" : "feed", handle: target && "handle" in target ? target.handle : null, postId: target && "postId" in target ? target.postId : null };
+}
+
 /** Workspace → Community: feed, social picks, leaderboards and profiles (yours and others'). */
 export function CommunityPage({ myHandle, onTail }: { myHandle: string | null; onTail: (post: PostView) => void }) {
-  const [tab, setTab] = useState<Tab>("feed");
+  const [initial] = useState(fromLocation);
+  const [tab, setTab] = useState<Tab>(initial.tab);
   const [sort, setSort] = useState<PickSort>("popular");
-  const [viewing, setViewing] = useState<string | null>(null);
+  const [viewing, setViewing] = useState<string | null>(initial.handle);
   const profileRegion = useRef<HTMLElement>(null);
   const pickFilters = useRef<HTMLDivElement>(null);
-  const [focusPost, setFocusPost] = useState<number | null>(null);
+  const [focusPost, setFocusPost] = useState<number | null>(initial.postId);
   const target = useNavStore((state) => state.community);
   const consume = useNavStore((state) => state.consumeCommunity);
   useEffect(() => {
     if (!target) { return; }
     if (target.handle) { setViewing(target.handle); setTab("profile"); }
     if (target.postId) { setFocusPost(target.postId); setViewing(null); setTab("feed"); }
-    if (target.tab) { setTab(target.tab); }
+    if (target.tab) { setTab(target.tab); setViewing(null); setFocusPost(null); }
     consume();
   }, [target, consume]);
+  // Profiles and single posts have their own address, so they can be shared, reloaded and reached with Back.
+  useEffect(() => {
+    if (target) { return; }
+    const path = tab === "profile" && viewing ? `/u/${viewing}` : tab === "feed" && focusPost !== null ? `/p/${focusPost}` : routes.Community.path;
+    if (normalizePath(window.location.pathname).toLowerCase() !== path) { window.history.pushState(null, "", path); }
+  }, [tab, viewing, focusPost, target]);
+  useEffect(() => {
+    const onPop = () => {
+      const next = fromLocation();
+      setTab(next.tab);
+      setViewing(next.handle);
+      setFocusPost(next.postId);
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
   const picks = useQuery({ queryKey: ["social-picks", sort], queryFn: () => api.picks(sort), enabled: tab === "picks" });
   const focused = useQuery({ queryKey: ["post", focusPost], queryFn: () => api.post(focusPost!), enabled: focusPost !== null });
   const ownProfile = useQuery({ queryKey: ["social-me"], queryFn: api.socialMe, enabled: tab === "profile" && !viewing && !myHandle, staleTime: 60_000 });
@@ -89,9 +113,9 @@ export function CommunityPage({ myHandle, onTail }: { myHandle: string | null; o
       {tab === "feed" && (
         <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
           <div className="min-w-0 space-y-3">
-            {focusPost !== null && (focused.isLoading ? <LoadingBlock label="Loading post from your notification…" /> : focused.isError && !focused.data
-              ? <QueryError message="Couldn’t open the post from your notification." onRetry={() => void focused.refetch()} />
-              : focused.data && <div className="space-y-1"><p className="text-[10px] font-bold tracking-wider text-accent">FROM YOUR NOTIFICATION</p><PickCard key={focusPost} post={focused.data.post} onProfile={openProfile} onTail={onTail} onChanged={(post) => { if (!post) { setFocusPost(null); } }} /></div>)}
+            {focusPost !== null && (focused.isLoading ? <LoadingBlock label="Loading post…" /> : focused.isError && !focused.data
+              ? <QueryError message="Couldn’t open this post. It may be private or removed." onRetry={() => void focused.refetch()} />
+              : focused.data && <div className="space-y-1"><div className="flex items-center justify-between"><p className="text-[10px] font-bold tracking-wider text-accent">OPENED FROM A LINK</p><button type="button" onClick={() => setFocusPost(null)} className="text-xs font-semibold text-accent">Close</button></div><PickCard key={focusPost} post={focused.data.post} onProfile={openProfile} onTail={onTail} onChanged={(post) => { if (!post) { setFocusPost(null); } }} /></div>)}
             <ActivityFeed onProfile={openProfile} onTail={onTail} />
           </div>
           <div className="hidden xl:block"><AchievementsPanel compact /></div>
