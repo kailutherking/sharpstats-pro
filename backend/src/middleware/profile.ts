@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import type { NextFunction, Request, Response } from "express";
+import { ipKeyGenerator } from "express-rate-limit";
 import { AppError } from "./errors";
 import { pool } from "../db/pool";
 import { STARTING_BANKROLL } from "../services/bets";
@@ -46,7 +47,8 @@ async function resolveProfile(hash: string, ip: string): Promise<{ id: number; u
   const existing = await pool.query<{ id: number; username: string }>("SELECT id, username FROM users WHERE device_hash=$1", [hash]);
   let profile = existing.rows[0] ?? null;
   if (!profile) {
-    if (!allowCreate(ip)) { return null; }
+    // One IPv6 connection owns a whole subnet of addresses, so the subnet is what gets counted.
+    if (!allowCreate(ipKeyGenerator(ip))) { return null; }
     // ON CONFLICT covers two first requests from the same new device arriving together.
     const inserted = await pool.query<{ id: number; username: string }>(
       `INSERT INTO users(username, device_hash) VALUES($1, $2)
