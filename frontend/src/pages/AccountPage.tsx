@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { api } from "../lib/api";
+import type { AccountStatus } from "../lib/marketTypes";
 import { accountLink, restartAs } from "../lib/session";
 import { useAccount } from "../lib/useAccount";
 import { useAction } from "../lib/useAction";
@@ -12,8 +13,10 @@ import { PageHeading } from "../components/WorkspacePage";
 
 const field = `${inputClass} mt-1.5 w-full`;
 
-function SignIn({ canReset }: { canReset: boolean }) {
-  const [mode, setMode] = useState<"register" | "login" | "forgot">("register");
+function SignIn({ features }: { features: AccountStatus["features"] }) {
+  const canReset = features.email;
+  const { registration, policies } = features;
+  const [mode, setMode] = useState<"register" | "login" | "forgot">(registration ? "register" : "login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [adult, setAdult] = useState(false);
@@ -30,11 +33,13 @@ function SignIn({ canReset }: { canReset: boolean }) {
   }
   return <Card title={mode === "register" ? "Create an account" : mode === "login" ? "Sign in" : "Reset your password"}
     hint={mode === "register" ? "Keeps everything in this browser’s profile (bankroll, bets, picks and level) and lets you open it on other devices." : mode === "login" ? "This browser switches to your account’s profile. Its current anonymous profile isn’t merged." : undefined}>
-    <Segmented label="Account form" value={mode} onChange={setMode} options={[{ value: "register", label: "Create account" }, { value: "login", label: "Sign in" }, ...(canReset ? [{ value: "forgot" as const, label: "Forgot password" }] : [])]} />
+    <Segmented label="Account form" value={mode} onChange={setMode} options={[...(registration ? [{ value: "register" as const, label: "Create account" }] : []), { value: "login", label: "Sign in" }, ...(canReset ? [{ value: "forgot" as const, label: "Forgot password" }] : [])]} />
+    {!registration && <p role="status" className="mt-4 rounded-xl border border-info-border bg-info-subtle px-4 py-3 text-xs text-info">Sign-up opens soon. Everything in this browser works without an account, including free picks and following.</p>}
     <form onSubmit={submit} className="mt-4 space-y-3">
       <label className={labelClass}>Email<input type="email" required autoComplete="email" maxLength={254} value={email} onChange={(event) => setEmail(event.target.value)} className={field} /></label>
       {mode !== "forgot" && <label className={labelClass}>Password{mode === "register" && " (at least 10 characters)"}<input type="password" required minLength={mode === "register" ? 10 : 1} maxLength={200} autoComplete={mode === "register" ? "new-password" : "current-password"} value={password} onChange={(event) => setPassword(event.target.value)} className={field} /></label>}
       {mode === "register" && <label className="flex items-start gap-2 text-xs text-secondary"><input type="checkbox" required checked={adult} onChange={(event) => setAdult(event.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-checked" />I&apos;m 21 or older.</label>}
+      {mode === "register" && (policies.terms || policies.privacy) && <p className="text-xs text-muted">Read the {policies.terms && <a href={policies.terms} target="_blank" rel="noreferrer" className="text-accent underline">Terms of Service</a>}{policies.terms && policies.privacy && " and "}{policies.privacy && <a href={policies.privacy} target="_blank" rel="noreferrer" className="text-accent underline">Privacy Policy</a>} before you create an account.</p>}
       <button type="submit" aria-busy={action.busy} aria-disabled={action.busy} className={`${primaryButton} w-full`}>{action.busy ? "Working…" : mode === "register" ? "Create account" : mode === "login" ? "Sign in" : "Send reset link"}</button>
       {mode === "login" && !canReset && <p className="text-xs text-muted">Password reset by email isn&apos;t set up on this server yet.</p>}
       <ActionStatus action={action} />
@@ -84,12 +89,12 @@ export function AccountPage() {
   }, [run, queryClient]);
   const status = account.data;
   return <section>
-    <PageHeading eyebrow="TOOLS" title="Account" subtitle="Optional for research. Needed to subscribe to creators or sell your own picks." />
+    <PageHeading eyebrow="TOOLS" title="Account" subtitle="Optional. Keeps your picks, followers and research on every device." />
     {new URLSearchParams(window.location.search).has("ended") && !status?.signedIn && <p role="status" className="mb-4 rounded-xl border border-warning-border bg-warning-subtle px-4 py-3 text-xs text-warning">Your session ended. Sign in again to open your account.</p>}
     <ActionStatus action={verify} />
     {accountLink?.purpose === "reset" ? <div className="max-w-lg"><PasswordForm resetToken={accountLink.token} /></div>
       : account.isPending ? <LoadingBlock label="Loading your account…" /> : !status ? <QueryError message="Couldn’t load your account." onRetry={() => void account.refetch()} />
-        : !status.signedIn ? <div className="max-w-lg"><SignIn canReset={status.features.email} /></div>
+        : !status.signedIn ? <div className="max-w-lg"><SignIn features={status.features} /></div>
           : <div className="grid gap-4 lg:grid-cols-2">
             <Card title="Signed in">
               <p className="text-sm font-semibold wrap-anywhere">{status.email}</p>

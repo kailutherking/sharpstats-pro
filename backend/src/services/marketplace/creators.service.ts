@@ -7,6 +7,7 @@ import { round2 } from "../simGrading";
 import { likePattern } from "./like";
 import { notify } from "../social/notification.service";
 import { verifiedPerformance } from "./performance.service";
+import { requirePremium } from "./launch";
 import { getSettings, paymentsState } from "./settings.service";
 
 export interface PlanView { id: number; name: string; description: string; priceCents: number; currency: string; trialDays: number }
@@ -54,6 +55,7 @@ async function eligibility(userId: number) {
 }
 
 export async function applyAsCreator(userId: number, input: z.infer<typeof applySchema>): Promise<void> {
+  requirePremium();
   if (!(await eligibility(userId)).eligible) { throw new AppError("You don't meet the creator requirements yet.", 403); }
   const result = await pool.query(
     `INSERT INTO creators(user_id, headline, application, disclosure, terms_accepted_at) VALUES($1,$2,$3,$4,NOW())
@@ -78,6 +80,7 @@ export const planSchema = z.object({ name: z.string().trim().min(2).max(60), des
 
 /** One plan is on sale at a time. Replacing it leaves current subscribers on the price they agreed to. */
 export async function setPlan(userId: number, input: z.infer<typeof planSchema> | null): Promise<PlanView | null> {
+  if (input) { requirePremium(); }
   await requireApproved(userId);
   const settings = await getSettings();
   if (input) {
@@ -99,6 +102,7 @@ export async function setPlan(userId: number, input: z.infer<typeof planSchema> 
 }
 
 export async function grantAccess(creatorId: number, handle: string, days: number): Promise<void> {
+  requirePremium();
   await requireApproved(creatorId);
   const { maxPromoDays } = await getSettings();
   if (days > maxPromoDays) { throw new AppError(`Promotional access can last up to ${maxPromoDays} days.`); }

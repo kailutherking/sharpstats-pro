@@ -363,7 +363,7 @@ Enable scheduled grading. Defaults to enabled. Set `false` to disable it. See [R
 
 ## Accounts, email and payments
 
-Everything here is optional. Without it, research, free picks and accounts work, and payments and email stay off.
+Everything here is optional. Without it, research, free picks and following work in an anonymous profile, and sign-up, premium picks and payments stay closed.
 
 ### `APP_URL`
 
@@ -373,7 +373,7 @@ Public frontend origin used in emailed links and Stripe return addresses. Defaul
 
 ### `RESEND_API_KEY`
 
-[Resend](https://resend.com) key for confirmation, password reset and notification emails. Needs [`EMAIL_FROM`](#email_from) too. Without both, the app says email isn't set up and forgotten passwords can't be reset.
+[Resend](https://resend.com) key for confirmation, password reset and notification emails. Needs [`EMAIL_FROM`](#email_from) too. Without both, sign-up stays closed, because forgotten passwords couldn't be reset.
 
 [Accounts](./LEARN.md#accounts)
 
@@ -382,6 +382,36 @@ Public frontend origin used in emailed links and Stripe return addresses. Defaul
 Sender address on a domain verified with Resend, such as `SharpStats Pro <hello@example.com>`.
 
 [Accounts](./LEARN.md#accounts)
+
+### `ACCOUNTS_WITHOUT_EMAIL`
+
+Set to `true` to open sign-up without [`RESEND_API_KEY`](#resend_api_key) and [`EMAIL_FROM`](#email_from), for local development and tests. Don't use it in production: people who forget a password couldn't recover their account.
+
+[Accounts](./LEARN.md#accounts)
+
+### `TERMS_URL`
+
+`https` address of your Terms of Service. Linked from sign-up and the Help center when set.
+
+[Accounts](./LEARN.md#accounts)
+
+### `PRIVACY_URL`
+
+`https` address of your Privacy Policy. Linked from sign-up and the Help center when set.
+
+[Accounts](./LEARN.md#accounts)
+
+### `SUPPORT_EMAIL`
+
+Public support address shown in the Help center when set.
+
+[Accounts](./LEARN.md#accounts)
+
+### `PREMIUM_PICKS_ENABLED`
+
+Set to `true` to open Premium Picks. Defaults to off, which shows a Coming Soon page and makes the API refuse creator applications, plans, grants, payout accounts, premium publishing and checkout. Charging also needs [`PAYMENTS_ENABLED`](#payments_enabled). The first start with this on notifies everyone who asked.
+
+[Creators and premium picks](./LEARN.md#creators-and-premium-picks)
 
 ### `PAYMENTS_ENABLED`
 

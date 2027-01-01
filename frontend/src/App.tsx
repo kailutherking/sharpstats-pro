@@ -212,7 +212,7 @@ function App() {
   const growth = balance && balance.startingBankroll ? (balance.currentBankroll / balance.startingBankroll - 1) * 100 : 0;
   const lazyFallback = <p role="status" className="grid min-h-[240px] place-items-center text-sm text-muted">Loading {page}…</p>;
 
-  const visiblePages = pages.filter((name) => name !== "Admin" || account.data?.isAdmin);
+  const visiblePages = pages.filter((name) => (name !== "Admin" || account.data?.isAdmin) && (name !== "Subscriptions" || account.data?.features.premium));
   const openProfile = (handle: string) => go("Community", { community: { handle } });
 
   function sidebar(mobile: boolean) {
@@ -547,6 +547,18 @@ const HELP_TOPICS: Array<{ page: Page; title: string; body: string }> = [
   { page: "Community", title: "Share picks", body: "Share pending bets as picks, tail other bettors onto your slip, follow and climb leaderboards." },
 ];
 
+/** Policies and support, once the operator has published them. */
+function PolicyLinks({ className }: { className: string }) {
+  const policies = useAccount().data?.features.policies;
+  if (!policies || !(policies.terms || policies.privacy || policies.supportEmail)) { return null; }
+  const link = "text-accent underline";
+  return <p className={`flex flex-wrap gap-x-4 gap-y-1 text-[11px] ${className}`}>
+    {policies.terms && <a href={policies.terms} target="_blank" rel="noreferrer" className={link}>Terms of Service</a>}
+    {policies.privacy && <a href={policies.privacy} target="_blank" rel="noreferrer" className={link}>Privacy Policy</a>}
+    {policies.supportEmail && <a href={`mailto:${policies.supportEmail}`} className={link}>Contact support</a>}
+  </p>;
+}
+
 function HelpCenter({ onClose, onGo }: { onClose: () => void; onGo: (page: Page) => void }) {
   return <Modal onClose={onClose} aria-labelledby="help-title" className="w-full max-w-2xl rounded-2xl border border-line bg-panel p-5 text-foreground sm:p-7">
       <div className="mb-5 flex items-center justify-between"><div><h2 id="help-title" className="font-display text-xl font-bold">How SharpStats works</h2></div><ModalCloseButton onClose={onClose} label="Close help center" /></div>
@@ -554,6 +566,8 @@ function HelpCenter({ onClose, onGo }: { onClose: () => void; onGo: (page: Page)
       <div className="grid gap-2 sm:grid-cols-2">{HELP_TOPICS.map((topic) => <button key={topic.page} type="button" onClick={() => onGo(topic.page)} className="rounded-xl border border-line bg-surface-inset p-3 text-left hover:border-accent-border"><p className="text-xs font-semibold text-foreground">{topic.title}</p><p className="mt-1 text-[11px] leading-relaxed text-muted">{topic.body}</p><p className="mt-2 text-[10px] font-semibold text-accent">Open {topic.page} <span aria-hidden="true" className="inline-block rtl:-scale-x-100">→</span></p></button>)}</div>
       <div className="mt-4 rounded-xl border border-line bg-surface-inset p-3 text-[11px] text-muted"><p className="font-semibold text-foreground">Shortcuts</p><p className="mt-1"><kbd className="rounded-sm border border-line px-1">⌘ K</kbd> / <kbd className="rounded-sm border border-line px-1">Ctrl K</kbd> search your bets · <kbd className="rounded-sm border border-line px-1">Esc</kbd> close dialogs</p></div>
       <div className="mt-3 rounded-xl border border-warning-border bg-warning-subtle p-3 text-[11px] leading-relaxed text-muted"><p className="font-semibold text-warning">If you bet for real</p><p className="mt-1">SharpStats is a research tool, not financial advice. If gambling stops being fun, call or text 1-800-GAMBLER (US) or visit <a href="https://www.ncpgambling.org" target="_blank" rel="noreferrer" className="text-accent underline">ncpgambling.org</a>.</p></div>
+      <div className="mt-3 rounded-xl border border-line bg-surface-inset p-3 text-[11px] leading-relaxed text-muted"><p className="font-semibold text-foreground">Community rules</p><ul className="mt-1 list-disc space-y-0.5 ps-4"><li>Be honest about your record. Don&apos;t promise wins or profits.</li><li>Say when someone pays you to recommend a sportsbook or product.</li><li>No harassment, spam, scams or pretending to be someone else.</li><li>Report anything that breaks these rules. Moderators can remove content and restrict accounts.</li></ul></div>
+      <PolicyLinks className="mt-3" />
   </Modal>;
 }
 

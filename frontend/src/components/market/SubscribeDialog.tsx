@@ -30,6 +30,7 @@ export function SubscribeDialog({ handle, name, onClose }: { handle: string; nam
   let body;
   if (profile.isPending || account.isPending) { body = <p role="status" className="mt-4 text-sm text-muted">Loading the plan…</p>; }
   else if (!profile.data || !account.data) { body = <div className="mt-4"><QueryError message="Couldn’t load this creator’s plan." onRetry={() => { void profile.refetch(); void account.refetch(); }} /></div>; }
+  else if (!account.data.features.premium) { body = <p className="mt-4 text-sm text-secondary">Premium Picks are coming soon. Nothing is on sale yet.</p>; }
   else if (creator?.hasAccess) { body = <p className="mt-4 text-sm text-secondary">You already have access{creator.accessUntil ? ` until ${day(creator.accessUntil)}` : ""}.</p>; }
   else if (!plan) { body = <p className="mt-4 text-sm text-secondary">{name} isn&apos;t selling a subscription right now.</p>; }
   else {

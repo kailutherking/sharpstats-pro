@@ -7,7 +7,7 @@ dotenv.config({ path: process.env.ENV_FILE ?? "../.env" });
 const PORT = Number(process.env.PORT) || 4000;
 
 async function start(): Promise<void> {
-  const [{ app }, { pool }, { runMigrations }, { prisma }, { startStatsRefreshScheduler }, { startOddsScheduler }, { startInjuryScheduler }, { startLiveBetScanner }, { startSocialMaintenance }, { startNcaaSync }, { startSimGradingScheduler }, { startPickGrading }, { startPayouts }] = await Promise.all([
+  const [{ app }, { pool }, { runMigrations }, { prisma }, { startStatsRefreshScheduler }, { startOddsScheduler }, { startInjuryScheduler }, { startLiveBetScanner }, { startSocialMaintenance }, { startNcaaSync }, { startSimGradingScheduler }, { startPickGrading }, { startPayouts }, { announcePremium }] = await Promise.all([
     import("./app.js"),
     import("./db/pool.js"),
     import("./db/migrate.js"),
@@ -21,6 +21,7 @@ async function start(): Promise<void> {
     import("./services/simBetting.service.js"),
     import("./services/marketplace/pickGrading.service.js"),
     import("./services/marketplace/payments.service.js"),
+    import("./services/marketplace/launch.js"),
   ]);
   const schemaPath = path.join(process.cwd(), "src", "db", "schema.sql");
   const seedPath = path.join(process.cwd(), "src", "db", "seed.sql");
@@ -41,6 +42,7 @@ async function start(): Promise<void> {
   const stopSimGrading = startSimGradingScheduler();
   const stopPickGrading = startPickGrading();
   const stopPayouts = startPayouts();
+  void announcePremium().catch((error: unknown) => console.error("Premium announcement failed", error instanceof Error ? error.message : error));
   const shutdown = () => server.close(() => {
     stopStatsRefresh();
     stopOddsRefresh();

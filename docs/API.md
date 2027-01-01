@@ -72,13 +72,13 @@ Accounts are optional. Sign-in, registration and password routes allow 20 attemp
 
 ### `GET /api/account`
 
-Whether this request is signed in, the account's email and verification state, its role, and which optional features (email, payments) this server has turned on.
+Whether this request is signed in, the account's email and verification state, its role, which features (email, payments, premium, registration) this server has turned on, and the operator's policy links.
 
 [Accounts](./LEARN.md#accounts)
 
 ### `POST /api/account/register`
 
-`{ email, password, over21: true }`. Turns the current anonymous profile into an account, keeping its data, and returns a session token. The device ID stops working for that profile. Returns 201.
+`{ email, password, over21: true }`. Turns the current anonymous profile into an account, keeping its data, and returns a session token. Returns 503 while sign-up is closed, which it is until [email is configured](./CONFIGURATION.md#resend_api_key). The device ID stops working for that profile. Returns 201.
 
 [Accounts](./LEARN.md#accounts)
 
@@ -762,6 +762,18 @@ Discover creators, 24 per page. Filters: `category` (`all`, `trending`, `new`, `
 
 [Creators and premium picks](./LEARN.md#creators-and-premium-picks)
 
+### `GET /api/creators/premium-interest`
+
+Whether you asked to be told when Premium Picks opens: `{ interested }`.
+
+[Creators and premium picks](./LEARN.md#creators-and-premium-picks)
+
+### `PUT /api/creators/premium-interest`
+
+`{ interested }`. Join or leave that list. It reserves and charges nothing.
+
+[Creators and premium picks](./LEARN.md#creators-and-premium-picks)
+
 ### Premium pick previews
 
 A locked pick always shows its creator, sport, league, publication time, status and price to subscribe. The creator chooses which of `event`, `market`, `eventStart`, `odds`, `sportsbook` and `units` also appear; the default is `market` and `eventStart`. The selection, line, player and analysis are never part of a preview. With `revealAfterSettlement`, a pick opens to everyone once it settles.
@@ -772,7 +784,7 @@ A pick is readable by its author, by a subscriber whose paid access hasn't ended
 
 ## Creator Studio
 
-These routes need an account and act only on that account's own creator profile.
+These routes need an account and act only on that account's own creator profile. While [Premium Picks are closed](./CONFIGURATION.md#premium_picks_enabled), applying, setting a plan, granting access and connecting a payout account return 503, as do publishing a premium pick and starting a checkout.
 
 ### `GET /api/creator-studio`
 

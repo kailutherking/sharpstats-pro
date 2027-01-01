@@ -4,6 +4,7 @@ import request from "supertest";
 import { app } from "../../app";
 import { pool } from "../../db/pool";
 import { gradePublishedPicks } from "./pickGrading.service";
+import { announcePremium } from "./launch";
 import { runPayouts, setStripeClient } from "./payments.service";
 
 /**
@@ -115,6 +116,7 @@ suite("creator marketplace", () => {
   const canRead = async () => (await request(app).get(`/api/social/posts/${premiumId}`).set(subscriber.auth).expect(200)).body.post.unlocked === true;
 
   beforeAll(async () => {
+    Object.assign(process.env, { ACCOUNTS_WITHOUT_EMAIL: "true", PREMIUM_PICKS_ENABLED: "true" });
     settings = (await pool.query<{ settings: object }>("SELECT settings FROM platform_settings")).rows[0];
     await pool.query("UPDATE platform_settings SET settings='{}'");
     [creator, subscriber, admin] = [await account("creator", "198.18.0.1"), await account("subscriber", "198.18.0.2"), await account("admin", "198.18.0.3")];
@@ -162,7 +164,89 @@ suite("creator marketplace", () => {
     });
   });
 
+  describe("free launch", () => {
+    it("limits new profiles per IPv6 subnet, not per address", async () => {
+      const made: Array<number> = [];
+      const statuses = new Set<number>();
+      for (let n = 1; n <= 31; n += 1) {
+        const response = await request(app).get("/api/profile").set({ "X-SharpStats-Device": randomUUID(), "X-Forwarded-For": `2001:db8:0:1::${n.toString(16)}` });
+        statuses.add(response.status);
+        if (response.status === 200) { made.push(response.body.user.id); }
+      }
+      expect(made).toHaveLength(30);
+      expect(statuses).toEqual(new Set([200, 429]));
+      await pool.query("DELETE FROM users WHERE id = ANY($1::int[])", [made]);
+    });
+
+    afterEach(() => { Object.assign(process.env, { ACCOUNTS_WITHOUT_EMAIL: "true", PREMIUM_PICKS_ENABLED: "true" }); delete process.env.RESEND_API_KEY; delete process.env.EMAIL_FROM; jest.restoreAllMocks(); });
+
+    it("keeps sign-up closed until password recovery works, without locking out existing accounts", async () => {
+      delete process.env.ACCOUNTS_WITHOUT_EMAIL;
+      const body = { email: `closed_${run}@example.com`, password: "correct horse battery", over21: true };
+      await request(app).post("/api/account/register").set(stranger.auth).send(body).expect(503);
+      const status = await request(app).get("/api/account").set(stranger.auth).expect(200);
+      expect(status.body.features).toMatchObject({ registration: false, email: false });
+      await request(app).post("/api/account/login").set("X-Forwarded-For", "198.18.0.6").send({ email: subscriber.email, password: "correct horse battery" }).expect(200);
+    });
+
+    it("emails a one-time reset link, then warns about the change", async () => {
+      Object.assign(process.env, { RESEND_API_KEY: "test", EMAIL_FROM: "SharpStats <test@example.com>" });
+      const sent: Array<{ to: Array<string>; subject: string; text: string }> = [];
+      jest.spyOn(globalThis, "fetch").mockImplementation((_url, init) => { sent.push(JSON.parse(String(init?.body))); return Promise.resolve(new Response("{}", { status: 200 })); });
+      const person = await account("reset", "198.18.0.7");
+      await request(app).post("/api/account/forgot").set("X-Forwarded-For", "198.18.0.7").send({ email: `nobody_${run}@example.com` }).expect(202);
+      await request(app).post("/api/account/forgot").set("X-Forwarded-For", "198.18.0.7").send({ email: person.email }).expect(202);
+      for (let tries = 0; tries < 50 && !sent.some((mail) => mail.subject.startsWith("Reset")); tries += 1) { await new Promise((resolve) => { setTimeout(resolve, 20); }); }
+      expect(sent.map((mail) => mail.to[0])).toEqual([person.email, person.email]);
+      const token = /#reset=([\w-]{43})/.exec(sent.find((mail) => mail.subject.startsWith("Reset"))?.text ?? "")?.[1];
+      const reset = await request(app).post("/api/account/reset").set("X-Forwarded-For", "198.18.0.7").send({ token, password: "a different password" }).expect(200);
+      await request(app).get("/api/profile").set(person.auth).expect(401);
+      await request(app).get("/api/profile").set("Authorization", `Bearer ${reset.body.token}`).expect(200);
+      await request(app).post("/api/account/reset").set("X-Forwarded-For", "198.18.0.7").send({ token, password: "a third password" }).expect(410);
+      expect(sent.at(-1)?.subject).toBe("Your SharpStats password was changed");
+      await pool.query("DELETE FROM users WHERE id=$1", [person.id]);
+    });
+
+    it("refuses every premium and payment action while premium is coming soon, even with payments on", async () => {
+      await pool.query("INSERT INTO creators(user_id, headline, application, terms_accepted_at, status) VALUES($1,'Gate check','Checks the launch gate','2026-01-01','approved')", [creator.id]);
+      Object.assign(process.env, { PREMIUM_PICKS_ENABLED: "false", PAYMENTS_ENABLED: "true", STRIPE_SECRET_KEY: "sk_test_x", STRIPE_WEBHOOK_SECRET: SECRET });
+      const before = calls.length;
+      await request(app).post("/api/picks").set(creator.auth).send({ ...addGame(`soon-${run}`), access: "premium" }).expect(503);
+      await request(app).post("/api/creator-studio/apply").set(subscriber.auth).send({ headline: "NBA sides", application: "I model NBA rest and travel spots and publish every pick.", acceptTerms: true }).expect(503);
+      await request(app).put("/api/creator-studio/plan").set(creator.auth).send({ plan: { name: "Monthly", priceCents: 1999 } }).expect(503);
+      await request(app).post("/api/creator-studio/grants").set(creator.auth).send({ handle: stranger.handle, days: 7 }).expect(503);
+      await request(app).post("/api/creator-studio/payout-account").set(creator.auth).expect(503);
+      await request(app).post("/api/subscriptions/checkout").set(subscriber.auth).send({ planId: 1, acceptRecurring: true }).expect(503);
+      expect(calls).toHaveLength(before);
+      for (const key of ["PAYMENTS_ENABLED", "STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET"]) { delete process.env[key]; }
+      await pool.query("DELETE FROM creators WHERE user_id=$1", [creator.id]);
+    });
+
+    it("tells people who asked when premium opens, once", async () => {
+      await request(app).put("/api/creators/premium-interest").set(stranger.auth).send({ interested: true }).expect(200, { interested: true });
+      process.env.PREMIUM_PICKS_ENABLED = "false";
+      expect(await announcePremium()).toBe(0);
+      await request(app).get("/api/creators/premium-interest").set(stranger.auth).expect(200, { interested: true });
+      process.env.PREMIUM_PICKS_ENABLED = "true";
+      expect(await announcePremium()).toBeGreaterThan(0);
+      const inbox = await request(app).get("/api/notifications").set(stranger.auth).expect(200);
+      expect(typesIn(inbox.body.notifications)).toContain("premium_pick");
+      // Later tests check that this person never hears about premium picks.
+      await pool.query("DELETE FROM notifications WHERE user_id=$1 AND dedupe_key='premium-open'", [stranger.id]);
+      await request(app).get("/api/creators/premium-interest").set(stranger.auth).expect(200, { interested: false });
+    });
+  });
+
   describe("following", () => {
+    it("counts a repeated follow once and refuses to follow yourself", async () => {
+      for (let times = 0; times < 2; times += 1) { await request(app).put(`/api/social/follows/${subscriber.handle}`).set(stranger.auth).send({ following: true }).expect(200); }
+      const profile = await request(app).get(`/api/social/profiles/${subscriber.handle}`).set(stranger.auth).expect(200);
+      expect(profile.body.followers).toBe(1);
+      const self = await request(app).put(`/api/social/follows/${subscriber.handle}`).set(subscriber.auth).send({ following: true });
+      expect(self.body).toEqual({ following: false });
+      await request(app).put(`/api/social/follows/${subscriber.handle}`).set(stranger.auth).send({ following: false }).expect(200);
+    });
+
     it("follows, notifies and unfollows", async () => {
       await request(app).put(`/api/social/follows/${creator.handle}`).set(stranger.auth).send({ following: true }).expect(200, { following: true });
       const profile = await request(app).get(`/api/social/profiles/${creator.handle}`).set(stranger.auth).expect(200);

@@ -11,6 +11,7 @@ import { authorName, followersOf, getPost, resultUnits } from "../social/pick.se
 import type { PostView } from "../social/pick.service";
 import { ensureProfile } from "../social/profile.service";
 import { DEFAULT_PREVIEW, PREVIEW_FIELDS } from "./access";
+import { requirePremium } from "./launch";
 
 const DAILY_LIMIT = 50;
 const american = z.coerce.number().int().refine((value) => Math.abs(value) >= 100 && Math.abs(value) <= 100_000, "Enter American odds, such as -110 or +150");
@@ -51,7 +52,7 @@ async function requireCreator(userId: number): Promise<void> {
 export async function publishPick(userId: number, input: PublishInput): Promise<PostView> {
   await ensureProfile(userId);
   const premium = input.source === "board" && input.access === "premium";
-  if (premium) { await requireCreator(userId); }
+  if (premium) { requirePremium(); await requireCreator(userId); }
   const leg = input.source === "board" ? await priced(input) : null;
   if (input.source === "manual" && Date.parse(input.eventStart) <= Date.now()) { throw new AppError("That event has started. Picks are published before the start.", 409); }
   const client = await pool.connect();

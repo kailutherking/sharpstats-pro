@@ -41,7 +41,7 @@ Use a pick to discuss a pending bet while keeping your dollar stake private. Com
 
 ## Creators and premium picks
 
-Anyone with a public profile can publish **free picks**. Approved creators can also publish **premium picks**, which only their subscribers can read. A locked premium pick shows who published it and when, plus whichever details the creator chose to preview. The selection, line and analysis never leave the server for someone without access, including in share cards, links and notifications. See [what a preview can contain](./API.md#premium-pick-previews) and the [creator guide](./CREATOR_MARKETPLACE.md).
+Anyone with a public profile can publish **free picks**. Once [Premium Picks open](./CONFIGURATION.md#premium_picks_enabled), approved creators can also publish **premium picks**, which only their subscribers can read. A locked premium pick shows who published it and when, plus whichever details the creator chose to preview. The selection, line and analysis never leave the server for someone without access, including in share cards, links and notifications. See [what a preview can contain](./API.md#premium-pick-previews) and the [creator guide](./CREATOR_MARKETPLACE.md).
 
 Picks are opinions. Paying for one doesn't make it more likely to win, and past results don't predict future ones. SharpStats Pro isn't a sportsbook and takes no bets.
 

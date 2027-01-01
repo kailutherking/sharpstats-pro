@@ -18,12 +18,19 @@ Don't set [`PAYMENTS_LIVE_APPROVED`](./CONFIGURATION.md#payments_live_approved) 
 
 ## What the app enforces
 
-- Payments are off by default, and live keys need a second switch.
+- Premium Picks and payments are separate switches, both off by default, and live keys need a third.
 - Card details are entered only on Stripe's pages.
 - Access comes only from signed Stripe events, each processed once.
 - The recurring price and terms are shown and accepted before checkout, and cancelling takes one action.
 - Picks, plans and share cards carry a notice that picks are opinions and don't guarantee results, with the 1-800-GAMBLER helpline.
 - Real earnings never touch the Research Bankroll, and the app takes no bets.
+
+## Before opening sign-up
+
+1. Verify a sending domain in [Resend](https://resend.com/domains) and create an API key with sending access only.
+2. Set [`RESEND_API_KEY`](./CONFIGURATION.md#resend_api_key), [`EMAIL_FROM`](./CONFIGURATION.md#email_from) and [`APP_URL`](./CONFIGURATION.md#app_url) on the API service, never on the frontend. Sign-up opens on the next start.
+3. Publish your policies and set [`TERMS_URL`](./CONFIGURATION.md#terms_url), [`PRIVACY_URL`](./CONFIGURATION.md#privacy_url) and [`SUPPORT_EMAIL`](./CONFIGURATION.md#support_email).
+4. Create an account with your own address, then reset its password from the emailed link.
 
 ## Create the first administrator
 
@@ -40,7 +47,7 @@ Add `--revoke` to remove the role.
 1. In a Stripe sandbox, enable Connect.
 2. Add a webhook endpoint at `https://<api-host>/api/payments/webhook` for your account with these events: `customer.subscription.*`, `invoice.paid`, `invoice.payment_failed`, `charge.refunded` and `charge.dispute.*`.
 3. Add a second endpoint at the same address for connected accounts with `account.updated` and `payout.*`.
-4. Set [`PAYMENTS_ENABLED`](./CONFIGURATION.md#payments_enabled), a test [`STRIPE_SECRET_KEY`](./CONFIGURATION.md#stripe_secret_key), [`STRIPE_WEBHOOK_SECRET`](./CONFIGURATION.md#stripe_webhook_secret) and [`STRIPE_CONNECT_WEBHOOK_SECRET`](./CONFIGURATION.md#stripe_connect_webhook_secret), then restart the API.
+4. Set [`PREMIUM_PICKS_ENABLED`](./CONFIGURATION.md#premium_picks_enabled), [`PAYMENTS_ENABLED`](./CONFIGURATION.md#payments_enabled), a test [`STRIPE_SECRET_KEY`](./CONFIGURATION.md#stripe_secret_key), [`STRIPE_WEBHOOK_SECRET`](./CONFIGURATION.md#stripe_webhook_secret) and [`STRIPE_CONNECT_WEBHOOK_SECRET`](./CONFIGURATION.md#stripe_connect_webhook_secret), then restart the API.
 5. Approve a test creator, connect their payout account, and subscribe from another account with a [Stripe test card](https://docs.stripe.com/testing).
 6. Check that the pick opens, then cancel, refund and fail a payment. Each should show in **Admin**.
 

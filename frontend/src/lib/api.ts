@@ -70,7 +70,13 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 
 /** Opens a streaming response (Server-Sent Events over fetch, so the device header can be sent). */
 async function stream(path: string, signal: AbortSignal): Promise<ReadableStream<Uint8Array>> {
-  const response = await fetch(`${API_URL}${path}`, { headers: profileHeaders({ Accept: "text/event-stream" }), signal });
+  // A page kept in the browser's back/forward cache would hold its stream open, and browsers allow few connections per
+  // site. Leaving closes it; if the page is shown again, the caller reconnects as it does after any dropped stream.
+  const controller = new AbortController();
+  const close = () => controller.abort();
+  signal.addEventListener("abort", close, { once: true });
+  window.addEventListener("pagehide", close, { once: true });
+  const response = await fetch(`${API_URL}${path}`, { headers: profileHeaders({ Accept: "text/event-stream" }), signal: controller.signal });
   if (!response.ok || !response.body) { throw new Error(`Stream failed (${response.status})`); }
   return response.body;
 }
@@ -191,6 +197,8 @@ export const api = {
   reactLive: (league: League, id: string, reaction: LiveReaction, playId?: string | null) => request<{ added: boolean }>(`/live-games/${encodeURIComponent(id)}/reactions`, { method: "POST", body: JSON.stringify({ league, reaction, playId: playId ?? null }) }),
   deleteChat: (messageId: number) => request<void>(`/live-games/chat/${messageId}`, { method: "DELETE" }),
   myLiveBets: (league: League, id: string) => request<{ bets: Array<LiveBet> }>(`/live-games/${encodeURIComponent(id)}/my-bets${query({ league })}`),
+  premiumInterest: () => request<{ interested: boolean }>("/creators/premium-interest"),
+  setPremiumInterest: (interested: boolean) => request<{ interested: boolean }>("/creators/premium-interest", { method: "PUT", body: JSON.stringify({ interested }) }),
   // Optional account.
   account: () => request<AccountStatus>("/account"),
   register: (email: string, password: string) => request<{ token: string; verificationSent: boolean }>("/account/register", { method: "POST", body: JSON.stringify({ email, password, over21: true }) }),

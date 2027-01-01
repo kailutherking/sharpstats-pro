@@ -13,6 +13,8 @@ Check the selection first. Its terms can't be changed after publishing. You can 
 
 ## Become a creator
 
+This section and the next apply once the server has [opened Premium Picks](./CONFIGURATION.md#premium_picks_enabled). Until then the **Premium Picks** page says Coming Soon and lets you ask for a notification.
+
 1. [Create an account](./MANAGE_PROFILE.md#create-an-account).
 2. Open **Creator Studio** and check the requirements. By default you need a profile at least 14 days old and 10 verified, settled picks.
 3. Describe your approach, disclose anything readers should know, such as sportsbook affiliate deals, and accept the terms.

@@ -4,6 +4,7 @@ import { z } from "zod";
 import { asyncHandler } from "../middleware/asyncHandler";
 import { profileUser, requireAccount, requireProfile, requireUnrestricted } from "../middleware/profile";
 import { applyAsCreator, applySchema, creatorProfileSchema, discover, discoverSchema, earnings, grantAccess, planSchema, requireApproved, revokeGrant, setPlan, studio, subscribers, updateCreator } from "../services/marketplace/creators.service";
+import { premiumInterest, setPremiumInterest } from "../services/marketplace/launch";
 import { billingPortal, creatorOnboarding, mySubscriptions, setCancellation, startCheckout } from "../services/marketplace/payments.service";
 import type { ProfileRequest } from "../types";
 
@@ -16,6 +17,9 @@ const userId = (req: ProfileRequest) => profileUser(req).id;
 export const creatorsRouter = Router();
 creatorsRouter.use(asyncHandler(requireProfile));
 creatorsRouter.get("/", asyncHandler(async (req: ProfileRequest, res) => { res.json(await discover(userId(req), discoverSchema.parse(req.query))); }));
+/** Who wants to hear when Premium Picks opens. Nothing is sold or reserved. */
+creatorsRouter.get("/premium-interest", asyncHandler(async (req: ProfileRequest, res) => { res.json({ interested: await premiumInterest(userId(req)) }); }));
+creatorsRouter.put("/premium-interest", writeLimit, asyncHandler(async (req: ProfileRequest, res) => { res.json({ interested: await setPremiumInterest(userId(req), z.object({ interested: z.boolean() }).parse(req.body).interested) }); }));
 
 /** Creator Studio: each route acts only on the signed-in account's own creator profile. */
 export const studioRouter = Router();

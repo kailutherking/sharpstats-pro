@@ -9,6 +9,7 @@ import type { PostView, Reaction } from "../../lib/socialTypes";
 import { PickHistory, SelfGrade } from "../market/PickHistory";
 import { ReportDialog } from "../market/ReportDialog";
 import { ShareDialog } from "../market/ShareDialog";
+import { usePremiumOpen } from "../../lib/useAccount";
 import { SubscribeDialog } from "../market/SubscribeDialog";
 import { primaryButton } from "../market/marketUi";
 import { ConfirmAction } from "../ConfirmAction";
@@ -91,13 +92,14 @@ function Comments({ postId }: { postId: number }) {
 /** A locked premium pick. The API sent no selection, line or analysis, so there is nothing here to uncover. */
 function LockedPick({ post, onSubscribe }: { post: PostView; onSubscribe: () => void }) {
   const { pick } = post;
+  const premiumOpen = usePremiumOpen();
   if (!pick) { return null; }
   const preview = [pick.event, pick.eventStart && startLabel(pick.eventStart), pick.american !== null && american(pick.american), pick.units !== null && `${pick.units}u`, pick.sportsbook].filter(Boolean).join(" · ");
   return <div className="mt-1.5">
     <p className="flex items-center gap-1.5 text-sm font-bold text-foreground"><Lock size={14} className="text-accent" />Locked</p>
     {preview && <p className="mt-1 text-[11px] text-muted wrap-anywhere">{preview}</p>}
-    <p className="mt-1 text-[11px] text-muted">The selection, line and analysis are for {post.author.name}&apos;s subscribers.</p>
-    <button type="button" onClick={onSubscribe} className={`${primaryButton} mt-3`}><Crown size={13} />Subscribe to creator</button>
+    <p className="mt-1 text-[11px] text-muted">{premiumOpen ? <>The selection, line and analysis are for {post.author.name}&apos;s subscribers.</> : "Premium Picks are coming soon."}</p>
+    {premiumOpen && <button type="button" onClick={onSubscribe} className={`${primaryButton} mt-3`}><Crown size={13} />Subscribe to creator</button>}
   </div>;
 }
 

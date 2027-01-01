@@ -7,6 +7,7 @@ import type { PostView } from "../lib/socialTypes";
 import { FeedItemView } from "../components/social/ActivityFeed";
 import { CreatorGrid } from "../components/market/CreatorGrid";
 import { PickList } from "../components/market/PickList";
+import { PremiumComingSoon } from "../components/market/PremiumComingSoon";
 import { PublishPickModal } from "../components/market/PublishPickModal";
 import { PicksDisclosure, primaryButton } from "../components/market/marketUi";
 import { QueryError } from "../components/QueryError";
@@ -20,17 +21,18 @@ const linkButton = "font-semibold text-accent underline";
 function useCanSell() {
   const account = useAccount();
   const studio = useQuery({ queryKey: ["studio"], queryFn: api.studio, enabled: account.data?.signedIn === true });
-  return studio.data?.status === "approved";
+  return account.data?.features.premium === true && studio.data?.status === "approved";
 }
 
 /** Everything from the people you follow, and their picks on their own. */
 export function FollowingPage({ onProfile, onTail, onGo }: PageProps) {
   const [view, setView] = useState<"activity" | "free" | "premium">("activity");
+  const premium = useAccount().data?.features.premium === true;
   const feed = useQuery({ queryKey: ["feed", "following", "all"], queryFn: () => api.feed("following", "all"), enabled: view === "activity" });
   const discover = <>Nothing from people you follow yet. <button type="button" onClick={() => onGo("Discover Creators")} className={linkButton}>Discover creators</button></>;
   return <section>
     <PageHeading eyebrow="CREATORS" title="Following" subtitle="New picks, posts and results from the creators you follow." />
-    <div className="mb-4"><Segmented label="Following view" value={view} onChange={setView} options={[{ value: "activity", label: "All activity" }, { value: "free", label: "Free picks" }, { value: "premium", label: "Premium picks" }]} /></div>
+    <div className="mb-4"><Segmented label="Following view" value={view} onChange={setView} options={[{ value: "activity", label: "All activity" }, { value: "free", label: "Free picks" }, ...(premium ? [{ value: "premium" as const, label: "Premium picks" }] : [])]} /></div>
     <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
       <div className="min-w-0 space-y-3">
         {view !== "activity" ? <PickList key={view} base={{ access: view, scope: "following" }} empty={discover} onProfile={onProfile} onTail={onTail} />
@@ -61,6 +63,16 @@ export function PremiumPicksPage({ onProfile, onTail, onGo }: PageProps) {
   const [scope, setScope] = useState<"all" | "following" | "saved">("all");
   const account = useAccount();
   const payments = account.data?.features.payments;
+  if (account.isPending) { return <LoadingBlock label="Loading Premium Picks…" />; }
+  // Closed unless the server says otherwise, including when it can't be reached.
+  if (!account.data?.features.premium) {
+    return <section>
+      <PageHeading eyebrow="CREATORS" title="Premium Picks" subtitle="Nothing is on sale yet. Free picks are open to everyone." />
+      <PremiumComingSoon />
+      <section aria-label="Creators to follow" className="mt-6"><div className="mb-3 flex items-center justify-between"><p className="text-sm font-semibold">Creators to follow</p><button type="button" onClick={() => onGo("Discover Creators")} className="text-xs font-semibold text-accent">See all</button></div><CreatorGrid query={{ category: "followed" }} limit={3} onProfile={onProfile} /></section>
+      <div className="mt-6"><PicksDisclosure /></div>
+    </section>;
+  }
   return <section>
     <PageHeading eyebrow="CREATORS" title="Premium Picks" subtitle="Picks from approved creators. Subscribe to a creator to read them." />
     {payments && !payments.enabled && <p className="mb-4 rounded-xl border border-info-border bg-info-subtle px-4 py-3 text-xs text-info">{payments.reason} Creators can still give followers free promotional access.</p>}

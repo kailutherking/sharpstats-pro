@@ -4,6 +4,7 @@ import { AppError } from "../../middleware/errors";
 import { forgetDevice, hashDevice } from "../../middleware/profile";
 import type { ProfileUser } from "../../types";
 import { appUrl, emailConfigured, sendEmail } from "./email.service";
+import { policies, premiumOpen, registrationOpen } from "./launch";
 import { paymentsState } from "./settings.service";
 
 /** Optional accounts: an email and password added to a browser's existing profile, so nothing is lost on sign-up. */
@@ -57,6 +58,7 @@ async function emailLink(userId: number, email: string, purpose: "verify" | "res
 }
 
 export async function register(user: ProfileUser, input: { email: string; password: string }): Promise<{ token: string; verificationSent: boolean }> {
+  if (!registrationOpen()) { throw new AppError("Sign-up isn't open yet. You can keep using SharpStats without an account.", 503); }
   if (user.account) { throw new AppError("You're already signed in.", 409); }
   const email = normalizeEmail(input.email);
   const passwordHash = await hashPassword(input.password);
@@ -94,8 +96,10 @@ export async function changePassword(userId: number, current: string, next: stri
 
 /** Every other session ends, in case the old password was known to someone else. */
 async function replacePassword(userId: number, password: string): Promise<{ token: string }> {
-  await pool.query("UPDATE users SET password_hash=$2 WHERE id=$1", [userId, await hashPassword(password)]);
+  const updated = await pool.query<{ email: string | null }>("UPDATE users SET password_hash=$2 WHERE id=$1 RETURNING email", [userId, await hashPassword(password)]);
   await pool.query("DELETE FROM account_sessions WHERE user_id=$1", [userId]);
+  const email = updated.rows[0]?.email;
+  if (email) { void sendEmail(email, "Your SharpStats password was changed", `Your password was just changed and every other device was signed out.\n\nIf this wasn't you, choose a new password now: ${appUrl()}/account`); }
   return { token: await startSession(userId) };
 }
 
@@ -125,7 +129,7 @@ export async function requestReset(email: string): Promise<void> {
 }
 
 export async function accountStatus(user: ProfileUser) {
-  const features = { payments: paymentsState(), email: emailConfigured() };
+  const features = { payments: paymentsState(), email: emailConfigured(), premium: premiumOpen(), registration: registrationOpen(), policies: policies() };
   if (!user.account) { return { signedIn: false as const, features }; }
   const result = await pool.query<{ email: string; email_verified_at: Date | null; restricted_reason: string | null; restricted_at: Date | null }>("SELECT email, email_verified_at, restricted_at, restricted_reason FROM users WHERE id=$1", [user.id]);
   const row = result.rows[0];

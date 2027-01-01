@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Crown, DollarSign, Plus, Users, X } from "lucide-react";
+import { Check, Crown, DollarSign, Plus, Ticket, Users, X } from "lucide-react";
 import { api } from "../lib/api";
 import { cents, day, monthLabel, toCents } from "../lib/marketFormat";
 import type { Studio } from "../lib/marketTypes";
@@ -9,6 +9,7 @@ import { useAccount } from "../lib/useAccount";
 import { useAction } from "../lib/useAction";
 import { ActionStatus, Card, labelClass, PicksDisclosure, primaryButton, quietButton } from "../components/market/marketUi";
 import { PickList } from "../components/market/PickList";
+import { PremiumComingSoon } from "../components/market/PremiumComingSoon";
 import { PublishPickModal } from "../components/market/PublishPickModal";
 import { TrendChart } from "../components/market/TrendChart";
 import { VerifiedRecord } from "../components/market/VerifiedRecord";
@@ -23,6 +24,7 @@ const TABS = [
   { value: "subscribers", label: "Subscribers" }, { value: "earnings", label: "Earnings" }, { value: "performance", label: "Performance" }, { value: "settings", label: "Profile settings" },
 ] as const;
 type Tab = typeof TABS[number]["value"];
+const PAID_TABS = new Set<Tab>(["premium", "subscribers", "earnings", "settings"]);
 const field = `${inputClass} mt-1.5 w-full`;
 
 /** Applies a studio change and refreshes everything that shows it. */
@@ -57,17 +59,18 @@ function Apply({ studio }: { studio: Studio }) {
   </Card>;
 }
 
-function Overview({ studio }: { studio: Studio }) {
+function Overview({ studio, premium }: { studio: Studio; premium: boolean }) {
   const m = studio.metrics;
   return <div className="space-y-4">
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
       <MetricTile label="Followers" value={String(m.followers)} icon={<Users size={16} />} />
-      <MetricTile label="Active subscribers" value={String(m.activeSubscribers)} icon={<Crown size={16} />} note={m.promotionalAccess ? `${m.promotionalAccess} with free access` : undefined} />
+      {!premium && <MetricTile label="Free picks" value={String(m.freePicks)} icon={<Ticket size={16} />} />}
+      {premium && <><MetricTile label="Active subscribers" value={String(m.activeSubscribers)} icon={<Crown size={16} />} note={m.promotionalAccess ? `${m.promotionalAccess} with free access` : undefined} />
       <MetricTile label="Monthly revenue" value={cents(m.monthlyRevenueCents)} icon={<DollarSign size={16} />} note="Your share of renewing plans" />
-      <MetricTile label="Waiting to be paid out" value={cents(m.pendingPayoutCents)} icon={<DollarSign size={16} />} note={`${cents(m.totalEarningsCents)} earned in total`} />
+      <MetricTile label="Waiting to be paid out" value={cents(m.pendingPayoutCents)} icon={<DollarSign size={16} />} note={`${cents(m.totalEarningsCents)} earned in total`} /></>}
     </div>
     <div className="grid gap-4 lg:grid-cols-2">
-      <Card title="Earnings by month" hint="Your share after commission and refunds."><TrendChart name="Earnings" points={studio.earningsByMonth.map((item) => ({ label: monthLabel(item.month), value: item.cents / 100 }))} format={(value) => `$${value.toLocaleString()}`} empty="Shows after two months with payments." /></Card>
+      {premium && <Card title="Earnings by month" hint="Your share after commission and refunds."><TrendChart name="Earnings" points={studio.earningsByMonth.map((item) => ({ label: monthLabel(item.month), value: item.cents / 100 }))} format={(value) => `$${value.toLocaleString()}`} empty="Shows after two months with payments." /></Card>}
       <Card title="Recent activity">{studio.activity.length ? <ul className="space-y-2.5">{studio.activity.map((item) => <li key={`${item.at}-${item.title}`} className="flex justify-between gap-3 text-xs"><span className="text-secondary wrap-anywhere">{item.title}</span><span className="shrink-0 text-muted">{ago(item.at)}</span></li>)}</ul> : <EmptyState>New followers, comments and settled picks show up here.</EmptyState>}</Card>
     </div>
     <Card title="Verified record"><VerifiedRecord performance={studio.performance} /></Card>
@@ -162,20 +165,21 @@ export function CreatorStudioPage({ onProfile, onGo }: { onProfile: (handle: str
   const [publishing, setPublishing] = useState(false);
   const account = useAccount();
   const signedIn = account.data?.signedIn === true;
+  const premium = account.data?.features.premium === true;
   const query = useQuery({ queryKey: ["studio"], queryFn: api.studio, enabled: signedIn });
   const studio = query.data;
   const picks = (access?: "free" | "premium") => <PickList key={access ?? "all"} base={{ access, scope: "mine" }} onProfile={onProfile} empty={<>No picks yet. <button type="button" onClick={() => setPublishing(true)} className="font-semibold text-accent underline">Publish one</button></>} />;
   const banner = studio && { none: null, rejected: null, approved: null, pending: "Your application is being reviewed. You can publish free picks meanwhile.", suspended: `Your creator account is suspended${studio.reviewNote ? `: ${studio.reviewNote}` : "."} New subscriptions are closed and renewals have stopped.` }[studio.status];
   return <section>
-    <PageHeading eyebrow="CREATORS" title="Creator Studio" subtitle="Publish picks and run your subscription." action={studio && <button type="button" onClick={() => setPublishing(true)} className={primaryButton}><Plus size={14} />Publish a pick</button>} />
+    <PageHeading eyebrow="CREATORS" title="Creator Studio" subtitle={premium ? "Publish picks and run your subscription." : "Publish free picks and track your record."} action={studio && <button type="button" onClick={() => setPublishing(true)} className={primaryButton}><Plus size={14} />Publish a pick</button>} />
     {account.isPending || (signedIn && query.isPending) ? <LoadingBlock label="Loading Creator Studio…" />
       : account.isError || query.isError ? <QueryError message="Couldn’t load Creator Studio." onRetry={() => { void account.refetch(); void query.refetch(); }} />
-        : !studio ? <Card title="Creator Studio needs an account" hint="Your free picks work without one. An account is how payouts, subscribers and your record stay yours."><button type="button" onClick={() => onGo("Account")} className={primaryButton}>Sign in or create an account</button></Card>
+        : !studio ? <Card title="Creator Studio needs an account" hint="Your free picks work without one. An account keeps your record yours on any device."><button type="button" onClick={() => onGo("Account")} className={primaryButton}>Sign in or create an account</button></Card>
           : <div className="space-y-4">
             {banner && <p role="status" className="rounded-xl border border-warning-border bg-warning-subtle px-4 py-3 text-xs text-warning">{banner}</p>}
-            {(studio.status === "none" || studio.status === "rejected") && <Apply studio={studio} />}
-            <Segmented label="Studio section" value={tab} onChange={setTab} options={[...TABS]} />
-            {tab === "overview" && <Overview studio={studio} />}
+            {premium ? (studio.status === "none" || studio.status === "rejected") && <Apply studio={studio} /> : <PremiumComingSoon />}
+            <Segmented label="Studio section" value={tab} onChange={setTab} options={TABS.filter((item) => premium || !PAID_TABS.has(item.value))} />
+            {tab === "overview" && <Overview studio={studio} premium={premium} />}
             {tab === "picks" && picks()}
             {tab === "free" && picks("free")}
             {tab === "premium" && picks("premium")}
@@ -183,8 +187,8 @@ export function CreatorStudioPage({ onProfile, onGo }: { onProfile: (handle: str
             {tab === "earnings" && <Earnings studio={studio} />}
             {tab === "performance" && <><Card title="Units over time" hint="Cumulative units from verified picks."><TrendChart name="Units" points={studio.unitsCurve.map((item) => ({ label: day(item.date), value: item.units }))} format={(value) => units(value, 1)} empty="Shows after two verified results." /></Card><Card title="Verified record"><VerifiedRecord performance={studio.performance} /></Card></>}
             {tab === "settings" && (studio.status === "none" ? <p className="text-xs text-muted">Apply above to set up your creator profile.</p> : <Settings key={studio.plan?.id ?? 0} studio={studio} onGo={onGo} />)}
-            <PicksDisclosure paid />
+            <PicksDisclosure paid={premium} />
           </div>}
-    {publishing && <PublishPickModal access={tab === "premium" && studio?.status === "approved" ? "premium" : "free"} canSell={studio?.status === "approved"} onClose={() => setPublishing(false)} onPublished={() => setTab("picks")} />}
+    {publishing && <PublishPickModal access={premium && tab === "premium" && studio?.status === "approved" ? "premium" : "free"} canSell={premium && studio?.status === "approved"} onClose={() => setPublishing(false)} onPublished={() => setTab("picks")} />}
   </section>;
 }

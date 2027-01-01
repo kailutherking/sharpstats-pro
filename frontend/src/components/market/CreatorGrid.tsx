@@ -3,6 +3,7 @@ import { BadgeCheck, Crown } from "lucide-react";
 import { api } from "../../lib/api";
 import { cents } from "../../lib/marketFormat";
 import type { DiscoverCreator, DiscoverQuery } from "../../lib/marketTypes";
+import { usePremiumOpen } from "../../lib/useAccount";
 import { QueryError } from "../QueryError";
 import { ago, ratio, units, UserChip } from "../social/socialUi";
 import { EmptyState, LoadingBlock } from "../stats/StatsUi";
@@ -11,12 +12,13 @@ import { quietButton } from "./marketUi";
 
 function CreatorTile({ creator, minSample, compact, onProfile }: { creator: DiscoverCreator; minSample: number; compact: boolean; onProfile: (handle: string) => void }) {
   const { verified } = creator;
+  const premiumOpen = usePremiumOpen();
   return <article className="flex min-w-0 flex-col rounded-2xl border border-line bg-panel p-4">
     <div className="flex items-start justify-between gap-3">
       <UserChip name={creator.name} handle={creator.handle} avatarUrl={creator.avatarUrl} onOpen={onProfile} size={compact ? 32 : 42} />
       {creator.isMe ? <span className="text-[10px] text-muted">You</span> : <FollowButton handle={creator.handle} name={creator.name} following={creator.isFollowing} />}
     </div>
-    {creator.premium && <p className="mt-3 inline-flex items-center gap-1 self-start rounded-md bg-accent-subtle px-1.5 py-0.5 text-[10px] font-bold text-accent"><Crown size={11} />PREMIUM{creator.priceCents !== null && ` · ${cents(creator.priceCents)}/mo`}</p>}
+    {premiumOpen && creator.premium && <p className="mt-3 inline-flex items-center gap-1 self-start rounded-md bg-accent-subtle px-1.5 py-0.5 text-[10px] font-bold text-accent"><Crown size={11} />PREMIUM{creator.priceCents !== null && ` · ${cents(creator.priceCents)}/mo`}</p>}
     {!compact && creator.about && <p dir="auto" className="mt-3 line-clamp-2 text-xs leading-relaxed text-secondary wrap-anywhere">{creator.about}</p>}
     <div className="mt-3 rounded-xl border border-line bg-surface-inset p-3">
       <p className="flex items-center gap-1 text-[10px] font-bold tracking-wider text-info"><BadgeCheck size={11} />VERIFIED RECORD</p>

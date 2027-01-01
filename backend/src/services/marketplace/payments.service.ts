@@ -4,6 +4,7 @@ import { AppError } from "../../middleware/errors";
 import { notify } from "../social/notification.service";
 import { authorName } from "../social/pick.service";
 import { appUrl } from "./email.service";
+import { requirePremium } from "./launch";
 import { getSettings, paymentsState } from "./settings.service";
 
 /**
@@ -32,6 +33,7 @@ const dollars = (cents: number) => `$${(cents / 100).toFixed(2)}`;
 /* ---------- Creator payout accounts ---------- */
 
 export async function creatorOnboarding(userId: number): Promise<{ url: string }> {
+  requirePremium();
   const api = stripe();
   const creator = await pool.query<{ stripe_account_id: string | null; email: string | null }>("SELECT c.stripe_account_id, u.email FROM creators c JOIN users u ON u.id=c.user_id WHERE c.user_id=$1 AND c.status='approved'", [userId]);
   const row = creator.rows[0];
@@ -92,6 +94,7 @@ async function customerFor(userId: number): Promise<string> {
 }
 
 export async function startCheckout(userId: number, planId: number): Promise<{ url: string }> {
+  requirePremium();
   const api = stripe();
   const result = await pool.query<{ creator_id: number; name: string; price_cents: number; currency: string; trial_days: number; stripe_account_id: string | null; charges_enabled: boolean; handle: string; username: string; had_before: boolean; open: boolean }>(
     `SELECT pl.creator_id, pl.name, pl.price_cents, pl.currency, pl.trial_days, c.stripe_account_id, c.charges_enabled, p.handle, u.username,

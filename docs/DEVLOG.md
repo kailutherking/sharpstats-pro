@@ -2,6 +2,14 @@
 
 One entry per completed task, newest first. Commit hashes refer to the feature branch commit; see `git log` for merges.
 
+## 2027-01-01 — Free marketplace launch gates (3.6.0, unreleased)
+
+- **Feature:** Premium Picks as Coming Soon, sign-up gated on password recovery
+- **Description:** A production audit found no email settings on Railway and no database backups, so a deploy would have opened sign-up with no way to reset a password. Sign-up now stays closed until email is configured. `PREMIUM_PICKS_ENABLED` is checked in the services, so premium publishing, applications, plans, grants, payout accounts and checkout are refused whatever the payment settings say. Added the notify list, a password-change email, community rules, operator policy links and frontend security headers.
+- **Files changed:** New: `backend/src/services/marketplace/launch.ts`, migration and rollback `010_premium_interest`, `frontend/src/components/market/PremiumComingSoon.tsx`. Modified: account, picks, creators and payments services, `creators.routes.ts`, `server.ts`, `App.tsx`, Picks, Studio and Account pages, `vercel.json`, docs and `.env.example`.
+- **Commit hash:** see the `feat(launch)` commit on `feature/creator-marketplace`
+- **Version:** 3.6.0 (unreleased, so no separate bump)
+
 ## 2026-12-31 — Creator marketplace (3.6.0)
 
 - **Feature:** Optional accounts, free and premium picks, creator subscriptions, Creator Studio, administration

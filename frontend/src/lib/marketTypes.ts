@@ -17,7 +17,7 @@ export interface VerifiedPerformance { all: PerformanceLine; free: PerformanceLi
 
 export interface AccountStatus {
   signedIn: boolean; email?: string; emailVerified?: boolean; isAdmin?: boolean; restricted?: string | null;
-  features: { payments: PaymentsState; email: boolean };
+  features: { payments: PaymentsState; email: boolean; premium: boolean; registration: boolean; policies: { terms: string | null; privacy: string | null; supportEmail: string | null } };
 }
 
 export interface PicksQuery { access?: PickAccess; scope?: "all" | "following" | "mine" | "saved"; sport?: OddsSport; market?: string; status?: "pending" | "settled"; sort?: "recent" | "popular"; offset?: number }

@@ -50,6 +50,7 @@
 /docs/api#get-apicreator-studioearnings
 /docs/api#get-apicreator-studiosubscribers
 /docs/api#get-apicreators
+/docs/api#get-apicreatorspremium-interest
 /docs/api#get-apigames-of-the-day
 /docs/api#get-apigames-of-the-dayleague
 /docs/api#get-apihealth
@@ -180,6 +181,7 @@
 /docs/api#put-apibankroll
 /docs/api#put-apicreator-studioplan
 /docs/api#put-apicreator-studioprofile
+/docs/api#put-apicreatorspremium-interest
 /docs/api#put-apinotificationsemail-preferences
 /docs/api#put-apinotificationspreferences
 /docs/api#put-apioddsfavorites
@@ -241,7 +243,7 @@
 /docs/changelog#341---2026-12-06
 /docs/changelog#350---2026-12-07
 /docs/changelog#351---2026-12-08
-/docs/changelog#360---2026-12-31
+/docs/changelog#360---2027-01-01
 /docs/changelog#added
 /docs/changelog#added-1
 /docs/changelog#added-10
@@ -290,6 +292,7 @@
 /docs/changelog#fixed-15
 /docs/changelog#fixed-16
 /docs/changelog#fixed-17
+/docs/changelog#fixed-18
 /docs/changelog#fixed-2
 /docs/changelog#fixed-3
 /docs/changelog#fixed-4
@@ -311,6 +314,7 @@
 /docs/changelog#unreleased
 /docs/configuration
 /docs/configuration#accounts-email-and-payments
+/docs/configuration#accounts_without_email
 /docs/configuration#agent_api_url
 /docs/configuration#agent_device_id
 /docs/configuration#agent_frontend_origin
@@ -367,6 +371,8 @@
 /docs/configuration#payments_enabled
 /docs/configuration#payments_live_approved
 /docs/configuration#port
+/docs/configuration#premium_picks_enabled
+/docs/configuration#privacy_url
 /docs/configuration#provider-credentials-and-feeds
 /docs/configuration#request-handling
 /docs/configuration#resend_api_key
@@ -389,6 +395,8 @@
 /docs/configuration#stripe_connect_webhook_secret
 /docs/configuration#stripe_secret_key
 /docs/configuration#stripe_webhook_secret
+/docs/configuration#support_email
+/docs/configuration#terms_url
 /docs/configuration#trust_proxy
 /docs/configuration#vite_api_url
 /docs/creator-marketplace
@@ -450,6 +458,7 @@
 /docs/devlog#2026-12-08--merge-lucide-react-187-351
 /docs/devlog#2026-12-08--release-350-and-production-check
 /docs/devlog#2026-12-31--creator-marketplace-360
+/docs/devlog#2027-01-01--free-marketplace-launch-gates-360-unreleased
 /docs/devlog#development-log
 /docs/gamification
 /docs/gamification#1-audit-before-320
@@ -490,6 +499,7 @@
 /docs/manage-profile#update-your-display-name
 /docs/payments-and-compliance
 /docs/payments-and-compliance#before-live-payments
+/docs/payments-and-compliance#before-opening-sign-up
 /docs/payments-and-compliance#commission-payouts-and-refunds
 /docs/payments-and-compliance#create-the-first-administrator
 /docs/payments-and-compliance#operate-creator-payments
@@ -718,7 +728,7 @@ CHANGELOG.md#340---2026-12-06
 CHANGELOG.md#341---2026-12-06
 CHANGELOG.md#350---2026-12-07
 CHANGELOG.md#351---2026-12-08
-CHANGELOG.md#360---2026-12-31
+CHANGELOG.md#360---2027-01-01
 CHANGELOG.md#added
 CHANGELOG.md#added-1
 CHANGELOG.md#added-10
@@ -767,6 +777,7 @@ CHANGELOG.md#fixed-14
 CHANGELOG.md#fixed-15
 CHANGELOG.md#fixed-16
 CHANGELOG.md#fixed-17
+CHANGELOG.md#fixed-18
 CHANGELOG.md#fixed-2
 CHANGELOG.md#fixed-3
 CHANGELOG.md#fixed-4
@@ -1000,6 +1011,7 @@ docs/API.md#get-apicreator-studio
 docs/API.md#get-apicreator-studioearnings
 docs/API.md#get-apicreator-studiosubscribers
 docs/API.md#get-apicreators
+docs/API.md#get-apicreatorspremium-interest
 docs/API.md#get-apigames-of-the-day
 docs/API.md#get-apigames-of-the-dayleague
 docs/API.md#get-apihealth
@@ -1130,6 +1142,7 @@ docs/API.md#put-apiadminusersidrestriction
 docs/API.md#put-apibankroll
 docs/API.md#put-apicreator-studioplan
 docs/API.md#put-apicreator-studioprofile
+docs/API.md#put-apicreatorspremium-interest
 docs/API.md#put-apinotificationsemail-preferences
 docs/API.md#put-apinotificationspreferences
 docs/API.md#put-apioddsfavorites
@@ -1165,6 +1178,7 @@ docs/APP_AUDIT.md#summary
 docs/APP_AUDIT.md#unused-features
 docs/CONFIGURATION.md
 docs/CONFIGURATION.md#accounts-email-and-payments
+docs/CONFIGURATION.md#accounts_without_email
 docs/CONFIGURATION.md#agent_api_url
 docs/CONFIGURATION.md#agent_device_id
 docs/CONFIGURATION.md#agent_frontend_origin
@@ -1221,6 +1235,8 @@ docs/CONFIGURATION.md#odds_steam_window_minutes
 docs/CONFIGURATION.md#payments_enabled
 docs/CONFIGURATION.md#payments_live_approved
 docs/CONFIGURATION.md#port
+docs/CONFIGURATION.md#premium_picks_enabled
+docs/CONFIGURATION.md#privacy_url
 docs/CONFIGURATION.md#provider-credentials-and-feeds
 docs/CONFIGURATION.md#request-handling
 docs/CONFIGURATION.md#resend_api_key
@@ -1243,6 +1259,8 @@ docs/CONFIGURATION.md#stats_refresh_minutes
 docs/CONFIGURATION.md#stripe_connect_webhook_secret
 docs/CONFIGURATION.md#stripe_secret_key
 docs/CONFIGURATION.md#stripe_webhook_secret
+docs/CONFIGURATION.md#support_email
+docs/CONFIGURATION.md#terms_url
 docs/CONFIGURATION.md#trust_proxy
 docs/CONFIGURATION.md#vite_api_url
 docs/CREATOR_MARKETPLACE.md
@@ -1304,6 +1322,7 @@ docs/DEVLOG.md#2026-12-08--agent-cli-database-error-351
 docs/DEVLOG.md#2026-12-08--merge-lucide-react-187-351
 docs/DEVLOG.md#2026-12-08--release-350-and-production-check
 docs/DEVLOG.md#2026-12-31--creator-marketplace-360
+docs/DEVLOG.md#2027-01-01--free-marketplace-launch-gates-360-unreleased
 docs/DEVLOG.md#development-log
 docs/GAMIFICATION.md
 docs/GAMIFICATION.md#1-audit-before-320
@@ -1344,6 +1363,7 @@ docs/MANAGE_PROFILE.md#reset-your-data
 docs/MANAGE_PROFILE.md#update-your-display-name
 docs/PAYMENTS_AND_COMPLIANCE.md
 docs/PAYMENTS_AND_COMPLIANCE.md#before-live-payments
+docs/PAYMENTS_AND_COMPLIANCE.md#before-opening-sign-up
 docs/PAYMENTS_AND_COMPLIANCE.md#commission-payouts-and-refunds
 docs/PAYMENTS_AND_COMPLIANCE.md#create-the-first-administrator
 docs/PAYMENTS_AND_COMPLIANCE.md#operate-creator-payments

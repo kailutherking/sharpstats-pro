@@ -10,6 +10,7 @@ import { useNavStore } from "../../lib/navStore";
 import { cents, day } from "../../lib/marketFormat";
 import { quietButton, primaryButton } from "../market/marketUi";
 import { ReportDialog } from "../market/ReportDialog";
+import { usePremiumOpen } from "../../lib/useAccount";
 import { SubscribeDialog } from "../market/SubscribeDialog";
 import { VerifiedRecord } from "../market/VerifiedRecord";
 import { PickCard } from "./PickCard";
@@ -21,6 +22,7 @@ import { BadgeIcon, LevelPill, ratio, units, XpBar } from "./socialUi";
 export function ProfileView({ handle, onBack, onProfile, onTail }: { handle: string; onBack?: () => void; onProfile: (handle: string) => void; onTail?: (post: PostView) => void }) {
   const queryClient = useQueryClient();
   const go = useNavStore((state) => state.go);
+  const premiumOpen = usePremiumOpen();
   const [busy, setBusy] = useState(false);
   const [followError, setFollowError] = useState("");
   const [dialog, setDialog] = useState<"report" | "subscribe" | null>(null);
@@ -76,14 +78,14 @@ export function ProfileView({ handle, onBack, onProfile, onTail }: { handle: str
               {profile.isFollowing ? <><UserCheck size={14} />{busy ? "Unfollowing…" : "Unfollow"}</> : <><UserPlus size={14} />{busy ? "Following…" : "Follow"}</>}
             </button>
           )}
-          {creator?.plan && !profile.isMe && !creator.hasAccess && <button type="button" onClick={() => setDialog("subscribe")} className={primaryButton}><Crown size={14} />Subscribe {cents(creator.plan.priceCents, creator.plan.currency)}/mo</button>}
+          {premiumOpen && creator?.plan && !profile.isMe && !creator.hasAccess && <button type="button" onClick={() => setDialog("subscribe")} className={primaryButton}><Crown size={14} />Subscribe {cents(creator.plan.priceCents, creator.plan.currency)}/mo</button>}
           <button type="button" onClick={() => void share()} className={quietButton}><Share2 size={14} />Share</button>
           {!profile.isMe && <button type="button" onClick={() => setDialog("report")} aria-label="Report profile" title="Report profile" className={quietButton}><Flag size={14} /></button>}
           </div>
         </div>
         <div role="status">{shared && <p className="mt-3 text-xs text-secondary">{shared}</p>}{justSubscribed && creator && !profile.isMe && <p className="mt-3 rounded-lg border border-accent-border bg-accent-subtle px-3 py-2 text-xs">{creator.hasAccess ? "You’re subscribed. Premium picks are open." : "Waiting for Stripe to confirm your payment…"}</p>}</div>
         {followError && <p role="alert" className="mt-3 text-xs text-danger">{followError}</p>}
-        {creator && <div className="mt-4 rounded-xl border border-accent-border bg-accent-subtle p-3"><p className="flex items-center gap-1.5 text-[10px] font-bold tracking-wider text-accent"><Crown size={12} />PREMIUM CREATOR{creator.hasAccess && !profile.isMe && ` · YOU HAVE ACCESS${creator.accessUntil ? ` UNTIL ${day(creator.accessUntil).toUpperCase()}` : ""}`}</p><p className="mt-1 text-xs font-semibold wrap-anywhere">{creator.headline}</p>{creator.disclosure && <p className="mt-1 text-[11px] text-muted wrap-anywhere">Disclosure: {creator.disclosure}</p>}</div>}
+        {premiumOpen && creator && <div className="mt-4 rounded-xl border border-accent-border bg-accent-subtle p-3"><p className="flex items-center gap-1.5 text-[10px] font-bold tracking-wider text-accent"><Crown size={12} />PREMIUM CREATOR{creator.hasAccess && !profile.isMe && ` · YOU HAVE ACCESS${creator.accessUntil ? ` UNTIL ${day(creator.accessUntil).toUpperCase()}` : ""}`}</p><p className="mt-1 text-xs font-semibold wrap-anywhere">{creator.headline}</p>{creator.disclosure && <p className="mt-1 text-[11px] text-muted wrap-anywhere">Disclosure: {creator.disclosure}</p>}</div>}
         {profile.bio && <p className="mt-3 text-[13px] leading-relaxed wrap-anywhere text-secondary" dir="auto">{profile.bio}</p>}
         {profile.favoriteSports.length > 0 && <div className="mt-3 flex flex-wrap gap-1.5">{profile.favoriteSports.map((sport) => <span key={sport} className="rounded-md bg-surface-muted px-2 py-0.5 text-[10px] font-bold text-secondary">{sport.toUpperCase()}</span>)}</div>}
         {profile.preferredMarkets.length > 0 && <p className="mt-3 text-[11px] text-muted">Prefers {profile.preferredMarkets.map((market) => market.replace("_", " ")).join(", ")}</p>}
